@@ -1,0 +1,196 @@
+/**
+ * Designs: furniture people build themselves in the designer (PLAN.md §7.5). A design is a list of
+ * parts, each a catalog primitive placed by its centre, size and rotation, plus rules for how it
+ * behaves when the finished item is resized in a room. Pure: no three.js or React.
+ */
+import type { Dims, Part } from './types'
+
+export type V3 = [number, number, number]
+
+/**
+ * How a part follows the item when the item is resized, per axis:
+ * - stretch: grows and moves with the item,
+ * - start / end: keeps its size, stays at that edge (legs at the corners),
+ * - centre: keeps its size, stays at the same relative place,
+ * - auto: decided from the part's size and position when the design is saved.
+ */
+export type Rule = 'auto' | 'stretch' | 'start' | 'end' | 'centre'
+
+export interface DesignPart {
+  id: string
+  /** The primitive at its natural size, at the origin, unrotated. */
+  shape: Part
+  /** Centre of the part's box, in metres, item frame (bottom centre at the origin, front +z). */
+  at: V3
+  /** Size of the part's box before rotation. */
+  size: V3
+  rot: V3
+  slot: string
+  rules?: { x?: Rule; y?: Rule; z?: Rule }
+  group?: string
+}
+
+export interface Design {
+  parts: DesignPart[]
+  /** The item size the parts were designed at; resizing scales from here. */
+  base: Dims
+}
+
+// Natural bounds of primitives ----------------------------------------------------------------------
+
+/** Bounding box (min, max) of a primitive at the origin, unrotated and unscaled. */
+export function naturalBounds(p: Part): { min: V3; max: V3 } {
+  switch (p.shape) {
+    case 'box':
+      return { min: [-p.size[0] / 2, -p.size[1] / 2, -p.size[2] / 2], max: [p.size[0] / 2, p.size[1] / 2, p.size[2] / 2] }
+    case 'cyl': {
+      const r = Math.max(p.r, p.r2 ?? p.r)
+      return { min: [-r, -p.h / 2, -r], max: [r, p.h / 2, r] }
+    }
+    case 'sphere':
+      return { min: [-p.r, -p.r, -p.r], max: [p.r, p.r, p.r] }
+    case 'lathe': {
+      const r = Math.max(...p.profile.map(([x]) => x))
+      const ys = p.profile.map(([, y]) => y)
+      return { min: [-r, Math.min(...ys), -r], max: [r, Math.max(...ys), r] }
+    }
+    case 'torus': {
+      const R = p.r + p.tube
+      return { min: [-R, -R, -p.tube], max: [R, R, p.tube] }
+    }
+  }
+}
+
+const sizeOf = (b: { min: V3; max: V3 }): V3 => [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]]
+const centreOf = (b: { min: V3; max: V3 }): V3 => [(b.max[0] + b.min[0]) / 2, (b.max[1] + b.min[1]) / 2, (b.max[2] + b.min[2]) / 2]
+
+/** Rotates a vector by Euler angles in XYZ order (as three.js does: z first, then y, then x). */
+export function rotate(v: V3, rot: V3): V3 {
+  let [x, y, z] = v
+  const [a, b, c] = rot
+  // About z.
+  ;[x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)]
+  // About y.
+  ;[x, z] = [x * Math.cos(b) + z * Math.sin(b), -x * Math.sin(b) + z * Math.cos(b)]
+  // About x.
+  ;[y, z] = [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]
+  return [x, y, z]
+}
+
+/** A catalog primitive for one design part at a given centre and size. */
+export function partToPrimitive(dp: Pick<DesignPart, 'shape' | 'at' | 'size' | 'rot' | 'slot'>): Part {
+  // Boxes are built at their real size so rounded corners keep their radius (in metres) instead of
+  // being squashed into ellipses when the part is stretched.
+  if (dp.shape.shape === 'box') return { ...dp.shape, size: [...dp.size], at: [...dp.at], rot: dp.rot, scale: undefined, slot: dp.slot } as Part
+  const nb = naturalBounds(dp.shape)
+  const ns = sizeOf(nb)
+  const scale: V3 = [dp.size[0] / (ns[0] || 1), dp.size[1] / (ns[1] || 1), dp.size[2] / (ns[2] || 1)]
+  // The primitive's own origin may not be its box centre (lathes start at y = 0).
+  const c = centreOf(nb)
+  const off = rotate([c[0] * scale[0], c[1] * scale[1], c[2] * scale[2]], dp.rot)
+  return { ...dp.shape, at: [dp.at[0] - off[0], dp.at[1] - off[1], dp.at[2] - off[2]], rot: dp.rot, scale, slot: dp.slot } as Part
+}
+
+/** Turns a generated catalog part into a design part (for "make my own version"). */
+export function primitiveToPart(p: Part, id: string): DesignPart {
+  const shape = { ...p, at: [0, 0, 0], rot: undefined, scale: undefined } as Part
+  const nb = naturalBounds(shape)
+  const ns = sizeOf(nb)
+  const sc = p.scale ?? [1, 1, 1]
+  const rot = p.rot ?? [0, 0, 0]
+  const c = centreOf(nb)
+  const off = rotate([c[0] * sc[0], c[1] * sc[1], c[2] * sc[2]], rot)
+  return { id, shape, at: [p.at[0] + off[0], p.at[1] + off[1], p.at[2] + off[2]], size: [ns[0] * sc[0], ns[1] * sc[1], ns[2] * sc[2]], rot, slot: p.slot }
+}
+
+// Bounds, normalising and resize rules ----------------------------------------------------------
+
+/** Axis-aligned bounds of a part in the item frame, including its rotation. */
+export function partBounds(dp: DesignPart): { min: V3; max: V3 } {
+  const h: V3 = [dp.size[0] / 2, dp.size[1] / 2, dp.size[2] / 2]
+  const min: V3 = [Infinity, Infinity, Infinity]
+  const max: V3 = [-Infinity, -Infinity, -Infinity]
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1])
+      for (const sz of [-1, 1]) {
+        const r = rotate([sx * h[0], sy * h[1], sz * h[2]], dp.rot)
+        for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k]!, dp.at[k]! + r[k]!)
+          max[k] = Math.max(max[k]!, dp.at[k]! + r[k]!)
+        }
+      }
+  return { min, max }
+}
+
+export function designBounds(parts: readonly DesignPart[]): { min: V3; max: V3 } {
+  const min: V3 = [Infinity, Infinity, Infinity]
+  const max: V3 = [-Infinity, -Infinity, -Infinity]
+  for (const p of parts) {
+    const b = partBounds(p)
+    for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k]!, b.min[k]!)
+      max[k] = Math.max(max[k]!, b.max[k]!)
+    }
+  }
+  if (!parts.length) return { min: [-0.25, 0, -0.25], max: [0.25, 0.5, 0.25] }
+  return { min, max }
+}
+
+/**
+ * Moves the parts so the item's bottom centre is at the origin (how every catalog item is built),
+ * and records that size as the design's base size.
+ */
+export function normalise(parts: readonly DesignPart[]): Design {
+  const b = designBounds(parts)
+  const dx = (b.min[0] + b.max[0]) / 2
+  const dz = (b.min[2] + b.max[2]) / 2
+  const dy = b.min[1]
+  const moved = parts.map((p) => ({ ...p, at: [p.at[0] - dx, p.at[1] - dy, p.at[2] - dz] as V3 }))
+  const s = sizeOf(b)
+  return { parts: moved, base: { w: Math.max(0.01, s[0]), d: Math.max(0.01, s[2]), h: Math.max(0.01, s[1]) } }
+}
+
+const AXES = ['x', 'y', 'z'] as const
+
+/** What "auto" means for one axis: big parts stretch, small ones keep their size and their edge. */
+export function autoRule(lo: number, hi: number, itemLo: number, itemHi: number): Exclude<Rule, 'auto'> {
+  const span = itemHi - itemLo
+  if (span <= 0 || hi - lo >= span * 0.6) return 'stretch'
+  const mid = ((lo + hi) / 2 - itemLo) / span
+  return mid < 0.34 ? 'start' : mid > 0.66 ? 'end' : 'centre'
+}
+
+/** The parts of a design laid out for an item of size `dims`, following each part's rules. */
+export function designParts(design: Design, dims: Dims): Part[] {
+  const { base } = design
+  const lo: V3 = [-base.w / 2, 0, -base.d / 2]
+  const hi: V3 = [base.w / 2, base.h, base.d / 2]
+  const nlo: V3 = [-dims.w / 2, 0, -dims.d / 2]
+  const nhi: V3 = [dims.w / 2, dims.h, dims.d / 2]
+  return design.parts.map((p) => {
+    const b = partBounds(p)
+    const at: V3 = [...p.at]
+    const size: V3 = [...p.size]
+    // How much the item stretches along each of its axes, for this part.
+    const stretch: V3 = [1, 1, 1]
+    AXES.forEach((axis, k) => {
+      const rule = p.rules?.[axis] && p.rules[axis] !== 'auto' ? p.rules[axis]! : autoRule(b.min[k]!, b.max[k]!, lo[k]!, hi[k]!)
+      const span = hi[k]! - lo[k]!
+      const nspan = nhi[k]! - nlo[k]!
+      const s = span > 0 ? nspan / span : 1
+      if (rule === 'stretch') {
+        at[k] = nlo[k]! + (p.at[k]! - lo[k]!) * s
+        stretch[k] = s
+      } else if (rule === 'start') at[k] = nlo[k]! + (p.at[k]! - lo[k]!)
+      else if (rule === 'end') at[k] = nhi[k]! - (hi[k]! - p.at[k]!)
+      else at[k] = nlo[k]! + (p.at[k]! - lo[k]!) * s
+    })
+    // Each of the part's own axes grows by how much the item stretches along its direction: exact
+    // for quarter turns (a board turned 90° stretches with the item's depth), close for others.
+    for (let i = 0; i < 3; i++) {
+      const d = rotate(i === 0 ? [1, 0, 0] : i === 1 ? [0, 1, 0] : [0, 0, 1], p.rot)
+      size[i] = p.size[i]! * Math.hypot(d[0] * stretch[0], d[1] * stretch[1], d[2] * stretch[2])
+    }
+    return partToPrimitive({ ...p, at, size })
+  })
+}

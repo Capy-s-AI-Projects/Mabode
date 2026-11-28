@@ -1,0 +1,97 @@
+# Mabode
+
+**Design your home in 3D.** Draw the rooms, furnish them from more than 300 items, walk through
+them at eye height, and see them by day and by night. A desktop app for macOS, free and offline.
+
+![A furnished flat in Mabode, seen from above with the near walls lowered](docs/images/hero.jpg)
+
+> Mabode is an AI-built project: it was planned and written with Claude Code. It works, but it is
+> still being built. The plan and what is done so far are in [`PLAN.md`](PLAN.md).
+
+## What it does
+
+**Build.** Draw walls, or drag out rooms; rooms are found and named as walls close them. Add doors
+and windows, type exact lengths, and switch between the 3D view and a plan. Walls in the way lower
+themselves as you look around, so you always see into the room.
+
+**Furnish.** Search a catalog of 313 items (sofas, beds, kitchens, lamps, plants, pianos, parasols
+and more) and drag them in. They back onto walls, line up with each other and sit on tables and
+shelves. Change their size and materials. Or make your own: build furniture from parts in the
+designer, or import a model (GLB, glTF, OBJ, FBX or STL).
+
+![Some of the items in the catalog](docs/images/catalog.jpg)
+
+**Walk through.** Pick a spot on the plan and drop in at eye height. Look around with the mouse and
+walk with W A S D; click a spot to walk there, through doorways and around the furniture.
+
+![Walking through the living room](docs/images/walk.jpg)
+
+**Light.** Set the time of day and which way is north, and the sun, sky and shadows follow. In the
+evening the lamps come on.
+
+![The same flat at night, lit by its lamps](docs/images/night.jpg)
+
+**Share.** Save a 4K image of any view, the floor plan as a PDF at a proper scale with room names,
+areas and dimensions, or the item list as a spreadsheet.
+
+![The floor plan PDF of the sample flat](docs/images/floor-plan.png)
+
+Also: start from a layout (one room of any size, a studio, one or two bedrooms), autosave with
+version history, `.mabode` project files that carry your own items with them, and undo for
+everything.
+
+## Download (macOS)
+
+Get the latest `.dmg` from [Releases](https://github.com/Capy-s-AI-Projects/Mabode/releases), open
+it and drag Mabode into Applications. Builds are for Apple-silicon Macs; on an Intel Mac, build from
+source (below).
+
+### Opening it the first time
+
+Mabode isn't signed with an Apple developer certificate, so macOS stops it the first time:
+
+1. Open Mabode from Applications. macOS says it can't check the app for malicious software. Click
+   **Done** (not *Move to Bin*).
+2. Open **System Settings → Privacy & Security** and scroll to the *Security* section. Next to
+   "Mabode was blocked to protect your Mac", click **Open Anyway**, then confirm with your password
+   or Touch ID.
+3. Click **Open Anyway** once more. From then on Mabode opens normally.
+
+Or, in Terminal, after copying the app to Applications:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Mabode.app
+```
+
+Windows and Linux builds aren't published yet. [Building on Windows](docs/BUILDING-ON-WINDOWS.md)
+explains how to make one yourself.
+
+## Build from source
+
+You need [Node.js](https://nodejs.org) 22 or newer and [Rust](https://rustup.rs).
+
+```bash
+git clone https://github.com/Capy-s-AI-Projects/Mabode.git
+cd Mabode
+npm install
+npm run tauri dev      # run the app
+npm run tauri build    # make Mabode.app and a .dmg
+```
+
+`npm run dev` runs the same app in a browser tab at http://localhost:5173 (projects are then kept
+in the browser). `npm test` and `cd src-tauri && cargo test` run the tests.
+
+## More
+
+| | |
+|---|---|
+| [Using Mabode](docs/USING.md) | All the controls and shortcuts, your own items, where projects are kept |
+| [Development](docs/DEVELOPMENT.md) | How the code is laid out, the catalog, how the wall cutaway works |
+| [Testing checklists](docs/TESTING.md) | Things to try by hand after a change |
+| [Releasing](docs/RELEASING.md) | Building and publishing a release on GitHub |
+| [Building on Windows](docs/BUILDING-ON-WINDOWS.md) | Making a Windows installer |
+| [Plan](PLAN.md) | What Mabode is meant to become, and the milestones |
+
+Built with [Tauri](https://tauri.app), React, [three.js](https://threejs.org) and
+react-three-fiber. The furniture is generated from code by this project, so no 3D models are
+downloaded.

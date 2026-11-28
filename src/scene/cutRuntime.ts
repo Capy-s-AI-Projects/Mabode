@@ -1,0 +1,106 @@
+/**
+ * Per-wall runtime state for the cutaway, shared by the wall meshes, wall-hosted things and the
+ * controller. Lives outside React so the controller can update it every frame without re-renders.
+ *
+ * Rendering approach (PLAN.md §4.3): each wall has a clipping plane at its current cut height.
+ * Material clipping discards fragments above it; a cap mesh closes the top of the stub. The shadow
+ * pass ignores the plane (`clipShadows` stays false), so cut walls keep casting full shadows and
+ * the lighting never changes as walls go up and down.
+ */
+import { Mesh, Plane, Vector3, type Intersection, type Raycaster } from 'three'
+import { initialCutAnim, stepCutAnim, DEFAULT_TIMING, type CutAnim, type CutWall, type WallMode } from '../kernel/cutaway'
+
+/** Clip-plane offset used when a wall is at full height, so its top face is never clipped. */
+const UNCLIPPED = 1
+
+export interface WallRuntime {
+  spec: CutWall
+  plane: Plane
+  anim: CutAnim
+  height: number
+  cap: Mesh | null
+  occluding: boolean
+}
+
+/** The scene's runtime, so tools can ask how high a wall currently shows. */
+export let activeRuntime: CutRuntime | null = null
+
+export class CutRuntime {
+  readonly walls = new Map<string, WallRuntime>()
+
+  constructor() {
+    activeRuntime = this // eslint-disable-line @typescript-eslint/no-this-alias
+  }
+
+  /** How high a wall shows right now (lower than its height while cut away). */
+  static visibleHeight(wallId: string, full: number): number {
+    return activeRuntime?.walls.get(wallId)?.height ?? full
+  }
+  /** Planes outlive their walls briefly (undo can bring a wall back) and are shared by hosted things. */
+  private readonly planes = new Map<string, Plane>()
+  specs: CutWall[] = []
+
+  /** Bring the runtime in line with the current walls, keeping animation state for walls that stay. */
+  sync(specs: readonly CutWall[]) {
+    const seen = new Set<string>()
+    for (const spec of specs) {
+      seen.add(spec.id)
+      const w = this.walls.get(spec.id)
+      if (w) {
+        const heightChanged = w.spec.height !== spec.height
+        w.spec = spec
+        if (heightChanged) w.anim = initialCutAnim(spec.height)
+        this.apply(w, Math.min(w.height, spec.height))
+      } else {
+        const plane = this.planeFor(spec.id)
+        plane.constant = spec.height + UNCLIPPED
+        this.walls.set(spec.id, { spec, plane, anim: initialCutAnim(spec.height), height: spec.height, cap: null, occluding: false })
+      }
+    }
+    for (const id of [...this.walls.keys()]) if (!seen.has(id)) this.walls.delete(id)
+    this.specs = [...specs]
+  }
+
+  /** The clipping plane of a wall (created on demand so hosted things can ask before the wall syncs). */
+  planeFor(wallId: string): Plane {
+    let p = this.planes.get(wallId)
+    // Keeps points where −y + constant ≥ 0, i.e. y ≤ constant.
+    if (!p) this.planes.set(wallId, (p = new Plane(new Vector3(0, -1, 0), 100)))
+    return p
+  }
+
+  /** The clipping planes for something hosted on `hostId` (empty when not hosted on a wall). */
+  planesFor(hostId: string | undefined): Plane[] {
+    return hostId ? [this.planeFor(hostId)] : []
+  }
+
+  /** Advance one wall's cut state to `now`. Returns true while it still needs frames. */
+  step(w: WallRuntime, occluding: boolean, mode: WallMode, now: number, cutHeight?: number): boolean {
+    const s = stepCutAnim(w.anim, occluding, mode, now, w.spec.height, DEFAULT_TIMING, cutHeight)
+    w.anim = s.anim
+    this.apply(w, s.height)
+    return s.busy
+  }
+
+  apply(w: WallRuntime, height: number) {
+    w.height = height
+    const full = height >= w.spec.height - 1e-4
+    w.plane.constant = full ? w.spec.height + UNCLIPPED : height
+    if (w.cap) {
+      w.cap.visible = !full
+      w.cap.position.y = height
+    }
+  }
+
+  /**
+   * A raycast for meshes clipped by `plane`: hits on the cut-away part are dropped, so clicks pass
+   * through to whatever is behind.
+   */
+  static clippedRaycast(plane: Plane) {
+    return function (this: Mesh, raycaster: Raycaster, intersects: Intersection[]) {
+      const hits: Intersection[] = []
+      Mesh.prototype.raycast.call(this, raycaster, hits)
+      for (const hit of hits) if (plane.distanceToPoint(hit.point) >= -1e-4) intersects.push(hit)
+    }
+  }
+}

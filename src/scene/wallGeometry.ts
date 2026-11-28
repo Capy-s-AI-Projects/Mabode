@@ -1,0 +1,129 @@
+/**
+ * Builds wall meshes from the kernel's WallSolid: each face is the wall's elevation outline with
+ * door notches and window holes, triangulated in 2D and placed on its plane, plus end caps, the top
+ * and the reveals (jambs, heads, sills) inside each opening. No CSG needed (PLAN.md §3).
+ */
+import { BufferGeometry, Float32BufferAttribute, Shape, ShapeGeometry, ShapeUtils, Vector2, Vector3 } from 'three'
+import { capOutlines, facePoint, type WallFace, type WallSolid } from '../kernel/wallSolid'
+import type { Vec2 } from '../kernel/vec'
+
+class TriangleBuilder {
+  positions: number[] = []
+  normals: number[] = []
+  uvs: number[] = []
+  private readonly e1 = new Vector3()
+  private readonly e2 = new Vector3()
+  private readonly n = new Vector3()
+
+  /**
+   * Adds a triangle, flipping its winding if needed so it faces `towards`. UVs are in metres:
+   * given for wall faces (along the wall, up), else projected along the normal's main axis.
+   */
+  tri(a: Vector3, b: Vector3, c: Vector3, towards: Vector3, uv?: [Vector2, Vector2, Vector2]) {
+    this.n.crossVectors(this.e1.subVectors(b, a), this.e2.subVectors(c, a))
+    if (this.n.lengthSq() < 1e-14) return
+    const flip = this.n.dot(towards) < 0
+    const order = flip ? [0, 2, 1] : [0, 1, 2]
+    const verts = [a, b, c]
+    for (const k of order) {
+      const v = verts[k]!
+      this.positions.push(v.x, v.y, v.z)
+      this.normals.push(towards.x, towards.y, towards.z)
+      if (uv) this.uvs.push(uv[k]!.x, uv[k]!.y)
+      else if (Math.abs(towards.y) > 0.5) this.uvs.push(v.x, v.z)
+      else if (Math.abs(towards.x) > Math.abs(towards.z)) this.uvs.push(v.z, v.y)
+      else this.uvs.push(v.x, v.y)
+    }
+  }
+
+  quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, towards: Vector3) {
+    this.tri(a, b, c, towards)
+    this.tri(a, c, d, towards)
+  }
+
+  get count() {
+    return this.positions.length / 3
+  }
+}
+
+/** Joins builders into one geometry with one material group each, in order. */
+function joinGroups(parts: TriangleBuilder[]): BufferGeometry {
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(parts.flatMap((p) => p.positions), 3))
+  g.setAttribute('normal', new Float32BufferAttribute(parts.flatMap((p) => p.normals), 3))
+  g.setAttribute('uv', new Float32BufferAttribute(parts.flatMap((p) => p.uvs), 2))
+  let start = 0
+  parts.forEach((p, i) => {
+    g.addGroup(start, p.count, i)
+    start += p.count
+  })
+  g.computeBoundingSphere()
+  g.computeBoundingBox()
+  return g
+}
+
+/** Material groups of a wall mesh. */
+export const WALL_GROUP = { left: 0, right: 1, edges: 2 } as const
+
+const v3 = (p: Vec2, y: number) => new Vector3(p.x, y, p.z)
+
+function faceOutline(s: WallSolid, face: WallFace): { contour: Vector2[]; holes: Vector2[][] } {
+  const H = s.height
+  const contour: Vector2[] = [new Vector2(face.u0, 0)]
+  const holes: Vector2[][] = []
+  for (const h of s.holes) {
+    const u0 = Math.max(h.u0, face.u0 + 0.005)
+    const u1 = Math.min(h.u1, face.u1 - 0.005)
+    if (u1 <= u0) continue
+    if (h.door) contour.push(new Vector2(u0, 0), new Vector2(u0, h.y1), new Vector2(u1, h.y1), new Vector2(u1, 0))
+    else holes.push([new Vector2(u0, h.y0), new Vector2(u1, h.y0), new Vector2(u1, h.y1), new Vector2(u0, h.y1)])
+  }
+  contour.push(new Vector2(face.u1, 0), new Vector2(face.u1, H), new Vector2(face.u0, H))
+  return { contour, holes }
+}
+
+export function buildWallGeometry(s: WallSolid): BufferGeometry {
+  const faces = [new TriangleBuilder(), new TriangleBuilder()]
+  const t = new TriangleBuilder()
+  const n = new Vector3(s.n.x, 0, s.n.z)
+  const dir = new Vector3(s.dir.x, 0, s.dir.z)
+  const up = new Vector3(0, 1, 0)
+
+  // Faces, each in its own material group (a finish per side).
+  ;([
+    [s.left, n],
+    [s.right, n.clone().negate()],
+  ] as const).forEach(([face, towards], fi) => {
+    const { contour, holes } = faceOutline(s, face)
+    const pts = [...contour, ...holes.flat()]
+    const world = pts.map((p) => v3(facePoint(face, s.dir, p.x), p.y))
+    for (const [i, j, k] of ShapeUtils.triangulateShape(contour, holes)) faces[fi]!.tri(world[i!]!, world[j!]!, world[k!]!, towards, [pts[i!]!, pts[j!]!, pts[k!]!])
+  })
+
+  // Ends (hidden inside mitred corners, visible on free ends).
+  const H = s.height
+  t.quad(v3(s.left.start, 0), v3(s.right.start, 0), v3(s.right.start, H), v3(s.left.start, H), dir.clone().negate())
+  t.quad(v3(s.left.end, 0), v3(s.right.end, 0), v3(s.right.end, H), v3(s.left.end, H), dir)
+
+  // Top.
+  t.quad(v3(s.left.start, H), v3(s.left.end, H), v3(s.right.end, H), v3(s.right.start, H), up)
+
+  // Reveals inside each opening.
+  for (const h of s.holes) {
+    const L = (u: number, y: number) => v3(facePoint(s.left, s.dir, u), y)
+    const R = (u: number, y: number) => v3(facePoint(s.right, s.dir, u), y)
+    t.quad(L(h.u0, h.y0), R(h.u0, h.y0), R(h.u0, h.y1), L(h.u0, h.y1), dir)
+    t.quad(L(h.u1, h.y0), R(h.u1, h.y0), R(h.u1, h.y1), L(h.u1, h.y1), dir.clone().negate())
+    t.quad(L(h.u0, h.y1), R(h.u0, h.y1), R(h.u1, h.y1), L(h.u1, h.y1), up.clone().negate())
+    if (!h.door) t.quad(L(h.u0, h.y0), R(h.u0, h.y0), R(h.u1, h.y0), L(h.u1, h.y0), up)
+  }
+  return joinGroups([faces[0]!, faces[1]!, t])
+}
+
+/** Flat cap pieces at y = 0 (moved up to the cut height at runtime), skipping doorways. */
+export function buildCapGeometry(s: WallSolid): BufferGeometry {
+  const shapes = capOutlines(s).map((poly) => new Shape(poly.map((p) => new Vector2(p.x, -p.z))))
+  const g = new ShapeGeometry(shapes)
+  g.rotateX(-Math.PI / 2)
+  return g
+}
