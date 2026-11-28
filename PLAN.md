@@ -338,7 +338,7 @@ hundreds, not tens of thousands. So the catalog is built in layers:
 | 6. Later | Brand catalogs through partnerships; a community library of designs people share | | |
 
 **To verify before relying on it:** licence terms of each source, and the current availability and
-terms of any third-party model API. I have not checked these in this session.
+terms of any third-party model API. These have not been checked yet.
 
 ### 7.5 Designing your own items: the furniture designer
 
@@ -505,5 +505,6 @@ Each ends with something usable. Sizes are relative, not dates.
 2. **Art direction:** lightly stylised realism (assumed) or fully stylised low-poly? The latter makes
    a large consistent catalog much cheaper.
 3. **Business model:** affects whether cloud and community features (milestone 5) come earlier.
-4. **Platforms:** macOS and Windows are assumed. Does Linux matter? Is iPad wanted later (Tauri can
-   target it, and touch is supported by design, but it is a separate effort)?
+4. **Platforms:** macOS first (decided); Windows later (`docs/BUILDING-ON-WINDOWS.md`). Does Linux
+   matter? Is iPad wanted later (Tauri can target it, and touch is supported by design, but it is a
+   separate effort)?

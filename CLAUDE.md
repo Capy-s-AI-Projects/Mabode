@@ -11,8 +11,9 @@ on GitHub Releases (no Apple Developer account); Windows is not built yet.
 ## Commands
 
 - `npm run test` (Vitest), `npm run typecheck`, `npx vite build`
-- `cd src-tauri && cargo test` (needs the sandbox off to write `~/.cargo`)
-- `npm run tauri build` makes the unsigned `.app` and `.dmg`; `docs/RELEASING.md` covers publishing on GitHub Releases.
+- `cd src-tauri && cargo test`
+- `RUSTFLAGS="--remap-path-prefix=$HOME=~" npm run tauri build` makes the unsigned `.app` and
+  `.dmg` without the builder's home folder in the binary; `docs/RELEASING.md` covers publishing.
 - `npx tauri dev` runs the desktop app and the Vite dev server on port 5173.
 - The browser build (`npm run dev`) works for most testing; projects live in localStorage and
   imported models in IndexedDB there.
@@ -33,7 +34,7 @@ on GitHub Releases (no Apple Developer account); Windows is not built yet.
 
 - Catalog models must never have two box faces in the same plane (z-fighting); `catalog.test.ts`
   checks every asset. Keep touching parts a few millimetres apart.
-- After editing code while `tauri dev` runs, restart it before handing over for testing: Vite can
+- After editing code while `tauri dev` runs, restart it before testing by hand: Vite can
   end up serving two copies of a module, which splits stores and looks like real bugs.
 - Shared state between modules goes through stores or props, not module-level variables.
 - Write in plain, everyday language in the UI and docs.

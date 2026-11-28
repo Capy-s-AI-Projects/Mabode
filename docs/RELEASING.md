@@ -7,8 +7,11 @@ builds are not published yet; see [Building on Windows](BUILDING-ON-WINDOWS.md).
 ## 1. Build
 
 ```bash
-npm run tauri build
+RUSTFLAGS="--remap-path-prefix=$HOME=~" npm run tauri build
 ```
+
+The `RUSTFLAGS` part keeps your home folder (and with it your Mac username) out of the app: Rust
+records source file paths for its error messages, and this shortens them to `~/…`.
 
 This builds the web front end, compiles the Rust side with full optimisation (about 2½ minutes on
 an Apple-silicon Mac), and writes:
@@ -21,7 +24,7 @@ Apple silicon and Intel Macs:
 
 ```bash
 rustup target add x86_64-apple-darwin
-npm run tauri build -- --target universal-apple-darwin
+RUSTFLAGS="--remap-path-prefix=$HOME=~" npm run tauri build -- --target universal-apple-darwin
 ```
 
 ## 2. Version
