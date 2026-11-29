@@ -129,7 +129,7 @@ function sampleLevel(): Level {
   ]
   const level: Level = {
     id: 'level-1',
-    name: 'Level 1',
+    name: 'Ground floor',
     elevation: 0,
     wallHeight: 2.6,
     vertices: {
@@ -167,6 +167,6 @@ export function emptyProject(): Project {
     id: newId('p'),
     name: 'Untitled home',
     units: 'metric',
-    levels: [{ id: 'level-1', name: 'Level 1', elevation: 0, wallHeight: 2.6, vertices: {}, walls: {}, openings: {}, items: {}, roomMeta: {} }],
+    levels: [{ id: 'level-1', name: 'Ground floor', elevation: 0, wallHeight: 2.6, vertices: {}, walls: {}, openings: {}, items: {}, roomMeta: {} }],
   }
 }

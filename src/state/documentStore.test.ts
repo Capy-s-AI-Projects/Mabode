@@ -68,6 +68,18 @@ describe('document store', () => {
 })
 
 describe('project files', () => {
+  it('keeps saved views and per-item placement, and drops broken views', () => {
+    const p = sampleProject()
+    const item = Object.values(activeLevel(p).items)[0]!
+    item.placement = 'free'
+    p.views = [
+      { id: 'v1', name: 'Sofa corner', position: { x: 1, y: 2, z: 3 }, target: { x: 0, y: 0, z: 0 } },
+      { id: 'v2', name: 'Broken', position: { x: 1, y: Number.NaN, z: 3 }, target: { x: 0, y: 0, z: 0 } },
+    ]
+    const back = parseProject(serializeProject(p))
+    expect(back.views?.map((v) => v.name)).toEqual(['Sofa corner'])
+    expect(activeLevel(back).items[item.id]?.placement).toBe('free')
+  })
   it('round-trips the sample through project.json', () => {
     const p = sampleProject()
     const back = parseProject(serializeProject(p))

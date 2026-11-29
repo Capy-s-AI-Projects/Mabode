@@ -14,7 +14,7 @@ them at eye height, and see them by day and by night. A desktop app for macOS, f
 and windows, type exact lengths, and switch between the 3D view and a plan. Walls in the way lower
 themselves as you look around, so you always see into the room.
 
-**Furnish.** Search a catalog of 313 items (sofas, beds, kitchens, lamps, plants, pianos, parasols
+**Furnish.** Search a catalog of about 260 kinds of item, each in any colour (sofas, beds, kitchens, lamps, plants, pianos, parasols
 and more) and drag them in. They back onto walls, line up with each other and sit on tables and
 shelves. Change their size and materials. Or make your own: build furniture from parts in the
 designer, or import a model (GLB, glTF, OBJ, FBX or STL).
@@ -36,7 +36,15 @@ areas and dimensions, or the item list as a spreadsheet.
 
 ![The floor plan PDF of the sample flat](docs/images/floor-plan.png)
 
-Also: start from a layout (one room of any size, a studio, one or two bedrooms), autosave with
+**Floors and roofs.** Add floors on top or underneath, put in straight, L-shaped, U-shaped or
+spiral stairs and walk up them, and give the house a flat, gable, hip or lean-to roof in tiles,
+slate or metal.
+
+**Your own home.** Put a picture of your floor plan under the drawing, set its scale, and draw the
+walls over it (by hand: it does not read the picture for you). Measure anything, work in metres or
+feet and inches, and let the app point out doors that hit furniture and rooms nobody can get into.
+
+Also: start from a layout (one room of any size, a studio, one or two bedrooms, a two-storey house), autosave with
 version history, `.mabode` project files that carry your own items with them, and undo for
 everything.
 

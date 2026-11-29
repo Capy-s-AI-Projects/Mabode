@@ -408,6 +408,160 @@ const fireplace: Generator = ({ w, d, h }, p) => {
   return parts
 }
 
+// Ceiling lights -----------------------------------------------------------------------------------
+// The top of the model (y = h) is against the ceiling. Diffusers, lenses and bulbs use the 'shade'
+// slot, which glows with the lamps; the metal parts use 'base'.
+
+/** The round plate a light is fixed to the ceiling with. */
+const canopy = (r: number, t: number, h: number, x = 0, z = 0): Part => cyl(r, t, [x, h - t / 2, z], 'base', undefined, undefined, 32)
+
+/** A lathe with `seg` segments around (smoother than the default for large round shades). */
+const roundLathe = (profile: [number, number][], at: V3, slot: string, seg: number): Part => ({ shape: 'lathe', profile, at, slot, seg })
+
+/** A unit direction. */
+const unit = (v: V3): V3 => {
+  const l = Math.hypot(...v) || 1
+  return [v[0] / l, v[1] / l, v[2] / l]
+}
+
+/** A round light close to the ceiling: an opal drum with a softly rounded edge, a metal ring and plate. */
+const flushLight: Generator = ({ w, d, h }) => {
+  const R = Math.min(w, d) / 2
+  const plate = Math.min(0.02, h * 0.2)
+  const top = h - plate - 0.001
+  const rd = R - 0.004
+  const lip = Math.min(0.006, top * 0.1)
+  const rc = Math.min((top - lip) * 0.6, rd * 0.3)
+  const corner = Array.from({ length: 9 }, (_, i): [number, number] => {
+    const a = -Math.PI / 2 + (i / 8) * (Math.PI / 2)
+    return [rd - rc + rc * Math.cos(a), lip + rc + rc * Math.sin(a)]
+  })
+  return [
+    // The plate reaches a millimetre into the diffuser, so no gap shows between them.
+    canopy(R * 0.55, plate + 0.002, h),
+    // Slightly domed underneath, upright at the side, closed at the top.
+    roundLathe([[0.001, 0], [(rd - rc) * 0.55, lip * 0.35], ...corner, [rd, top], [0.001, top]], [0, 0, 0], 'shade', 48),
+    cyl(rd + 0.002, 0.008, [0, top - 0.006, 0], 'base', undefined, undefined, 48),
+  ]
+}
+
+/** A glass bowl held a short way below the ceiling by three rods from a round canopy. */
+const semiFlush: Generator = ({ w, d, h }) => {
+  const R = Math.min(w, d) / 2
+  const plate = 0.025
+  const rim = Math.min(h * 0.55, R * 0.8)
+  const rr = R - 0.008
+  const bowl = Array.from({ length: 15 }, (_, i): [number, number] => {
+    const t = (i / 14) * (Math.PI / 2)
+    return [Math.max(0.001, (R - 0.01) * Math.pow(Math.sin(t), 2 / 2.6)), rim * (1 - Math.pow(Math.cos(t), 2 / 2.6))]
+  })
+  const parts: Part[] = [canopy(0.065, plate, h), roundLathe(bowl, [0, 0, 0], 'shade', 48), torus(rr, 0.005, [0, rim, 0], 'base', [Math.PI / 2, 0, 0])]
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + Math.PI / 2
+    parts.push(rod([Math.cos(a) * 0.035, h - plate + 0.004, Math.sin(a) * 0.035], [Math.cos(a) * rr, rim, Math.sin(a) * rr], 0.004, 'base', undefined, 8))
+  }
+  return parts
+}
+
+/** A downlight set into the ceiling: only its trim ring and lens show. */
+const downlight: Generator = ({ w, d, h }) => {
+  const R = Math.min(w, d) / 2
+  const ri = R * 0.68
+  return [
+    // The trim: bevelled underneath, flat against the ceiling.
+    roundLathe([[ri, 0], [R - 0.003, 0.003], [R, Math.min(h, 0.006)], [R, h], [ri, h], [ri, 0]], [0, 0, 0], 'base', 40),
+    cyl(ri + 0.001, h - 0.004, [0, 0.003 + (h - 0.004) / 2, 0], 'shade', undefined, undefined, 32),
+  ]
+}
+
+/** A short ceiling track with three spotlights, each turned a different way. */
+const spotBar: Generator = ({ w, d, h }) => {
+  const trackH = 0.03
+  const stem = 0.03
+  const ky = h - trackH - stem // the knuckle each spot turns on
+  const gap = 0.012
+  const len = Math.max(0.05, Math.min(0.095, ky - 0.026))
+  const parts: Part[] = [box(w, trackH, Math.min(0.035, d), [0, h - trackH / 2, 0], 'base', 0.004)]
+  const aims: V3[] = [
+    [-0.45, -1, 0.3],
+    [0, -1, -0.15],
+    [0.45, -1, 0.25],
+  ]
+  aims.forEach((aim, i) => {
+    const x = (i - 1) * (w / 2 - 0.08)
+    const u = unit(aim)
+    const along = (t: number): V3 => [x + u[0] * t, ky + u[1] * t, u[2] * t]
+    parts.push(cyl(0.008, stem + 0.004, [x, ky + stem / 2 + 0.002, 0], 'base', undefined, undefined, 12))
+    parts.push(sphere(0.013, [x, ky, 0], 'base'))
+    // The head widens towards the lens.
+    parts.push(rod(along(gap), along(gap + len), 0.026, 'base', 0.032, 24))
+    parts.push(rod(along(gap + len - 0.003), along(gap + len + 0.0015), 0.028, 'shade', undefined, 24))
+  })
+  return parts
+}
+
+/**
+ * A chandelier: canopy, stem and a turned centre column, with curved arms rising to candle cups.
+ * Each cup holds a candle with a flame-shaped bulb, or a small shade when `shades` is set.
+ */
+const chandelier: Generator = ({ w, d, h }, p) => {
+  const R = Math.min(w, d) / 2
+  const arms = num(p, 'arms', 6)
+  const shades = !!p.shades
+  const hub = 0.035
+  const reach = R - (shades ? 0.065 : 0.03)
+  const rho = (reach - hub) / 2
+  const yArm = rho + 0.04
+  const colTop = yArm + 0.12
+  const parts: Part[] = [
+    canopy(0.055, 0.022, h),
+    cyl(0.007, h - 0.022 - colTop + 0.006, [0, (colTop - 0.003 + h - 0.019) / 2, 0], 'base', undefined, undefined, 12),
+    lathe(
+      [
+        [0.001, 0],
+        [0.012, 0.012],
+        [0.018, 0.04],
+        [0.03, yArm - 0.018],
+        [0.038, yArm],
+        [0.03, yArm + 0.018],
+        [0.015, yArm + 0.06],
+        [0.024, colTop - 0.025],
+        [0.012, colTop],
+        [0.001, colTop],
+      ],
+      [0, 0, 0],
+      'base',
+    ),
+  ]
+  for (let i = 0; i < arms; i++) {
+    const a = (i / arms) * Math.PI * 2 + Math.PI / arms
+    const [c, s] = [Math.cos(a), -Math.sin(a)]
+    // A half circle below the arm's two ends: from the column out to the cup.
+    parts.push(torus(rho, 0.006, [c * (hub + rho), yArm, s * (hub + rho)], 'base', [0, a, Math.PI], Math.PI))
+    const [x, z] = [c * reach, s * reach]
+    parts.push(cyl(0.024, 0.014, [x, yArm + 0.005, z], 'base', 0.01, undefined, 20))
+    parts.push(cyl(0.011, 0.065, [x, yArm + 0.0435, z], 'candle', undefined, undefined, 16))
+    if (shades) parts.push(roundLathe([[0.062, yArm + 0.06], [0.036, yArm + 0.15]], [x, 0, z], 'shade', 28))
+    else parts.push(sphere(1, [x, yArm + 0.096, z], 'shade', [0.016, 0.027, 0.016]))
+  }
+  return parts
+}
+
+/** A long bar light on two cables, for over a dining table or kitchen island. */
+const linearPendant: Generator = ({ w, d, h }) => {
+  const bd = Math.min(d, 0.06)
+  const bh = 0.045
+  const cx = w / 2 - Math.min(0.15, w * 0.15)
+  const barTop = 0.004 + bh
+  const parts: Part[] = [box(w, bh, bd, [0, 0.004 + bh / 2, 0], 'base', 0.008), box(w - 0.02, 0.005, bd - 0.02, [0, 0.0025, 0], 'shade', 0.002)]
+  for (const sx of [-1, 1]) {
+    parts.push(canopy(0.035, 0.02, h, sx * cx))
+    parts.push(cyl(0.0015, h - 0.02 - barTop - 0.01, [sx * cx, (barTop + 0.012 + h - 0.02) / 2, 0], 'cord', undefined, undefined, 6))
+    parts.push(cyl(0.006, 0.016, [sx * cx, barTop + 0.006, 0], 'base', undefined, undefined, 12))
+  }
+  return parts
+}
+
 export const MORE_GENERATORS: Record<string, Generator> = {
   bunkBed,
   displayCabinet,
@@ -426,5 +580,11 @@ export const MORE_GENERATORS: Record<string, Generator> = {
   printer,
   headphoneStand,
   fireplace,
+  flushLight,
+  semiFlush,
+  downlight,
+  spotBar,
+  chandelier,
+  linearPendant,
 }
 

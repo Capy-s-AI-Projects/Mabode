@@ -1,15 +1,14 @@
 /**
  * Data derived from the document for rendering and tools: wall footprints and solids, detected
  * rooms joined with their metadata. Memoised on the parts of the level they depend on, so moving a
- * piece of furniture does not recompute walls.
+ * piece of furniture does not recompute walls (and the same inputs always give the same object).
  */
-import { useMemo } from 'react'
 import { DEFAULT_FLOOR, type Level, type Room } from '../document/types'
 import type { CutWall } from '../kernel/cutaway'
 import { detectRooms } from '../kernel/rooms'
 import { computeWallFootprints, type WallFootprint } from '../kernel/wallFootprint'
 import { wallSolid, type WallSolid } from '../kernel/wallSolid'
-import { useLevel } from '../state/documentStore'
+import { activeLevel, useDocStore } from '../state/documentStore'
 
 export interface Derived {
   specs: CutWall[]
@@ -70,17 +69,24 @@ export function deriveLevel(level: Level): Derived {
 }
 
 /** One shared result for every component that asks, recomputed only when its inputs change. */
-let cache: { inputs: unknown[]; value: Derived } | null = null
+/** A few recent results, so asking about two levels in turn (e.g. before and during a drag) never thrashes. */
+const cache: { inputs: unknown[]; value: Derived }[] = []
 
 export function derivedFor(level: Level): Derived {
   const inputs = [level.vertices, level.walls, level.openings, level.roomMeta, level.wallHeight]
-  if (!cache || inputs.some((x, i) => x !== cache!.inputs[i])) cache = { inputs, value: deriveLevel(level) }
-  return cache.value
+  const hit = cache.find((c) => inputs.every((x, i) => x === c.inputs[i]))
+  if (hit) return hit.value
+  const value = deriveLevel(level)
+  cache.unshift({ inputs, value })
+  // Enough for every floor of a home (each floor is drawn, PLAN.md §13.5).
+  cache.length = Math.min(cache.length, 12)
+  return value
 }
 
+/**
+ * Re-renders only when the derived data changes: moving furniture leaves walls and rooms alone, so
+ * components that only need them do not redraw on every drag frame.
+ */
 export function useDerived(): Derived {
-  const level = useLevel()
-  const { vertices, walls, openings, roomMeta, wallHeight } = level
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => derivedFor(level), [vertices, walls, openings, roomMeta, wallHeight])
+  return useDocStore((s) => derivedFor(activeLevel(s.project)))
 }

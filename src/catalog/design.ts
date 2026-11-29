@@ -3,9 +3,11 @@
  * parts, each a catalog primitive placed by its centre, size and rotation, plus rules for how it
  * behaves when the finished item is resized in a room. Pure: no three.js or React.
  */
+import { EDGE_IDS, mirrorEdgeId, type Axis, type EdgeId } from '../kernel/filletBox'
 import type { Dims, Part } from './types'
 
 export type V3 = [number, number, number]
+export type { EdgeId }
 
 /**
  * How a part follows the item when the item is resized, per axis:
@@ -58,7 +60,85 @@ export function naturalBounds(p: Part): { min: V3; max: V3 } {
       const R = p.r + p.tube
       return { min: [-R, -R, -p.tube], max: [R, R, p.tube] }
     }
+    case 'sector':
+      return { min: [-p.r, -p.h / 2, -p.r], max: [p.r, p.h / 2, p.r] }
+    case 'mesh':
+      return { min: [...p.bounds.min], max: [...p.bounds.max] }
   }
+}
+
+// Rounded edges of boxes ---------------------------------------------------------------------------
+
+type BoxShape = Extract<Part, { shape: 'box' }>
+
+/**
+ * How much one edge of a box is rounded, in metres: its own setting, else the box's. Radii stay in
+ * metres when the part is resized; the geometry keeps each to what fits.
+ */
+export const edgeRadius = (shape: BoxShape, id: EdgeId): number => shape.edges?.[id] ?? shape.radius ?? 0
+
+/** Whether any edge of a box is rounded. */
+export const anyRounded = (shape: BoxShape) => EDGE_IDS.some((id) => edgeRadius(shape, id) > 0)
+
+/**
+ * Rounds some edges of a box by `r` metres. Kept tidy: when every edge ends up alike it is stored
+ * as one radius (a plain rounded box, built as before), otherwise as the edges that differ from it.
+ */
+export function withEdgeRadius(shape: BoxShape, ids: readonly EdgeId[], r: number): BoxShape {
+  const value = Math.max(0, Math.round(r * 1e5) / 1e5)
+  const radii = new Map(EDGE_IDS.map((id) => [id, ids.includes(id) ? value : edgeRadius(shape, id)]))
+  const first = radii.get(EDGE_IDS[0]!)!
+  const { edges: _old, ...rest } = shape
+  if (EDGE_IDS.every((id) => Math.abs(radii.get(id)! - first) < 1e-9)) return { ...rest, radius: first }
+  const base = shape.radius ?? 0
+  const edges: Partial<Record<EdgeId, number>> = {}
+  for (const id of EDGE_IDS) if (Math.abs(radii.get(id)! - base) > 1e-9) edges[id] = radii.get(id)!
+  return { ...rest, edges }
+}
+
+/** A box's edge rounding seen in a mirror that flips its own axis `k` (for mirrored copies). */
+export function mirrorEdges(shape: BoxShape, k: Axis): BoxShape {
+  if (!shape.edges) return shape
+  const edges: Partial<Record<EdgeId, number>> = {}
+  for (const [id, r] of Object.entries(shape.edges) as [EdgeId, number][]) edges[mirrorEdgeId(id, k)] = r
+  return { ...shape, edges }
+}
+
+// Pieces of imported models ------------------------------------------------------------------------
+
+/** The finish of a material slot that keeps each imported piece's own material (colour and texture). */
+export const ORIGINAL = 'original'
+
+type MeshShape = Extract<Part, { shape: 'mesh' }>
+
+/** Thinnest a piece is measured, so flat pieces (a picture, a leaf) can still be selected and sized. */
+const MIN_PIECE = 0.001
+
+/**
+ * A piece of an imported model as a design part, where it sits in the model. `bounds` are the
+ * piece's bounds in the model as stored (metres, bottom centre at the origin).
+ */
+export function meshToPart(ref: Pick<MeshShape, 'hash' | 'part' | 'island' | 'name'>, bounds: { min: readonly number[]; max: readonly number[] }, slot: string, id: string): DesignPart {
+  const min: V3 = [0, 0, 0]
+  const max: V3 = [0, 0, 0]
+  for (let k = 0; k < 3; k++) {
+    const lo = Number.isFinite(bounds.min[k]) ? bounds.min[k]! : 0
+    const hi = Number.isFinite(bounds.max[k]) ? Math.max(lo, bounds.max[k]!) : lo
+    const pad = Math.max(0, MIN_PIECE - (hi - lo)) / 2
+    // Rounded to 0.01 mm: plenty, and keeps project files small.
+    min[k] = Math.round((lo - pad) * 1e5) / 1e5
+    max[k] = Math.round((hi + pad) * 1e5) / 1e5
+  }
+  const shape: MeshShape = { shape: 'mesh', hash: ref.hash, part: ref.part, bounds: { min, max }, at: [0, 0, 0], slot }
+  if (ref.island !== undefined) shape.island = ref.island
+  if (ref.name) shape.name = ref.name
+  return primitiveToPart(shape, id)
+}
+
+/** The imported models (content hashes) a design's pieces come from. */
+export function designModels(design: Pick<Design, 'parts'> | undefined): string[] {
+  if (!design) return []
+  return [...new Set(design.parts.flatMap((p) => (p.shape.shape === 'mesh' ? [p.shape.hash] : [])))]
 }
 
 const sizeOf = (b: { min: V3; max: V3 }): V3 => [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]]

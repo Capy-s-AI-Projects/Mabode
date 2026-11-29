@@ -39,7 +39,7 @@ function build(l: Layout): Project {
   })
   const level: Level = {
     id: 'level-1',
-    name: 'Level 1',
+    name: 'Ground floor',
     elevation: 0,
     wallHeight: 2.6,
     vertices: Object.fromEntries(Object.entries(l.vertices).map(([k, [x, z]]) => [k, { x, z }])),
@@ -163,6 +163,147 @@ const twoBed = (): Project =>
     ],
   })
 
+/** Renames a level's corner and wall ids so two floors built from letters do not share any. */
+function prefixed(level: Level, p: string): Level {
+  const v = (id: string) => `${p}${id}`
+  const walls = Object.values(level.walls).map((w) => ({ ...w, id: v(w.id), a: v(w.a), b: v(w.b) }))
+  const out: Level = {
+    ...level,
+    vertices: Object.fromEntries(Object.entries(level.vertices).map(([id, x]) => [v(id), x])),
+    walls: Object.fromEntries(walls.map((w) => [w.id, w])),
+    openings: Object.fromEntries(Object.values(level.openings).map((o) => [o.id, { ...o, wallId: v(o.wallId) }])),
+    roomMeta: Object.fromEntries(Object.values(level.roomMeta).map((m, i) => [`r${i}`, m])),
+  }
+  syncRooms(out)
+  return out
+}
+
+/**
+ * A small two-storey house (PLAN.md §13.5): a hall with the stairs and a living and kitchen space
+ * downstairs; a landing, two bedrooms and a bathroom upstairs; a tiled gable roof.
+ *
+ *   Ground                     First
+ *   A ── E ───────── B         A ── E ───────── B
+ *   │Hall│  Living & │         │Land│ Bedroom 1 │
+ *   │ ▲  │  kitchen  │         │ing G ───────── H
+ *   │ ▲  │           │         K ── L Bedroom 2 │
+ *   D ── F ───────── C         D Bath F ──────── C
+ */
+function house(): Project {
+  const ground = build({
+    name: 'Two-storey house',
+    vertices: { A: [0, 0], E: [2.2, 0], B: [8, 0], C: [8, 7], F: [2.2, 7], D: [0, 7] },
+    exterior: ['AE', 'EB', 'BC', 'CF', 'FD', 'DA'],
+    interior: ['EF'],
+    openings: [
+      { wall: 'FD', kind: 'door', at: 0.95, width: 0.95 },
+      { wall: 'EF', kind: 'door', at: 5.8, width: 0.9 },
+      { wall: 'CF', kind: 'window', at: 2.9, width: 2.0 },
+      { wall: 'EB', kind: 'window', at: 2.9, width: 1.8 },
+      { wall: 'BC', kind: 'window', at: 3.5, width: 1.4 },
+    ],
+    rooms: [
+      { name: 'Hall', floor: 'floor-tile-grey', at: [1.1, 3.5] },
+      { name: 'Living & kitchen', floor: 'floor-oak', at: [5.1, 3.5] },
+    ],
+  })
+  const first = build({
+    name: 'Two-storey house',
+    vertices: { A: [0, 0], E: [2.2, 0], B: [8, 0], H: [8, 3.6], C: [8, 7], F: [2.2, 7], D: [0, 7], K: [0, 5], G: [2.2, 3.6], L: [2.2, 5] },
+    exterior: ['AE', 'EB', 'BH', 'HC', 'CF', 'FD', 'DK', 'KA'],
+    interior: ['EG', 'GL', 'LF', 'GH', 'KL'],
+    openings: [
+      { wall: 'EG', kind: 'door', at: 2.6, width: 0.8 },
+      { wall: 'GL', kind: 'door', at: 0.7, width: 0.8 },
+      { wall: 'KL', kind: 'door', at: 1.6, width: 0.7 },
+      { wall: 'EB', kind: 'window', at: 2.9, width: 1.6 },
+      { wall: 'CF', kind: 'window', at: 2.9, width: 1.6 },
+      { wall: 'DK', kind: 'small-window', at: 1.0, width: 0.6 },
+      { wall: 'AE', kind: 'small-window', at: 1.4, width: 0.6 },
+    ],
+    rooms: [
+      { name: 'Landing', floor: 'floor-oak', at: [1.6, 2.5] },
+      { name: 'Bathroom', floor: 'floor-tile-white', at: [1.1, 6] },
+      { name: 'Bedroom 1', floor: 'floor-parquet', at: [5, 1.8] },
+      { name: 'Bedroom 2', floor: 'floor-parquet', at: [5, 5.3] },
+    ],
+  })
+  const g: Level = { ...ground.levels[0]!, id: 'level-1', name: 'Ground floor' }
+  // Straight stairs along the hall's left wall, climbing towards the back.
+  const stairs = newId('item')
+  g.items = { [stairs]: { id: stairs, assetId: 'stairs-straight', position: { x: 0.56, y: 0, z: 2.95 }, rotationY: 0 } }
+  const f: Level = { ...prefixed(first.levels[0]!, 'u'), id: 'level-2', name: 'First floor', elevation: 2.8 }
+  return { ...ground, name: 'Two-storey house', levels: [g, f], roof: { type: 'gable', pitch: 35, overhang: 0.35, finish: 'roof-tiles' } }
+}
+
+/** One big open space with tall windows: for trying furniture out (a showroom). */
+function showroom(): Project {
+  const p = build({
+    name: 'Showroom',
+    vertices: { A: [0, 0], B: [10, 0], C: [10, 8], D: [0, 8] },
+    exterior: ['AB', 'BC', 'CD', 'DA'],
+    interior: [],
+    openings: [
+      { wall: 'CD', kind: 'door', at: 5, width: 1.6 },
+      { wall: 'CD', kind: 'window', at: 2, width: 2.2 },
+      { wall: 'CD', kind: 'window', at: 8, width: 2.2 },
+      { wall: 'AB', kind: 'window', at: 2.5, width: 2.2 },
+      { wall: 'AB', kind: 'window', at: 7.5, width: 2.2 },
+      { wall: 'BC', kind: 'window', at: 4, width: 2.6 },
+      { wall: 'DA', kind: 'window', at: 4, width: 2.6 },
+    ],
+    rooms: [{ name: 'Showroom', floor: 'floor-concrete', at: [5, 4] }],
+  })
+  p.levels[0]!.wallHeight = 3.2
+  return p
+}
+
+/** The two-bedroom layout as a house on one floor, with a tiled gable roof. */
+const bungalow = (): Project => ({ ...twoBed(), name: 'Bungalow', roof: { type: 'gable', pitch: 30, overhang: 0.4, finish: 'roof-tiles' } })
+
+/**
+ * A plain box house on two floors, ready for your own rooms: outside walls with a front door and
+ * windows, straight stairs along the left wall, one open space on each floor, a tiled gable roof.
+ */
+function emptyHouse(): Project {
+  const outline = { A: [0, 0], B: [9, 0], C: [9, 7], D: [0, 7] } as Record<string, [number, number]>
+  const ground = build({
+    name: 'Empty house',
+    vertices: outline,
+    exterior: ['AB', 'BC', 'CD', 'DA'],
+    interior: [],
+    openings: [
+      { wall: 'CD', kind: 'door', at: 4.5, width: 1.0 },
+      { wall: 'CD', kind: 'window', at: 2, width: 1.6 },
+      { wall: 'CD', kind: 'window', at: 7, width: 1.6 },
+      { wall: 'AB', kind: 'window', at: 3, width: 1.6 },
+      { wall: 'AB', kind: 'window', at: 6.5, width: 1.6 },
+      { wall: 'BC', kind: 'window', at: 3.5, width: 1.4 },
+    ],
+    rooms: [{ name: 'Downstairs', floor: 'floor-oak', at: [4.5, 3.5] }],
+  })
+  const first = build({
+    name: 'Empty house',
+    vertices: outline,
+    exterior: ['AB', 'BC', 'CD', 'DA'],
+    interior: [],
+    openings: [
+      { wall: 'CD', kind: 'window', at: 2, width: 1.4 },
+      { wall: 'CD', kind: 'window', at: 4.5, width: 1.4 },
+      { wall: 'CD', kind: 'window', at: 7, width: 1.4 },
+      { wall: 'AB', kind: 'window', at: 3, width: 1.4 },
+      { wall: 'AB', kind: 'window', at: 6.5, width: 1.4 },
+      { wall: 'BC', kind: 'window', at: 3.5, width: 1.2 },
+    ],
+    rooms: [{ name: 'Upstairs', floor: 'floor-oak', at: [4.5, 3.5] }],
+  })
+  const g: Level = { ...ground.levels[0]!, id: 'level-1', name: 'Ground floor' }
+  const stairs = newId('item')
+  g.items = { [stairs]: { id: stairs, assetId: 'stairs-straight', position: { x: 0.56, y: 0, z: 2.95 }, rotationY: 0 } }
+  const f: Level = { ...prefixed(first.levels[0]!, 'u'), id: 'level-2', name: 'First floor', elevation: 2.8 }
+  return { ...ground, name: 'Empty house', levels: [g, f], roof: { type: 'gable', pitch: 35, overhang: 0.35, finish: 'roof-tiles' } }
+}
+
 export interface Template {
   id: string
   name: string
@@ -174,4 +315,8 @@ export const TEMPLATES: Template[] = [
   { id: 'studio', name: 'Studio', description: '6.5 × 5 m, with a bathroom', make: studio },
   { id: 'one-bed', name: 'One bedroom', description: '9 × 6.5 m, open kitchen', make: oneBed },
   { id: 'two-bed', name: 'Two bedrooms', description: '10 × 8 m, open kitchen', make: twoBed },
+  { id: 'house', name: 'Two floors', description: '8 × 7 m, stairs and a roof', make: house },
+  { id: 'empty-house', name: 'Empty house', description: 'Two floors, yours to divide', make: emptyHouse },
+  { id: 'bungalow', name: 'Bungalow', description: 'One floor, two bedrooms, a roof', make: bungalow },
+  { id: 'showroom', name: 'Showroom', description: '10 × 8 m open space', make: showroom },
 ]

@@ -8,6 +8,7 @@ import { computeWallFootprints } from '../kernel/wallFootprint'
 import type { Vec2 } from '../kernel/vec'
 import type { Level, Project } from '../document/types'
 import { PdfPage, pdfDocument, textWidth, type Pt } from './pdf'
+import { formatArea, formatLength } from '../kernel/units'
 
 export interface PlanItem {
   x: number
@@ -31,15 +32,26 @@ const INK = '#2b2f36'
 const GREY = '#8a8580'
 const ROOM_FILL = '#f3f1ed'
 
-const fmt = (m: number) => `${m.toFixed(2)} m`
+/**
+ * The whole home: a page per floor, ground floor first, all at the same scale and in the same
+ * place on the page so they can be laid over each other (PLAN.md §13.5). `items` gives each
+ * floor's furniture outlines.
+ */
+export function floorPlanPdf(project: Project, items: PlanItem[] | ((level: Level) => PlanItem[]), date = new Date()): Uint8Array {
+  const vs = project.levels.flatMap((l) => Object.values(l.vertices))
+  const bounds = {
+    minX: Math.min(...vs.map((v) => v.x), 0),
+    maxX: Math.max(...vs.map((v) => v.x), 1),
+    minZ: Math.min(...vs.map((v) => v.z), 0),
+    maxZ: Math.max(...vs.map((v) => v.z), 1),
+  }
+  const pages = project.levels.map((level) => floorPlanPage(project, level, typeof items === 'function' ? items(level) : items, date, bounds))
+  return pdfDocument(pages, `${project.name} – floor plan`)
+}
 
-export function floorPlanPdf(project: Project, items: PlanItem[], date = new Date()): Uint8Array {
-  const level: Level = project.levels[0]!
-  const vs = Object.values(level.vertices)
-  const minX = Math.min(...vs.map((v) => v.x), 0)
-  const maxX = Math.max(...vs.map((v) => v.x), 1)
-  const minZ = Math.min(...vs.map((v) => v.z), 0)
-  const maxZ = Math.max(...vs.map((v) => v.z), 1)
+function floorPlanPage(project: Project, level: Level, items: PlanItem[], date: Date, { minX, maxX, minZ, maxZ }: { minX: number; maxX: number; minZ: number; maxZ: number }): PdfPage {
+  // Lengths and areas in the project's units (the drawing's scale stays metric: 1:50 and so on).
+  const fmt = (m: number) => formatLength(m, project.units)
   // Room around the drawing for the dimension lines.
   const padM = 1.0
   const spanX = maxX - minX + padM * 2
@@ -142,8 +154,8 @@ export function floorPlanPdf(project: Project, items: PlanItem[], date = new Dat
     const roomD = Math.max(...zs) - Math.min(...zs)
     const size = Math.min(9, Math.max(6, Math.min(roomW, roomD) * k * 0.09))
     pdf.text(meta?.name ?? 'Room', x, y + size * 0.5, size, { bold: true, align: 'centre' })
-    pdf.text(`${r.area.toFixed(1)} m²`, x, y - size * 0.75, size * 0.85, { align: 'centre', colour: '#57524c' })
-    if (roomW * k > 70) pdf.text(`${roomW.toFixed(2)} × ${roomD.toFixed(2)} m`, x, y - size * 1.85, size * 0.75, { align: 'centre', colour: GREY })
+    pdf.text(formatArea(r.area, project.units), x, y - size * 0.75, size * 0.85, { align: 'centre', colour: '#57524c' })
+    if (roomW * k > 70) pdf.text(`${fmt(roomW)} × ${fmt(roomD)}`, x, y - size * 1.85, size * 0.75, { align: 'centre', colour: GREY })
   }
 
   // Overall dimensions along the top and the left.
@@ -185,7 +197,7 @@ export function floorPlanPdf(project: Project, items: PlanItem[], date = new Dat
     0.5,
   )
   pdf.text(project.name, MARGIN, by + 14, 14, { bold: true })
-  pdf.text(`Floor plan · ${level.name} · Total floor area ${total.toFixed(1)} m²`, MARGIN, by + 2, 8, { colour: '#57524c' })
+  pdf.text(`Floor plan · ${level.name} · Total floor area ${formatArea(total, project.units)}`, MARGIN, by + 2, 8, { colour: '#57524c' })
   const right = `Scale 1:${scale} on ${page.name} · ${date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}`
   pdf.text(right, page.w - MARGIN, by + 2, 8, { align: 'right', colour: '#57524c' })
   // A scale bar: 1 m (or 5 m at small scales) in alternating blocks.
@@ -216,5 +228,5 @@ export function floorPlanPdf(project: Project, items: PlanItem[], date = new Dat
   )
   pdf.text(`${barM} m`, barX + barM * k + 4, by + 14, 7)
 
-  return pdfDocument(pdf, `${project.name} – floor plan`)
+  return pdf
 }

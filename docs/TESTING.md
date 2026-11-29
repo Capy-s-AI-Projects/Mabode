@@ -64,3 +64,108 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] First launch (or project menu → Show tips): three tips; opening Furnish and selecting an item move them on
 - [ ] Search "bunk", "piano", "parasol", "fireplace", "treadmill"; filter by Outdoor and by Gym and music
 - [ ] `npm run tauri build`, then open the built `.app` / `.dmg` (unsigned; see [Releasing](RELEASING.md))
+
+## Milestone 5 checklist (sure hands, getting around)
+
+- [ ] Orbit twenty times starting on furniture, in each mode: nothing moves, the selection stays
+- [ ] Click a sofa, then drag it: it moves; a notice says "Moved three-seat sofa" with Undo
+- [ ] Press and hold on a chair that is not selected, then drag: it lifts and moves
+- [ ] Pick a paint: the wall side under the pointer previews it; orbit from a wall and nothing is
+      painted; click and it is
+- [ ] Click a catalog card: the item follows the pointer, `R` turns it, a click puts it down and
+      it stays selected; `Esc` or a click on the drawer puts it back
+- [ ] Right-click or `Esc` while dragging: the item goes back
+- [ ] Type a wall thickness in the inspector, then click another wall: the first wall gets it
+- [ ] Trackpad: two-finger scroll slides the view, pinch zooms (no fish-eye), twist turns it; a
+      mouse wheel still zooms; the `?` sheet changes what scrolling does
+- [ ] Zoom in with the wheel through a room: the view keeps going instead of stopping at the centre
+- [ ] Right-drag in 3D slides over the floor, also when looking from above
+- [ ] Compass turns with the view; clicking it turns north up. `←` `→` `↑` `↓` `Page Up` move the view
+- [ ] Bottom bar room menu: go to the bedroom; the notice's Back returns
+- [ ] Plan view: no shadows or haze, furniture outlined
+- [ ] Desktop: make a change and close the window (or quit) at once; reopen: the change is there
+- [ ] Move a sofa, then straight away turn the view with a quick flick: it turns every time
+- [ ] Orbit for a minute on a MacBook Air on Balanced: no stutters; try Smooth and Sharp in the `?` sheet
+- [ ] Select a rug: ten finishes; *Other colours* → pick one, and the rainbow swatch for any colour
+      (the rug follows live; one undo step). Same for a sofa's upholstery and a floor in Style
+- [ ] Build mode in 3D: the *Switch to Plan* hint button works and has no stray key label
+- [ ] Select a dining chair → Placement *On top*, drag it onto the table: it stands on the table
+- [ ] Select an armchair → *Free*: arrows appear; drag the green one up, it floats; no red overlap
+      outline; `Page Up` raises it; undo puts it back
+- [ ] Carry an item from the catalog and press `P`: the bar says how it will be placed
+- [ ] Ceiling lights: add each from Lighting, check they hang from the ceiling and light up at night
+- [ ] Standing desk: put a laptop on it; it sits on the top, not inside the desk
+- [ ] An imported model → *Edit in designer*: move and recolour a piece, save; the room updates
+- [ ] Export button (top right): image, floor plan and item list; in Plan the floor plan is first
+- [ ] `⌘K`: type "plan", "walls", "sofa", a room name; Enter runs it
+- [ ] Open Furnish, press `H`: the whole home shows beside the drawer, not under it
+- [ ] Bottom bar menu → *Save this view*, look elsewhere, pick the saved view: it comes back;
+      save and reopen the project: still there
+- [ ] Style → Walls → *Dots wallpaper*, background white, pattern colour black: hover a wall (it
+      previews), click it: white with black dots. Change the pattern colour: the dots follow
+- [ ] Select a rug: its finish is a list with pictures and names; choose *Striped rug*, then any
+      colour from the rainbow swatch; one undo puts it back
+- [ ] Select a sofa: each part is a row; open *Upholstery*, choose *Dotted fabric* and two colours
+- [ ] Select a room: change its floor to carpet in any colour, and all its walls at once
+- [ ] Open an older project: everything looks as it did
+- [ ] Designer: *Round edges*, click two edges of a box, set different amounts; other edges stay sharp
+- [ ] `M`: measure a room corner to corner (it snaps), keep clicking for a total, `Backspace`,
+      double-click for a new line, `Esc`; in 3D measure a table's height
+- [ ] Project menu → Units → Feet and inches: wall labels, room areas (sq ft), item sizes, fields
+      (type `2' 6"`), measurements, the floor plan PDF and the item list all follow; undo returns
+
+## Tracing, hints, floors and roofs checklist
+
+- [ ] Start screen → *Trace a floor plan*, pick a plan picture: it lies under the floor in Plan
+      view; click two ends of a known length and type it (`3.5`, `350cm`); straighten along a wall;
+      the image locks. Draw a room over it; floors are see-through in Build. Save, reopen: still there
+- [ ] Build → Plan image: hide/show, opacity, unlock and drag it (one undo), remove it
+- [ ] Put a wardrobe in front of a bedroom door: *Check* counts it, amber markers show, the list
+      flies there; *That's fine* sets it aside (one undo); "N set aside · Show again" brings it back
+- [ ] Start screen → *Two floors*: the ground floor shows with the stairs; the floor button lists
+      Ground and First floor; pick First floor: it sits on the ground floor, which shows below
+- [ ] Floor menu → *Show the floors above and the roof*: the whole house; `H` frames all of it;
+      switch floor: the floors above hide again. *Walls: Up* only raises walls
+- [ ] On the first floor in Plan view (and in Build in 3D), the ground floor's walls show faintly;
+      drawing a wall snaps to their corners
+- [ ] Spiral stairs: a round opening upstairs with an oak landing to step off and a railing round
+      the rest; straight stairs: a railing along the open side and the end, none along the wall
+- [ ] On the ground floor, stairs stop at the top of the walls
+- [ ] Select a painted or wallpapered wall: a blue outline, the wall keeps its look
+- [ ] Plan view on the first floor: the stairwell is open, the ground floor faded behind it
+- [ ] Walk view at the foot of the stairs, walk up: you come out on the landing (the bottom bar
+      says Landing); walk back into the stairwell: down the stairs into the hall
+- [ ] Floor menu → *Add a floor on top*: a new floor with the outside walls of the one below;
+      rename it; delete it (one undo brings it back)
+- [ ] On the ground floor, Build → *Ceiling height* 3 m: the floors above move up with it
+- [ ] Furnish → Stairs → place L-shaped stairs on the ground floor: they reach the floor above,
+      and the first floor gets an opening there
+- [ ] Style → *Roof*: the roof shows (walls stand whole); try flat, gable, hip, lean-to, the pitch
+      slider (one undo per drag), overhang, slate in a dark grey; *None* takes it away
+- [ ] Export → floor plan PDF: a page per floor, lined up; item list CSV has a Floor column
+- [ ] Save and reopen a home with three floors and a roof: all there, in order
+
+## Polish before handing it over (2026-11-28)
+
+- [ ] Two rooms side by side: stretch one past the other's corner; the other keeps its shape, the
+      stretched room stays selected; undo puts both back
+- [ ] Wall tool: type `12'6"`, `3.5 m`, `350cm`; the walls come out at those lengths
+- [ ] Draw it yourself: Build, Wall tool, faint grid; windows show in Plan view
+- [ ] Designer: Furnish → Design; a top, then a tapered leg: four legs, the top lifted onto them;
+      Discard asks once; Esc after the Round edges slider leaves the mode
+- [ ] Colours read as names everywhere (no "Own colour" or "Default"), in the inspector and the CSV
+- [ ] Labels never draw over the panels; measure lines are easy to see on a wood floor
+- [ ] Walk from a spot by a wall: you face into the room; at night the spot picker is readable
+- [ ] Check: "Room 2's door", "No problems found", markers side by side
+
+## Home page (2026-11-29)
+
+- [ ] Start the app: the home page shows, with the last home ready behind it (*Back to …*)
+- [ ] Start a Bungalow, change something, click *Mabode*: it is in *Your homes* with its picture;
+      open the other home and back
+- [ ] Hover a home that is not open: delete (click twice); *Undo* brings it back
+- [ ] *Open a file…* opens a `.mabode` file; it then appears in *Your homes*
+- [ ] Empty house, Bungalow and Showroom open showing the whole house; the floor menu hides the roof
+- [ ] Select a door in Build: *Closed* swings it shut (one undo); in Walk view a shut door is in the
+      way, and clicking it opens it; clicking an open door shuts it
+

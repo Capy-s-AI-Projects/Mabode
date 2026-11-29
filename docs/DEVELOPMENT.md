@@ -33,7 +33,7 @@ Needs Node 22+ and a Rust toolchain. On Windows, WebView2 ships with Windows 10/
 
 ## The catalog
 
-The starter pack (313 items in 15 categories) is generated from parameters
+The starter pack (259 items in 16 categories) is generated from parameters
 (`src/catalog/generators.ts` and `generatorsMore.ts`, built from the shapes in `parts.ts`). Each
 entry in `manifest.ts` or `catalogMore.ts` has real dimensions, a placement type, material slots and
 a licence (CC0, made by this project); `catalogMore.ts` also lists variants of existing items (other
@@ -44,6 +44,33 @@ build runs the same search rules in memory.
 
 To review every model at once, open `/catalog-gallery.html` on the dev server (`?filter=bed`,
 `?filter=piano|guitar`, `?size=160&cols=3`); it is a development page and not part of the app build.
+
+## Clicks, drags and getting around
+
+- Every press in the scene goes through one rulebook, `src/kernel/gestures.ts` (pure, tested): what
+  a click or a drag does depends on what was pressed, whether it is selected or locked, the mode,
+  and whether a tool is armed. `src/scene/pressing.ts` builds that input from the view state and
+  runs the hold-to-pick-up timer; `Items`, `Walls`, `Openings` and `Floors` only ask it.
+- Selection happens on release (R3F `onClick`, checked against the click distance), never on press.
+- `src/scene/navigation.ts` sets up the camera controls per view and handles trackpad input: wheel
+  events are classified by `src/kernel/wheel.ts` (pinch zooms, a trackpad slides, a wheel zooms);
+  WebKit's `gesture*` events give pinch and twist on the Mac. Zooming is handed back to
+  camera-controls as a plain wheel event so it keeps zooming toward the cursor.
+- `src/state/changeNotices.ts` turns every new undo step into a notice with Undo.
+
+## Floors
+
+- `Project.levels` runs bottom to top; `restack` (`src/kernel/levels.ts`) keeps each floor on the
+  one below after every edit. The floor being edited is `activeLevelId` in the document store (view
+  state, not saved); `activeLevel(project)` and `useLevel()` return it, and every command edits it.
+- The floor being edited always stands at the scene's origin; `src/scene/Levels.tsx` draws the
+  others offset by the difference in elevation, inside a `LevelScope` (so `useLevel()` in `Walls`,
+  `Openings`, `Items`, `Floors` gives that floor) and on the `LOOK_ONLY` layer, which the camera
+  renders and the pointer's raycaster skips. Their walls use a passive `CutRuntime` (never cut).
+- Stairs (`src/catalog/generatorsStairs.ts`) cut holes in the slab and floors above
+  (`src/scene/stairs.ts`); `stairHeightAt` gives Walk view the tread height under the feet.
+- Roofs are built by `buildRoof` (`src/kernel/roof.ts`) on the outside outline of the top floor
+  (`detectOutlines` in `src/kernel/rooms.ts`).
 
 ## How the cutaway works
 

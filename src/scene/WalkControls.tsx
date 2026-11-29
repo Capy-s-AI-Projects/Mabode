@@ -8,12 +8,15 @@
  */
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Euler, Group, PerspectiveCamera, Quaternion, Vector3 } from 'three'
+import { Euler, Group, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3, type Mesh, type Object3D } from 'three'
 import { getAsset } from '../catalog/assets'
-import { itemDims } from '../document/commands'
-import { findPath, freeSpot, walk, wallPieces, type Obstacles } from '../kernel/walk'
+import { stairHeightAt } from '../catalog/generatorsStairs'
+import type { Level } from '../document/types'
+import { axes } from '../kernel/placement'
+import { cmdUpdateOpening, itemDims, placementOf } from '../document/commands'
+import { doorways, findPath, freeSpot, openHeading, walk, wallPieces, type Obstacles } from '../kernel/walk'
 import type { Vec2 } from '../kernel/vec'
-import { useLevel } from '../state/documentStore'
+import { activeLevel, useDocStore, useLevel } from '../state/documentStore'
 import { useViewStore } from '../state/viewStore'
 import type { OrbitPose } from './CameraRig'
 import type { Derived } from './derived'
@@ -48,17 +51,75 @@ useViewStore.subscribe((s, prev) => {
 function useObstacles(): Obstacles {
   const level = useLevel()
   return useMemo(() => {
-    const doors = Object.values(level.openings).filter((o) => o.kind === 'door')
+    // Closed doors are in the way until they are opened.
+    const doors = Object.values(level.openings).filter((o) => o.kind === 'door' && !o.closed)
     const furniture = Object.values(level.items).flatMap((it) => {
       const a = getAsset(it.assetId)
-      if (a && (a.placement !== 'floor' || a.category === 'rugs' || a.category === 'curtains')) return []
+      // Stairs are walked up, not round (see `useStairs`).
+      if (a && (placementOf(it, a) !== 'floor' || a.category === 'rugs' || a.category === 'curtains' || a.category === 'stairs')) return []
       if (it.position.y > 0.5) return []
       const d = itemDims(it)
       if (d.h < 0.1) return []
-      return [{ x: it.position.x, z: it.position.z, hw: d.w / 2, hd: d.d / 2, rot: it.rotationY }]
+      return [{ x: it.position.x, z: it.position.z, hw: d.w / 2, hd: d.d / 2, rot: it.rotationY, h: d.h }]
     })
-    return { walls: wallPieces(level.vertices, Object.values(level.walls), doors), furniture }
+    const walls = Object.values(level.walls)
+    return { walls: wallPieces(level.vertices, walls, doors), furniture, doorways: doorways(level.vertices, walls, doors) }
   }, [level])
+}
+
+interface Stair {
+  /** Height of the stair under a plan point, or null off it. */
+  heightAt: (p: Vec2) => number | null
+  /** Whether a point is well inside the stair's footprint (`inset` metres in from its edges). */
+  inside: (p: Vec2, inset: number) => boolean
+  h: number
+}
+
+function stairsOf(level: Level | undefined): Stair[] {
+  if (!level) return []
+  return Object.values(level.items).flatMap((it) => {
+    const a = getAsset(it.assetId)
+    if (a?.category !== 'stairs') return []
+    const d = itemDims(it)
+    const { ax, az } = axes(it.rotationY)
+    const local = (p: Vec2) => {
+      const rx = p.x - it.position.x
+      const rz = p.z - it.position.z
+      return { x: rx * ax.x + rz * ax.z, z: rx * az.x + rz * az.z }
+    }
+    const gen = a.model?.generator ?? ''
+    const params = a.model?.params ?? {}
+    return [
+      {
+        h: d.h,
+        heightAt: (p: Vec2) => stairHeightAt(gen, d, params, local(p)),
+        inside: (p: Vec2, inset: number) => {
+          const l = local(p)
+          return Math.abs(l.x) < d.w / 2 - inset && Math.abs(l.z) < d.d / 2 - inset
+        },
+      },
+    ]
+  })
+}
+
+/**
+ * Stairs in Walk view (PLAN.md §13.5): those on this floor to climb, and those on the floor below
+ * that come up through this one, to go down. Changes with the floor being walked on.
+ */
+function useStairs() {
+  const level = useLevel()
+  const below = useDocStore((s) => {
+    const levels = s.project.levels
+    return levels[levels.indexOf(activeLevel(s.project)) - 1]
+  })
+  const above = useDocStore((s) => {
+    const levels = s.project.levels
+    return levels[levels.indexOf(activeLevel(s.project)) + 1]
+  })
+  return useMemo(
+    () => ({ here: stairsOf(level), below: stairsOf(below), up: above ? { id: above.id, by: above.elevation - level.elevation } : null, down: below ? { id: below.id, by: level.elevation - below.elevation } : null }),
+    [level, below, above],
+  )
 }
 
 const isTyping = (t: EventTarget | null) => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement
@@ -79,17 +140,23 @@ function viewCentre(derived: Derived, pose: OrbitPose | null): Vec2 {
 
 export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefObject<OrbitPose | null> }) {
   const camera = useThree((s) => s.camera)
+  const get = useThree((s) => s.get)
   const gl = useThree((s) => s.gl)
   const invalidate = useThree((s) => s.invalidate)
   const setEvents = useThree((s) => s.setEvents)
   const obstacles = useObstacles()
   const obstaclesRef = useRef(obstacles)
   obstaclesRef.current = obstacles
+  const stairs = useStairs()
+  const stairsRef = useRef(stairs)
+  stairsRef.current = stairs
   const bound = useWalkLook((s) => mouseBound(s.mode))
   const ring = useRef<Group>(null)
 
   const state = useRef({
     pos: { x: 0, z: 0 } as Vec2,
+    /** Height of the feet above the floor being walked on (up a stair). */
+    y: 0,
     yaw: 0,
     pitch: -0.05,
     keys: new Set<string>(),
@@ -102,17 +169,21 @@ export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefO
     enter: null as { t0: number; fromPos: Vector3; fromQuat: Quaternion } | null,
   })
 
-  // Start at the picked spot, or where the orbit view was centred, facing the same way.
+  // Start at the picked spot, or where the orbit view was centred. From the 3D view, keep facing
+  // the way the camera did unless a wall or tall furniture is right in front; from a picked spot
+  // (a plan has no heading), face into the room.
   useEffect(() => {
     const s = state.current
     const pose = orbit.current
     s.pos = freeSpot(pickedStart ?? viewCentre(derived, pose), obstaclesRef.current)
-    if (pose) {
+    let heading: number | undefined
+    if (pose && !pickedStart) {
       const dx = pose.target.x - pose.position.x
       const dz = pose.target.z - pose.position.z
-      // Straight down (Plan view) has no heading: keep looking north.
-      if (Math.hypot(dx, dz) > 0.05) s.yaw = Math.atan2(-dx, -dz)
+      // Straight down (Plan view) has no heading.
+      if (Math.hypot(dx, dz) > 0.05) heading = Math.atan2(-dx, -dz)
     }
+    s.yaw = openHeading(s.pos, obstaclesRef.current, heading)
     // From Plan this starts high overhead: a short drop down into the room.
     s.enter = { t0: performance.now(), fromPos: camera.position.clone(), fromQuat: camera.quaternion.clone() }
     // Nothing in the home can be selected, hovered or dragged while walking.
@@ -169,6 +240,26 @@ export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefO
   useEffect(() => {
     const el = gl.domElement
     const s = state.current
+    /** The door straight under a point of the view (−1…1), within arm's reach, if nothing is in front of it. */
+    const ray = new Raycaster()
+    const doorAt = (x: number, y: number): string | null => {
+      const { camera: cam, scene } = get()
+      ray.setFromCamera(new Vector2(x, y), cam)
+      ray.far = 3
+      for (const h of ray.intersectObjects(scene.children, true)) {
+        if (!(h.object as Mesh).isMesh || !h.object.visible) continue
+        for (let o: Object3D | null = h.object; o; o = o.parent) if (o.userData?.doorId) return o.userData.doorId as string
+        return null
+      }
+      return null
+    }
+    /** Opens a shut door or shuts an open one (one undo step). */
+    const toggleDoor = (id: string) => {
+      const o = activeLevel(useDocStore.getState().project).openings[id]
+      if (!o) return
+      useDocStore.getState().apply(o.closed ? 'Open door' : 'Close door', cmdUpdateOpening(id, { closed: !o.closed }))
+      invalidate()
+    }
     const goTo = (p: Vec2 | null) => {
       if (!p) return
       // A route round walls and furniture and through doorways; straight at it if there is none.
@@ -211,7 +302,12 @@ export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefO
       e.stopPropagation()
       // Cancelling a pointerdown would also silence the mouse events that follow it.
       if (!e.type.startsWith('pointer')) e.preventDefault()
-      if (e.type === 'pointerdown' && (e as PointerEvent).button === 0) goTo(s.aim ?? ahead())
+      if (e.type === 'pointerdown' && (e as PointerEvent).button === 0) {
+        // A door in the middle of the view opens or shuts; anywhere else, walk there.
+        const door = doorAt(0, 0)
+        if (door) toggleDoor(door)
+        else goTo(s.aim ?? ahead())
+      }
     }
     const ahead = (): Vec2 => ({ x: s.pos.x - Math.sin(s.yaw) * AHEAD, z: s.pos.z - Math.cos(s.yaw) * AHEAD })
     const wheel = (e: WheelEvent) => {
@@ -246,6 +342,9 @@ export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefO
       const clicked = drag.moved < 5
       drag = null
       if (!clicked || mouseBound()) return
+      const r = el.getBoundingClientRect()
+      const door = doorAt(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+      if (door) return toggleDoor(door)
       const p = pointOnPlane(e.clientX, e.clientY, 0)
       // Anywhere on the ground within reach, indoors or out.
       if (p && Math.hypot(p.x - s.pos.x, p.z - s.pos.z) <= REACH * 2) goTo(p)
@@ -322,6 +421,34 @@ export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefO
       busy = true
     }
 
+    // Up and down stairs: stand on the tread underfoot; off the top, onto the floor above; into
+    // a stairwell, onto the stairs below. The floor being edited moves with you, so whatever you
+    // stand on stays at the origin and nothing jumps.
+    {
+      const st = stairsRef.current
+      const on = st.here.map((x) => x.heightAt(s.pos)).find((y) => y !== null)
+      // Just off the edge of a stair (within 10 cm): stay at that height for that step.
+      const near = on == null && s.y > 0.3 && st.here.some((x) => x.inside(s.pos, -0.1))
+      let target = on ?? (near ? s.y : 0)
+      if (on == null && !near && st.up && s.y > st.up.by - 0.6) {
+        s.y -= st.up.by
+        target = 0
+        useDocStore.getState().setActiveLevel(st.up.id)
+      } else if (on == null && st.down) {
+        const well = st.below.find((x) => x.inside(s.pos, 0.1))
+        const y = well?.heightAt(s.pos)
+        if (well && y != null) {
+          s.y += st.down.by
+          target = y
+          useDocStore.getState().setActiveLevel(st.down.id)
+        }
+      }
+      if (Math.abs(target - s.y) > 1e-3) {
+        s.y += (target - s.y) * Math.min(1, dt * 10)
+        busy = true
+      } else s.y = target
+    }
+
     // Where a click would take you: the spot on the floor in the middle of the view.
     s.aim = null
     if (mouseBound() && s.pitch < -0.12) {
@@ -335,7 +462,7 @@ export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefO
 
     tmp.euler.set(s.pitch, s.yaw, 0)
     tmp.quat.setFromEuler(tmp.euler)
-    tmp.pos.set(s.pos.x, EYE, s.pos.z)
+    tmp.pos.set(s.pos.x, EYE + s.y, s.pos.z)
     if (s.enter) {
       const t = Math.min(1, (performance.now() - s.enter.t0) / (s.enter.fromPos.y > 8 ? ENTER_MS * 1.5 : ENTER_MS))
       const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2

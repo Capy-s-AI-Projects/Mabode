@@ -2,6 +2,11 @@
  * The finish library (PLAN.md §7.1 layer 3): woods, fabrics, metals, stone, paint. Every model's
  * material slots draw from these, which multiplies the catalog and keeps it visually consistent.
  * Paint can also be any colour: a value starting with '#' is a flat paint of that colour.
+ *
+ * Any other finish can be recoloured too: `carpet~#7a5c4a` is the carpet in that colour, and
+ * two-colour textures take a pattern colour as well (`wallpaper-dots~#ffffff~#000000`). Patterns are
+ * drawn at runtime (a grey detail map tinted by the colour, or a mask drawn in the two colours), so
+ * a new colour costs nothing to make.
  */
 import type { Finish, FinishKind } from './types'
 
@@ -89,6 +94,10 @@ export const FINISHES: Finish[] = [
   f('rug-border', 'Bordered', 'carpet', '#c6b59a', 1, { pattern: 'lattice', patternScale: 2 }),
   f('rug-blue', 'Blue wool', 'carpet', '#7c8ea3', 1, { pattern: 'carpet', patternScale: 0.25 }),
   f('rug-rust', 'Rust wool', 'carpet', '#b0694a', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  f('rug-checks', 'Checked', 'carpet', '#cbbfa8', 1, { pattern: 'checks', patternScale: 0.5 }),
+  f('rug-diamond', 'Diamond weave', 'carpet', '#b98f6a', 1, { pattern: 'diamonds', patternScale: 0.6 }),
+  f('rug-sage', 'Sage wool', 'carpet', '#9aa68c', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  f('rug-charcoal', 'Charcoal wool', 'carpet', '#55565a', 1, { pattern: 'carpet', patternScale: 0.25 }),
   // Floors
   f('floor-oak', 'Oak planks', 'wood', '#c8a173', 0.6, { pattern: 'planks', patternScale: 1.2 }),
   f('floor-pale-oak', 'Pale oak planks', 'wood', '#dcc7a5', 0.6, { pattern: 'planks', patternScale: 1.2 }),
@@ -100,6 +109,9 @@ export const FINISHES: Finish[] = [
   f('floor-tile-grey', 'Grey tiles', 'tile', '#a9a8a4', 0.4, { pattern: 'tiles', patternScale: 0.6 }),
   f('floor-terracotta', 'Terracotta tiles', 'tile', '#b9714f', 0.7, { pattern: 'tiles', patternScale: 0.4 }),
   f('floor-carpet', 'Carpet', 'carpet', '#cfc6b6', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  f('floor-carpet-grey', 'Grey carpet', 'carpet', '#8e8e8b', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  f('floor-carpet-blue', 'Blue carpet', 'carpet', '#5f7189', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  f('floor-carpet-green', 'Green carpet', 'carpet', '#6f7d63', 1, { pattern: 'carpet', patternScale: 0.25 }),
   f('floor-terrazzo', 'Terrazzo', 'stone', '#e5dfd5', 0.4, { pattern: 'terrazzo', patternScale: 0.6 }),
   // Wall materials
   f('wall-subway', 'Subway tiles', 'tile', '#f1f0ec', 0.25, { pattern: 'subway', patternScale: 0.3 }),
@@ -135,12 +147,261 @@ export const PAINTS: { name: string; color: string }[] = [
   { name: 'Black', color: '#2a2b2d' },
 ]
 
-const byId = new Map(FINISHES.map((x) => [x.id, x]))
+/**
+ * Colours to recolour things with: the paints plus some stronger ones for fabric, rugs and
+ * lacquer. Any other colour can be picked as well.
+ */
+export const COLOURS: { name: string; color: string }[] = [
+  ...PAINTS,
+  { name: 'Mustard', color: '#c99a3e' },
+  { name: 'Rust', color: '#a5552f' },
+  { name: 'Cherry', color: '#8e2f36' },
+  { name: 'Emerald', color: '#2f6b55' },
+  { name: 'Teal', color: '#2f6f73' },
+  { name: 'Cobalt', color: '#2d4f8f' },
+]
 
-/** A finish by id, or a flat paint when the value is a colour. */
+// Textures -------------------------------------------------------------------------------------
+//
+// What people choose first: the texture (paint, dots wallpaper, wood, carpet, tiles…), then its
+// colours. A texture is a finish with a generic name and default colours; the older named finishes
+// above (oak, charcoal, rug-wool…) still draw exactly as before and count as that texture in a
+// colour (see `textureOf`).
+
+const T = (id: string, name: string, kind: FinishKind, color: string, roughness: number, extra: Partial<Finish> = {}): Finish => ({ id, name, kind, color, roughness, ...extra })
+const TWO = (id: string, name: string, kind: FinishKind, pattern: Finish['pattern'], color: string, secondary: string, scale: number, roughness: number): Finish =>
+  T(id, name, kind, color, roughness, { pattern, patternScale: scale, twoTone: true, secondary })
+
+export const TEXTURES: Finish[] = [
+  // Walls
+  T('paint', 'Paint', 'paint', '#f3f0ea', 0.9),
+  TWO('wallpaper-dots', 'Dots wallpaper', 'paint', 'dots', '#f3f0ea', '#2a2b2d', 0.4, 0.85),
+  TWO('wallpaper-polka', 'Big dots wallpaper', 'paint', 'polka', '#efe8dc', '#c07d5e', 0.6, 0.85),
+  TWO('wallpaper-pinstripe', 'Pinstripe wallpaper', 'paint', 'pinstripe', '#f3f0ea', '#7d8289', 0.5, 0.85),
+  TWO('wallpaper-stripes', 'Striped wallpaper', 'paint', 'wideStripes', '#e6dccb', '#b7c0aa', 0.6, 0.85),
+  TWO('wallpaper-gingham', 'Gingham wallpaper', 'paint', 'gingham', '#f3f0ea', '#5e7591', 0.4, 0.85),
+  TWO('wallpaper-harlequin', 'Diamond wallpaper', 'paint', 'harlequin', '#e6dccb', '#cfc3b2', 0.6, 0.85),
+  TWO('wallpaper-chevron', 'Chevron wallpaper', 'paint', 'chevron', '#f3f0ea', '#45474b', 0.6, 0.85),
+  TWO('wallpaper-hexagons', 'Hexagon wallpaper', 'paint', 'hexagons', '#efe8dc', '#8d8e64', 0.5, 0.85),
+  TWO('wallpaper-scallops', 'Scallop wallpaper', 'paint', 'scallops', '#bfd1cf', '#f3f0ea', 0.4, 0.85),
+  TWO('wallpaper-botanical', 'Leaf wallpaper', 'paint', 'botanical', '#efe8dc', '#3f5a48', 0.8, 0.85),
+  TWO('wallpaper-trellis', 'Trellis wallpaper', 'paint', 'trellis', '#f3f0ea', '#b7c0aa', 0.6, 0.85),
+  T('wall-tiles', 'Square tiles', 'tile', '#eeece8', 0.3, { pattern: 'tiles', patternScale: 0.3 }),
+  T('wall-brick', 'Brick', 'stone', '#a8573f', 0.85, { pattern: 'brick', patternScale: 0.5 }),
+  // Floors
+  T('floor-planks', 'Wood planks', 'wood', '#c8a173', 0.6, { pattern: 'planks', patternScale: 1.2 }),
+  T('floor-herringbone', 'Herringbone', 'wood', '#bf9568', 0.6, { pattern: 'herringbone', patternScale: 0.6 }),
+  T('floor-tiles', 'Floor tiles', 'tile', '#eeece8', 0.35, { pattern: 'tiles', patternScale: 0.6 }),
+  TWO('floor-chequer', 'Chequerboard tiles', 'tile', 'chequer', '#eeece8', '#2a2b2d', 0.6, 0.3),
+  // Roofs (PLAN.md §13.5)
+  T('roof-tiles', 'Clay roof tiles', 'tile', '#a4553a', 0.8, { pattern: 'roofTiles', patternScale: 1.5 }),
+  T('roof-slate', 'Slate', 'stone', '#555a61', 0.7, { pattern: 'slate', patternScale: 1.6 }),
+  T('roof-metal', 'Standing-seam metal', 'metal', '#5b6066', 0.45, { pattern: 'seams', patternScale: 2, metalness: 0.35 }),
+  T('roof-membrane', 'Roof membrane', 'stone', '#6d6f72', 0.92, { pattern: 'concrete', patternScale: 2 }),
+  // Furniture
+  T('wood', 'Wood', 'wood', '#c9a476', 0.62, { pattern: 'woodGrain', patternScale: 0.6 }),
+  T('lacquer', 'Painted', 'lacquer', '#f2f0eb', 0.45),
+  T('fabric', 'Woven fabric', 'fabric', '#d8cdb9', 0.95, { pattern: 'weave', patternScale: 0.08 }),
+  T('velvet', 'Velvet', 'fabric', '#3f5e4b', 0.75),
+  T('boucle-fabric', 'Bouclé', 'fabric', '#ece6da', 1, { pattern: 'boucle', patternScale: 0.15 }),
+  T('leather', 'Leather', 'leather', '#8f5431', 0.55),
+  TWO('fabric-stripes', 'Striped fabric', 'fabric', 'pinstripe', '#e6dccb', '#45474b', 0.12, 0.95),
+  TWO('fabric-checks', 'Checked fabric', 'fabric', 'gingham', '#f3f0ea', '#8e2f36', 0.1, 0.95),
+  TWO('fabric-dots', 'Dotted fabric', 'fabric', 'dots', '#2f3d55', '#f3f0ea', 0.14, 0.95),
+  TWO('fabric-tweed', 'Herringbone tweed', 'fabric', 'tweed', '#a39e97', '#4a4b4e', 0.06, 0.95),
+  T('metal-polished', 'Polished metal', 'metal', '#d9dbde', 0.15, { metalness: 1 }),
+  T('metal-brushed', 'Brushed metal', 'metal', '#b5b8bb', 0.35, { metalness: 1 }),
+  T('metal-painted', 'Painted metal', 'metal', '#2b2b2d', 0.45, { metalness: 0.6 }),
+  T('stone', 'Stone', 'stone', '#f1efea', 0.3),
+  // Rugs and carpet
+  T('carpet', 'Carpet', 'carpet', '#ddd4c4', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  TWO('rug-stripes', 'Striped rug', 'carpet', 'rugStripes', '#d9cdb8', '#6d4f5f', 1.2, 1),
+  TWO('rug-gingham', 'Checked rug', 'carpet', 'gingham', '#e6dccb', '#7c8ea3', 0.8, 1),
+  TWO('rug-harlequin', 'Diamond rug', 'carpet', 'harlequin', '#c6b59a', '#8f5431', 0.8, 1),
+  TWO('rug-bordered', 'Bordered rug', 'carpet', 'rugBorder', '#ddd4c4', '#3e5a74', 2, 1),
+  TWO('rug-dots', 'Dotted rug', 'carpet', 'polka', '#ddd4c4', '#c99a3e', 0.6, 1),
+]
+
+/** The older named finishes, as their texture (in their own colour). */
+const TEXTURE_OF: Record<string, string> = {
+  ...Object.fromEntries(['oak', 'ash', 'walnut', 'teak', 'ebony'].map((id) => [id, 'wood'])),
+  ...Object.fromEntries(['white', 'cream', 'greige', 'sage', 'navy', 'clay', 'black'].map((id) => [id, 'lacquer'])),
+  ...Object.fromEntries(['linen', 'oatmeal', 'stone-grey', 'charcoal', 'mustard', 'blush', 'terracotta', 'white-linen'].map((id) => [id, 'fabric'])),
+  forest: 'velvet',
+  ocean: 'velvet',
+  boucle: 'boucle-fabric',
+  cognac: 'leather',
+  'black-leather': 'leather',
+  chrome: 'metal-polished',
+  brass: 'metal-polished',
+  steel: 'metal-brushed',
+  'space-grey': 'metal-brushed',
+  'black-metal': 'metal-painted',
+  'white-metal': 'metal-painted',
+  'quartz-white': 'stone',
+  granite: 'terrazzo',
+  ...Object.fromEntries(['rug-wool', 'rug-grey', 'rug-sage', 'rug-charcoal', 'rug-blue', 'rug-rust'].map((id) => [id, 'carpet'])),
+  'rug-stripe': 'rug-stripes',
+  'rug-border': 'rug-bordered',
+  'rug-checks': 'rug-gingham',
+  'rug-diamond': 'rug-harlequin',
+  ...Object.fromEntries(['floor-oak', 'floor-pale-oak', 'floor-walnut'].map((id) => [id, 'floor-planks'])),
+  ...Object.fromEntries(['floor-tile-white', 'floor-tile-grey', 'floor-tile-terracotta'].map((id) => [id, 'floor-tiles'])),
+  ...Object.fromEntries(['floor-carpet', 'floor-carpet-grey', 'floor-carpet-blue', 'floor-carpet-green'].map((id) => [id, 'carpet'])),
+  'floor-concrete': 'concrete',
+  'floor-marble': 'marble',
+  'floor-terrazzo': 'terrazzo',
+  'wall-concrete': 'concrete',
+  'wall-marble': 'marble',
+  'wall-wood': 'floor-planks',
+  'wall-subway': 'wall-subway',
+  'wall-tile-green': 'wall-subway',
+}
+
+// Values ---------------------------------------------------------------------------------------
+//
+// A surface's finish is a string: a finish or texture id (`oak`, `wallpaper-dots`), a paint colour
+// (`#f3f0ea`), or a texture in chosen colours: `wallpaper-dots~#ffffff~#000000` (main colour, then
+// the pattern's colour for two-colour textures).
+
+const TINT = '~'
+const HEX = /^#[0-9a-f]{6}$/i
+
+/** The finish a recoloured one is based on (itself when not recoloured). */
+export const baseFinish = (id: string) => id.split(TINT)[0]!
+
+/** The main colour a value was given, if any (a paint is its own colour). */
+export function tintOf(id: string): string | null {
+  if (id.startsWith('#')) return id
+  const c = id.split(TINT)[1]
+  return c && HEX.test(c) ? c : null
+}
+
+/** The pattern colour a two-colour value was given, if any. */
+export function secondTintOf(id: string): string | null {
+  const c = id.split(TINT)[2]
+  return c && HEX.test(c) ? c : null
+}
+
+/** Mirrors, screens and a model's own material keep their look; everything else can take any colour. */
+export const canTint = (id: string) => id !== 'original' && !['mirror', 'screen'].includes(finish(id).kind)
+
+/**
+ * `id` in another main colour (and pattern colour). A paint simply becomes that colour; the older
+ * named finishes become their texture in that colour.
+ */
+export function tinted(id: string, color: string, secondary?: string): string {
+  const texture = textureOf(id)
+  if (texture === 'paint') return color.toLowerCase()
+  const f = finish(texture)
+  const second = f.twoTone ? (secondary ?? secondTintOf(id) ?? finish(id).secondary ?? f.secondary) : undefined
+  return `${texture}${TINT}${color.toLowerCase()}${second ? `${TINT}${second.toLowerCase()}` : ''}`
+}
+
+/** `id` with another pattern colour (two-colour textures only). */
+export function withSecond(id: string, secondary: string): string {
+  return tinted(id, finish(id).color, secondary)
+}
+
+/**
+ * Another texture for a surface. It comes in its own colours, unless colours were chosen for this
+ * surface: then the main colour (and pattern colour) carry over.
+ */
+export function withTexture(current: string, texture: string): string {
+  // A paint's colour counts as chosen only when staying with paint; going from paint to wallpaper
+  // starts from the wallpaper's own colours (its ground is usually a paint colour anyway).
+  const chosen = current.startsWith('#') ? (texture === 'paint' ? current : null) : tintOf(current)
+  if (!chosen) return texture === 'paint' ? finish('paint').color : texture
+  return tinted(texture, chosen, secondTintOf(current) ?? undefined)
+}
+
+/** The texture a value is made of: the texture itself, or the one an older named finish belongs to. */
+export function textureOf(id: string): string {
+  if (id.startsWith('#')) return 'paint'
+  const base = baseFinish(id)
+  return TEXTURE_OF[base] ?? base
+}
+
+/** A colour's name: the palette's own, else the nearest palette colour's (so never "Own colour"). */
+export function colourName(hex: string): string {
+  const exact = COLOURS.find((p) => p.color.toLowerCase() === hex.toLowerCase())
+  if (exact) return exact.name
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return 'Custom colour'
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+  const [r, g, b] = rgb(hex)
+  let best = COLOURS[0]!
+  let bestD = Infinity
+  for (const c of COLOURS) {
+    const [cr, cg, cb] = rgb(c.color)
+    // Weighted towards green, as the eye is.
+    const d = 2 * (r! - cr!) ** 2 + 4 * (g! - cg!) ** 2 + 3 * (b! - cb!) ** 2
+    if (d < bestD) {
+      bestD = d
+      best = c
+    }
+  }
+  return best.name
+}
+
+/** What the figure of a two-colour pattern is called: "white with black dots". */
+export function figureWord(pattern: string | undefined): string {
+  const words: Record<string, string> = { dots: 'dots', polka: 'dots', pinstripe: 'pinstripes', wideStripes: 'stripes', rugStripes: 'stripes', gingham: 'checks', chequer: 'squares', harlequin: 'diamonds', chevron: 'zigzags', hexagons: 'hexagons', scallops: 'scallops', botanical: 'leaves', trellis: 'trellis', tweed: 'flecks', rugBorder: 'border' }
+  return words[pattern ?? ''] ?? 'pattern'
+}
+
+/**
+ * Named colours to offer first for a texture: the colours of the named finishes made of it (oak,
+ * walnut… for wood; linen, charcoal… for fabric), else the paints.
+ */
+export function suggestedColours(texture: string): { name: string; color: string }[] {
+  const own = FINISHES.filter((x) => textureOf(x.id) === texture && !x.emissive).map((x) => ({ name: x.name.replace(/ (wool|velvet|planks|tiles|carpet)$/i, ''), color: x.color }))
+  const seen = new Set<string>()
+  // The texture's own colour first, by its name among the named finishes or the palette.
+  const base = finish(texture).color
+  const first = { name: own.find((c) => c.color.toLowerCase() === base.toLowerCase())?.name ?? colourName(base), color: base }
+  const out = [first, ...own].filter((c) => !seen.has(c.color.toLowerCase()) && seen.add(c.color.toLowerCase()))
+  return out.length > 1 ? out : PAINTS.slice(0, 12)
+}
+
+/**
+ * Textures to offer for a slot whose catalog entry lists `allowed` finishes: each one's texture, and
+ * for fabric and rug slots every fabric or rug texture, patterned ones too.
+ */
+/**
+ * Finishes made for one kind of catalog item (a screen, piano keys, fruit, a flame, pegboard…):
+ * left out of the choices for things people design themselves.
+ */
+export const specialTexture = (id: string) => /^(screen|pegboard-|keys-|fruit-|wax$|flame$|leaf|rug-)/.test(id)
+
+export function texturesFor(allowed: readonly string[]): string[] {
+  const out: string[] = []
+  const add = (id: string) => !out.includes(id) && out.push(id)
+  for (const a of allowed) add(textureOf(a))
+  if (out.some((t) => finish(t).kind === 'fabric' && !finish(t).emissive) || out.includes('leather')) for (const t of FABRIC_TEXTURES) add(t)
+  if (out.some((t) => finish(t).kind === 'carpet')) for (const t of RUG_TEXTURES) add(t)
+  if (out.some((t) => finish(t).kind === 'metal')) for (const t of ['metal-polished', 'metal-brushed', 'metal-painted']) add(t)
+  return out
+}
+
+const byId = new Map([...FINISHES, ...TEXTURES].map((x) => [x.id, x]))
+
+/**
+ * A piece of an imported model keeping its own material (see `ORIGINAL` in design.ts). Drawn from
+ * the model itself; this entry is only for names and swatches.
+ */
+const ORIGINAL_FINISH: Finish = { id: 'original', name: 'Original', kind: 'plastic', color: '#b9b3aa', roughness: 0.6 }
+
+/** A finish by id, a texture in chosen colours (`id~#main~#pattern`), or a flat paint when the value is a colour. */
 export function finish(idOrColor: string): Finish {
   const found = byId.get(idOrColor)
   if (found) return found
+  if (idOrColor === 'original') return ORIGINAL_FINISH
+  const tint = idOrColor.includes(TINT) ? tintOf(idOrColor) : null
+  if (tint) {
+    const base = finish(baseFinish(idOrColor))
+    const second = secondTintOf(idOrColor)
+    return { ...base, id: idOrColor, color: tint, ...(base.twoTone && second ? { secondary: second } : {}), name: base.name }
+  }
   if (idOrColor.startsWith('#')) {
     const named = PAINTS.find((p) => p.color.toLowerCase() === idOrColor.toLowerCase())
     return { id: idOrColor, name: named?.name ?? 'Colour', kind: 'paint', color: idOrColor, roughness: 0.9 }
@@ -149,6 +410,17 @@ export function finish(idOrColor: string): Finish {
 }
 
 export const finishesOfKind = (...kinds: FinishKind[]) => FINISHES.filter((x) => kinds.includes(x.kind)).map((x) => x.id)
+
+/** What a wall side can be: paint, wallpapers, tiles, wood, brick, concrete, marble. */
+export const WALL_TEXTURES = ['paint', 'wallpaper-dots', 'wallpaper-polka', 'wallpaper-pinstripe', 'wallpaper-stripes', 'wallpaper-gingham', 'wallpaper-harlequin', 'wallpaper-chevron', 'wallpaper-hexagons', 'wallpaper-scallops', 'wallpaper-botanical', 'wallpaper-trellis', 'wall-subway', 'wall-tiles', 'floor-planks', 'wall-brick', 'concrete', 'marble']
+/** What a floor can be. */
+export const FLOOR_TEXTURES = ['floor-planks', 'floor-parquet', 'floor-herringbone', 'floor-tiles', 'floor-chequer', 'carpet', 'terrazzo', 'marble', 'concrete']
+export const FABRIC_TEXTURES = ['fabric', 'velvet', 'boucle-fabric', 'leather', 'fabric-stripes', 'fabric-checks', 'fabric-dots', 'fabric-tweed']
+/** What a roof is covered with until someone chooses. */
+export const DEFAULT_ROOF_FINISH = 'roof-tiles'
+/** What a roof can be covered with. */
+export const ROOF_TEXTURES = ['roof-tiles', 'roof-slate', 'roof-metal', 'roof-membrane', 'floor-planks', 'concrete']
+export const RUG_TEXTURES = ['carpet', 'rug-stripes', 'rug-gingham', 'rug-harlequin', 'rug-bordered', 'rug-dots']
 
 export const FLOOR_FINISHES = FINISHES.filter((x) => x.id.startsWith('floor-')).map((x) => x.id)
 export const WALL_MATERIALS = FINISHES.filter((x) => x.id.startsWith('wall-')).map((x) => x.id)
@@ -160,7 +432,7 @@ export const LACQUERS = ['white', 'cream', 'greige', 'sage', 'navy', 'clay', 'bl
 export const FABRICS = ['linen', 'oatmeal', 'stone-grey', 'charcoal', 'forest', 'ocean', 'terracotta', 'mustard', 'blush', 'boucle', 'cognac', 'black-leather']
 export const METALS = ['black-metal', 'brass', 'chrome', 'steel', 'white-metal']
 export const TOPS = ['oak', 'walnut', 'marble', 'granite', 'terrazzo', 'quartz-white', 'concrete', 'white', 'black']
-export const RUGS = ['rug-wool', 'rug-grey', 'rug-stripe', 'rug-border', 'rug-blue', 'rug-rust']
+export const RUGS = ['rug-wool', 'rug-grey', 'rug-sage', 'rug-charcoal', 'rug-blue', 'rug-rust', 'rug-stripe', 'rug-border', 'rug-checks', 'rug-diamond']
 export const BEDDING = ['white-linen', 'linen', 'oatmeal', 'stone-grey', 'charcoal', 'blush', 'ocean']
 export const LEAVES = ['leaf', 'leaf-dark', 'leaf-olive']
 export const POTS = ['stoneware', 'ceramic', 'terracotta-pot', 'black', 'white']

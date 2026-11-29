@@ -7,7 +7,7 @@
  */
 import { CanvasTexture, DoubleSide, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Plane, type Texture } from 'three'
 import { finish } from '../catalog/finishes'
-import type { Pattern } from '../catalog/types'
+import type { Finish, Pattern, TwoTonePattern } from '../catalog/types'
 
 const SIZE = 512
 
@@ -34,7 +34,9 @@ function grain(ctx: CanvasRenderingContext2D, r: () => number, y0: number, y1: n
   }
 }
 
-const DRAW: Record<Pattern, (ctx: CanvasRenderingContext2D, r: () => number) => void> = {
+type Draw = (ctx: CanvasRenderingContext2D, r: () => number) => void
+
+const DRAW: Record<Exclude<Pattern, TwoTonePattern>, Draw> = {
   woodGrain(ctx, r) {
     ctx.fillStyle = grey(0.93)
     ctx.fillRect(0, 0, SIZE, SIZE)
@@ -216,6 +218,147 @@ const DRAW: Record<Pattern, (ctx: CanvasRenderingContext2D, r: () => number) => 
         ctx.fillRect(i * k + 2, j * k + 2, k - 4, k - 4)
       }
   },
+  checks(ctx, r) {
+    const n = 8
+    const k = SIZE / n
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        ctx.fillStyle = grey((i + j) % 2 ? 0.95 : 0.72 + r() * 0.04)
+        ctx.fillRect(i * k, j * k, k, k)
+      }
+    // A soft wool texture over the squares.
+    for (let i = 0; i < 2500; i++) {
+      ctx.fillStyle = grey(0.5 + r() * 0.5, 0.06)
+      ctx.fillRect(r() * SIZE, r() * SIZE, 2, 2)
+    }
+  },
+  roofTiles(ctx, r) {
+    // Clay pantiles: rows of rounded tiles, each row shadowing the top of the one below.
+    const rows = 5
+    const cols = 6
+    const h = SIZE / rows
+    const w = SIZE / cols
+    for (let i = 0; i < rows; i++)
+      for (let k = 0; k < cols; k++) {
+        const base = 0.78 + r() * 0.16
+        const g = ctx.createLinearGradient(k * w, 0, (k + 1) * w, 0)
+        g.addColorStop(0, grey(base * 0.72))
+        g.addColorStop(0.45, grey(Math.min(1, base * 1.08)))
+        g.addColorStop(1, grey(base * 0.8))
+        ctx.fillStyle = g
+        ctx.fillRect(k * w, i * h, w, h)
+      }
+    for (let i = 0; i < rows; i++) {
+      ctx.fillStyle = grey(0.35, 0.55)
+      ctx.fillRect(0, i * h, SIZE, 7)
+    }
+  },
+  slate(ctx, r) {
+    // Overlapping slates laid broken-bond, with dark gaps.
+    ctx.fillStyle = grey(0.4)
+    ctx.fillRect(0, 0, SIZE, SIZE)
+    const rows = 8
+    const h = SIZE / rows
+    const w = SIZE / 5
+    for (let i = 0; i < rows; i++)
+      for (let k = -1; k < 6; k++) {
+        const x = k * w + (i % 2) * (w / 2)
+        ctx.fillStyle = grey(0.72 + r() * 0.2)
+        ctx.fillRect(x + 2, i * h + 2, w - 4, h - 3)
+      }
+  },
+  seams(ctx, r) {
+    // Standing-seam metal: smooth sheets with a raised seam every quarter.
+    ctx.fillStyle = grey(0.9)
+    ctx.fillRect(0, 0, SIZE, SIZE)
+    for (let i = 0; i < 300; i++) {
+      ctx.fillStyle = grey(0.86 + r() * 0.1, 0.25)
+      ctx.fillRect(r() * SIZE, r() * SIZE, 1, 30 + r() * 60)
+    }
+    for (let k = 0; k < 4; k++) {
+      const x = (k * SIZE) / 4
+      ctx.fillStyle = grey(1)
+      ctx.fillRect(x, 0, 4, SIZE)
+      ctx.fillStyle = grey(0.55)
+      ctx.fillRect(x + 4, 0, 5, SIZE)
+    }
+  },
+  diamonds(ctx, r) {
+    ctx.fillStyle = grey(0.93)
+    ctx.fillRect(0, 0, SIZE, SIZE)
+    const n = 4
+    const k = SIZE / n
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; j <= n; j++) {
+        const cx = i * k
+        const cy = j * k
+        for (const [s, v] of [
+          [0.48, 0.62],
+          [0.3, 0.86],
+          [0.14, 0.55],
+        ] as const) {
+          ctx.fillStyle = grey(v)
+          ctx.beginPath()
+          ctx.moveTo(cx, cy - k * s)
+          ctx.lineTo(cx + k * s, cy)
+          ctx.lineTo(cx, cy + k * s)
+          ctx.lineTo(cx - k * s, cy)
+          ctx.closePath()
+          ctx.fill()
+        }
+      }
+    for (let i = 0; i < 2500; i++) {
+      ctx.fillStyle = grey(0.5 + r() * 0.5, 0.06)
+      ctx.fillRect(r() * SIZE, r() * SIZE, 2, 2)
+    }
+  },
+  herringbone(ctx, r) {
+    // Planks laid at right angles in a zigzag, as wood floors are.
+    ctx.fillStyle = grey(0.9)
+    ctx.fillRect(0, 0, SIZE, SIZE)
+    const u = SIZE / 8
+    ctx.save()
+    for (let row = -2; row < 10; row++)
+      for (let col = -2; col < 6; col++) {
+        const x = col * 2 * u + (row % 2) * u
+        const y = row * u
+        for (const vertical of [false, true]) {
+          ctx.fillStyle = grey(0.8 + r() * 0.17)
+          const [w, h, dx, dy] = vertical ? [u, 2 * u, u, 0] : [2 * u, u, 0, u]
+          ctx.fillRect(x + dx, y + dy, w, h)
+          ctx.strokeStyle = grey(0.4, 0.5)
+          ctx.lineWidth = 1.5
+          ctx.strokeRect(x + dx, y + dy, w, h)
+        }
+      }
+    ctx.restore()
+  },
+  boucle(ctx, r) {
+    // Little loops of yarn.
+    ctx.fillStyle = grey(0.9)
+    ctx.fillRect(0, 0, SIZE, SIZE)
+    for (let i = 0; i < 2600; i++) {
+      ctx.strokeStyle = grey(0.7 + r() * 0.3, 0.55)
+      ctx.lineWidth = 1 + r() * 1.5
+      ctx.beginPath()
+      ctx.arc(r() * SIZE, r() * SIZE, 2 + r() * 4, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+  },
+  brick(ctx, r) {
+    // Running bond with light mortar.
+    ctx.fillStyle = grey(0.95)
+    ctx.fillRect(0, 0, SIZE, SIZE)
+    const rows = 8
+    const h = SIZE / rows
+    const w = SIZE / 2
+    for (let i = 0; i < rows; i++)
+      for (let k = -1; k < 3; k++) {
+        const x = k * w + (i % 2) * (w / 2)
+        ctx.fillStyle = grey(0.62 + r() * 0.18)
+        ctx.fillRect(x + 3, i * h + 3, w - 6, h - 6)
+      }
+  },
   leaves(ctx, r) {
     ctx.fillStyle = grey(0.85)
     ctx.fillRect(0, 0, SIZE, SIZE)
@@ -228,18 +371,330 @@ const DRAW: Record<Pattern, (ctx: CanvasRenderingContext2D, r: () => number) => 
   },
 }
 
+
+// Two-colour patterns ---------------------------------------------------------------------------
+// Masks: white is the ground (main colour), black the figure (pattern colour), greys in between.
+
+const fillAll = (ctx: CanvasRenderingContext2D, v: number) => {
+  ctx.fillStyle = grey(v)
+  ctx.fillRect(0, 0, SIZE, SIZE)
+}
+/** Draws `f` at the nine tile offsets, so shapes crossing an edge carry on across the seam. */
+const wrapped = (f: (dx: number, dy: number) => void) => {
+  for (const dx of [-SIZE, 0, SIZE]) for (const dy of [-SIZE, 0, SIZE]) f(dx, dy)
+}
+const dotGrid = (ctx: CanvasRenderingContext2D, n: number, radius: number) => {
+  fillAll(ctx, 1)
+  ctx.fillStyle = grey(0)
+  const k = SIZE / n
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) {
+      const x = (i + (j % 2) * 0.5) * k
+      wrapped((dx, dy) => {
+        ctx.beginPath()
+        ctx.arc(x + dx, (j + 0.5) * k + dy, radius, 0, Math.PI * 2)
+        ctx.fill()
+      })
+    }
+}
+
+const MASK: Record<TwoTonePattern, Draw> = {
+  dots: (ctx) => dotGrid(ctx, 8, 9),
+  polka: (ctx) => dotGrid(ctx, 4, 34),
+  pinstripe(ctx) {
+    fillAll(ctx, 1)
+    ctx.fillStyle = grey(0)
+    for (let i = 0; i < 8; i++) ctx.fillRect((i * SIZE) / 8, 0, 6, SIZE)
+  },
+  wideStripes(ctx) {
+    fillAll(ctx, 1)
+    ctx.fillStyle = grey(0)
+    ctx.fillRect(0, 0, SIZE / 4, SIZE)
+    ctx.fillRect(SIZE / 2, 0, SIZE / 4, SIZE)
+  },
+  gingham(ctx) {
+    fillAll(ctx, 1)
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.fillStyle = grey(0.5)
+    for (let i = 0; i < 4; i++) {
+      ctx.fillRect((i * SIZE) / 4, 0, SIZE / 8, SIZE)
+      ctx.fillRect(0, (i * SIZE) / 4, SIZE, SIZE / 8)
+    }
+    ctx.globalCompositeOperation = 'source-over'
+  },
+  chequer(ctx) {
+    fillAll(ctx, 1)
+    ctx.fillStyle = grey(0)
+    ctx.fillRect(0, 0, SIZE / 2, SIZE / 2)
+    ctx.fillRect(SIZE / 2, SIZE / 2, SIZE / 2, SIZE / 2)
+    ctx.fillStyle = grey(0.55)
+    for (const v of [0, SIZE / 2]) {
+      ctx.fillRect(v - 2, 0, 4, SIZE)
+      ctx.fillRect(0, v - 2, SIZE, 4)
+    }
+  },
+  harlequin(ctx) {
+    fillAll(ctx, 1)
+    ctx.fillStyle = grey(0)
+    const k = SIZE / 2
+    for (const [cx, cy] of [
+      [k / 2, k / 2],
+      [k * 1.5, k * 1.5],
+    ])
+      wrapped((dx, dy) => {
+        ctx.beginPath()
+        ctx.moveTo(cx! + dx, cy! - k / 2 + dy)
+        ctx.lineTo(cx! + k / 2 + dx, cy! + dy)
+        ctx.lineTo(cx! + dx, cy! + k / 2 + dy)
+        ctx.lineTo(cx! - k / 2 + dx, cy! + dy)
+        ctx.closePath()
+        ctx.fill()
+      })
+  },
+  chevron(ctx) {
+    fillAll(ctx, 1)
+    ctx.strokeStyle = grey(0)
+    ctx.lineWidth = SIZE / 10
+    ctx.lineJoin = 'miter'
+    for (let row = -1; row < 5; row++) {
+      ctx.beginPath()
+      for (let i = 0; i <= 4; i++) ctx.lineTo((i * SIZE) / 4, row * (SIZE / 4) + (i % 2 ? SIZE / 8 : 0))
+      ctx.stroke()
+    }
+  },
+  hexagons(ctx) {
+    // A honeycomb that tiles: two columns across (3R) and two rows down, hexagons slightly squat.
+    fillAll(ctx, 1)
+    ctx.strokeStyle = grey(0)
+    ctx.lineWidth = 9
+    const R = SIZE / 3
+    const k = SIZE / 2 / (Math.sqrt(3) * R)
+    for (let c = -1; c < 4; c++)
+      for (let row = -1; row < 4; row++) {
+        const cx = c * 1.5 * R
+        const cy = row * (SIZE / 2) + (Math.abs(c) % 2 ? SIZE / 4 : 0)
+        ctx.beginPath()
+        for (let a = 0; a < 6; a++) ctx.lineTo(cx + Math.cos((a * Math.PI) / 3) * R, cy + Math.sin((a * Math.PI) / 3) * R * k)
+        ctx.closePath()
+        ctx.stroke()
+      }
+  },
+  scallops(ctx) {
+    fillAll(ctx, 1)
+    ctx.strokeStyle = grey(0)
+    ctx.lineWidth = 7
+    const n = 4
+    const k = SIZE / n
+    for (let row = -1; row <= 2 * n; row++)
+      for (let i = -1; i <= n; i++) {
+        ctx.beginPath()
+        ctx.arc(i * k + (row % 2 ? k / 2 : 0), row * (k / 2), k / 2, 0, Math.PI)
+        ctx.stroke()
+      }
+  },
+  botanical(ctx, r) {
+    fillAll(ctx, 1)
+    ctx.fillStyle = grey(0)
+    for (let i = 0; i < 26; i++) {
+      const x = r() * SIZE
+      const y = r() * SIZE
+      const a = r() * Math.PI
+      const len = 26 + r() * 30
+      wrapped((dx, dy) => {
+        ctx.beginPath()
+        ctx.ellipse(x + dx, y + dy, len, len * 0.32, a, 0, Math.PI * 2)
+        ctx.fill()
+      })
+    }
+  },
+  trellis(ctx) {
+    fillAll(ctx, 1)
+    ctx.strokeStyle = grey(0)
+    ctx.lineWidth = 8
+    const k = SIZE / 2
+    for (let i = -1; i <= 2; i++)
+      for (let j = -1; j <= 2; j++) {
+        ctx.beginPath()
+        ctx.arc(i * k, j * k, k / 2, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+  },
+  tweed(ctx) {
+    fillAll(ctx, 1)
+    ctx.strokeStyle = grey(0)
+    ctx.lineWidth = 5
+    const n = 8
+    const k = SIZE / n
+    for (let col = 0; col < n; col++)
+      for (let y = -k; y < SIZE + k; y += 12) {
+        ctx.beginPath()
+        const up = col % 2 === 0
+        ctx.moveTo(col * k, y)
+        ctx.lineTo((col + 1) * k, y + (up ? -k / 2 : k / 2))
+        ctx.stroke()
+      }
+  },
+  rugStripes(ctx) {
+    fillAll(ctx, 1)
+    ctx.fillStyle = grey(0)
+    for (const [y, h] of [
+      [0.08, 0.06],
+      [0.2, 0.02],
+      [0.5, 0.12],
+      [0.74, 0.02],
+      [0.82, 0.06],
+    ])
+      ctx.fillRect(0, y! * SIZE, SIZE, h! * SIZE)
+  },
+  rugBorder(ctx) {
+    fillAll(ctx, 1)
+    ctx.strokeStyle = grey(0)
+    ctx.lineWidth = 14
+    ctx.strokeRect(24, 24, SIZE - 48, SIZE - 48)
+    ctx.lineWidth = 5
+    ctx.strokeRect(56, 56, SIZE - 112, SIZE - 112)
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath()
+      ctx.moveTo(56 + ((SIZE - 112) * i) / 4, 56)
+      ctx.lineTo(56 + ((SIZE - 112) * i) / 4, SIZE - 56)
+      ctx.stroke()
+    }
+  },
+}
+
+const isTwoTone = (p: Pattern): p is TwoTonePattern => p in MASK
+
+/** A pattern drawn on a canvas: a grey detail map, or for two-colour patterns, its mask. */
+const canvases = new Map<Pattern, HTMLCanvasElement>()
+function patternCanvas(p: Pattern): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null
+  let c = canvases.get(p)
+  if (c) return c
+  c = document.createElement('canvas')
+  c.width = SIZE
+  c.height = SIZE
+  const ctx = c.getContext('2d')
+  if (!ctx) return null
+  const draw = isTwoTone(p) ? MASK[p] : DRAW[p]
+  draw(ctx, rng(p.length * 7919))
+  canvases.set(p, c)
+  return c
+}
+
+const hexRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+/**
+ * A two-colour pattern drawn in its colours (the mask mixes the pattern colour into the ground).
+ * Fabric and carpet keep a little texture on top.
+ */
+const coloured = new Map<string, HTMLCanvasElement>()
+function colouredCanvas(p: TwoTonePattern, ground: string, figure: string, kind: string): HTMLCanvasElement | null {
+  const key = `${p}|${ground}|${figure}|${kind}`
+  const hit = coloured.get(key)
+  if (hit) return hit
+  const mask = patternCanvas(p)
+  if (!mask) return null
+  const c = document.createElement('canvas')
+  c.width = SIZE
+  c.height = SIZE
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return null
+  ctx.drawImage(mask, 0, 0)
+  const img = ctx.getImageData(0, 0, SIZE, SIZE)
+  const g = hexRgb(ground)
+  const f = hexRgb(figure)
+  const d = img.data
+  for (let i = 0; i < d.length; i += 4) {
+    const v = d[i]! / 255
+    d[i] = f[0]! + (g[0]! - f[0]!) * v
+    d[i + 1] = f[1]! + (g[1]! - f[1]!) * v
+    d[i + 2] = f[2]! + (g[2]! - f[2]!) * v
+    d[i + 3] = 255
+  }
+  ctx.putImageData(img, 0, 0)
+  const detail = kind === 'carpet' ? patternCanvas('carpet') : kind === 'fabric' ? patternCanvas('weave') : null
+  if (detail) {
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.drawImage(detail, 0, 0)
+    ctx.globalCompositeOperation = 'source-over'
+  }
+  coloured.set(key, c)
+  return c
+}
+
+const twoToneTextures = new Map<string, Texture>()
+function twoToneTexture(f: Finish): Texture | null {
+  const p = f.pattern as TwoTonePattern
+  const key = `${p}|${f.color}|${f.secondary}|${f.kind}`
+  let t = twoToneTextures.get(key)
+  if (t) return t
+  const c = colouredCanvas(p, f.color, f.secondary ?? '#000000', f.kind)
+  if (!c) return null
+  t = new CanvasTexture(c)
+  t.wrapS = RepeatWrapping
+  t.wrapT = RepeatWrapping
+  t.colorSpace = SRGBColorSpace
+  t.anisotropy = 4
+  twoToneTextures.set(key, t)
+  return t
+}
+
+/**
+ * A small picture of a finish for lists and swatches (a data URL): the pattern in its colours, a
+ * metal's sheen, a glass's tint, or the plain colour.
+ */
+const previews = new Map<string, string>()
+export function finishPreview(id: string, px = 48): string {
+  const key = `${id}@${px}`
+  const hit = previews.get(key)
+  if (hit) return hit
+  if (typeof document === 'undefined') return ''
+  const f = finish(id)
+  const c = document.createElement('canvas')
+  c.width = px
+  c.height = px
+  const ctx = c.getContext('2d')
+  if (!ctx) return ''
+  ctx.fillStyle = f.color
+  ctx.fillRect(0, 0, px, px)
+  if (f.pattern) {
+    const src = f.twoTone && isTwoTone(f.pattern) ? colouredCanvas(f.pattern, f.color, f.secondary ?? '#000000', f.kind) : patternCanvas(f.pattern)
+    if (src) {
+      // About one and a half repeats across the picture.
+      const tile = document.createElement('canvas')
+      tile.width = tile.height = Math.max(8, Math.round(px * 0.7))
+      tile.getContext('2d')?.drawImage(src, 0, 0, tile.width, tile.height)
+      const pattern = ctx.createPattern(tile, 'repeat')
+      if (pattern) {
+        if (!f.twoTone) ctx.globalCompositeOperation = 'multiply'
+        ctx.fillStyle = pattern
+        ctx.fillRect(0, 0, px, px)
+        ctx.globalCompositeOperation = 'source-over'
+      }
+    }
+  } else if (f.kind === 'metal') {
+    const g = ctx.createLinearGradient(0, 0, px, px)
+    g.addColorStop(0, 'rgba(255,255,255,0.55)')
+    g.addColorStop(0.5, 'rgba(255,255,255,0)')
+    g.addColorStop(1, 'rgba(0,0,0,0.35)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, px, px)
+  } else if (f.kind === 'glass') {
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'
+    ctx.fillRect(0, 0, px, px)
+  }
+  const url = c.toDataURL('image/png')
+  previews.set(key, url)
+  return url
+}
+
 const textures = new Map<Pattern, Texture>()
 
 function patternTexture(p: Pattern): Texture | null {
-  if (typeof document === 'undefined') return null
   let t = textures.get(p)
   if (t) return t
-  const canvas = document.createElement('canvas')
-  canvas.width = SIZE
-  canvas.height = SIZE
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return null
-  DRAW[p](ctx, rng(p.length * 7919))
+  const canvas = patternCanvas(p)
+  if (!canvas) return null
   t = new CanvasTexture(canvas)
   t.wrapS = RepeatWrapping
   t.wrapT = RepeatWrapping
@@ -264,7 +719,17 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
     clippingPlanes: planes.length ? [...planes] : null,
   })
   if (opts.doubleSide) m.side = DoubleSide
-  if (f.pattern) {
+  if (f.twoTone && f.pattern && isTwoTone(f.pattern)) {
+    // Drawn in its own colours: the material itself stays white.
+    m.color.set('#ffffff')
+    const tex = twoToneTexture(f)
+    if (tex) {
+      const view = tex.clone()
+      view.needsUpdate = true
+      view.repeat.set(1 / (f.patternScale ?? 1), 1 / (f.patternScale ?? 1))
+      m.map = view
+    }
+  } else if (f.pattern) {
     const tex = patternTexture(f.pattern)
     if (tex) {
       // Each material gets its own texture view so the repeat can differ per finish.

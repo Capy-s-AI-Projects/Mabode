@@ -1,0 +1,35 @@
+# Tests on every push (PLAN.md §13.2): typecheck, unit tests, the Rust tests, the front-end build
+# and its size budget (§14).
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx vite build
+      - run: node scripts/check-size.mjs
+
+  rust:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Front-end build (Tauri embeds it)
+        run: npm ci && npx vite build
+      - run: cargo test
+        working-directory: src-tauri

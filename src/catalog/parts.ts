@@ -11,6 +11,7 @@ export const box = (w: number, h: number, d: number, at: V3, slot: string, radiu
 export const cyl = (r: number, h: number, at: V3, slot: string, r2?: number, rot?: V3, seg?: number): Part => ({ shape: 'cyl', r, r2, h, at, slot, rot, seg })
 export const sphere = (r: number, at: V3, slot: string, scale?: V3): Part => ({ shape: 'sphere', r, at, slot, scale })
 export const lathe = (profile: [number, number][], at: V3, slot: string): Part => ({ shape: 'lathe', profile, at, slot })
+export const sector = (r: number, h: number, at: V3, slot: string, o: { r0?: number; start?: number; arc: number; seg?: number }): Part => ({ shape: 'sector', r, h, at, slot, ...o })
 export const torus = (r: number, tube: number, at: V3, slot: string, rot?: V3, arc?: number): Part => ({ shape: 'torus', r, tube, at, slot, rot, arc })
 
 /** A rod (cylinder) from one point to another; `r2` makes it taper towards `to`. */

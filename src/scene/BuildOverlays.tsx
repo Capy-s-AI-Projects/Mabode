@@ -2,7 +2,7 @@
  * Build-mode overlays: corner handles, wall dimensions (click to type an exact length), room names
  * and areas, and snapping guides.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BufferGeometry, Float32BufferAttribute, Line, LineBasicMaterial } from 'three'
 import { Html } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
@@ -10,19 +10,22 @@ import { cmdSetWallLength } from '../document/commands'
 import type { Room } from '../document/types'
 import { pointInPolygon } from '../kernel/polygon'
 import { add, length, normalize, perp, scale, sub } from '../kernel/vec'
-import { useDocStore, useLevel } from '../state/documentStore'
+import { currentUnits, useDocStore, useLevel, useUnits } from '../state/documentStore'
+import { formatArea as fmtArea, formatLength as fmtLength, parseLength as parseUnits } from '../kernel/units'
 import { useViewStore } from '../state/viewStore'
 import type { Derived } from './derived'
 import { canEdit, dragRoom, dragVertex } from './interactions'
 
 const ACCENT = '#3b82f6'
 
+/** A length on a plan in the project's units: "3.50 m" or "11′ 6″". */
 export function formatLength(m: number) {
-  return `${m.toFixed(2)} m`
+  return fmtLength(m, currentUnits())
 }
 
+/** An area in the project's units: "12.4 m²" or "133 sq ft". */
 export function formatArea(m2: number) {
-  return `${m2.toFixed(1)} m²`
+  return fmtArea(m2, currentUnits())
 }
 
 function CornerHandles() {
@@ -71,6 +74,7 @@ function CornerHandles() {
 
 function WallLengthLabel({ wallId, rooms, interactive }: { wallId: string; rooms: Room[]; interactive: boolean }) {
   const level = useLevel()
+  const selectedRoom = useViewStore((s) => (s.selection?.kind === 'room' ? s.selection.id : null))
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const w = level.walls[wallId]
@@ -85,7 +89,11 @@ function WallLengthLabel({ wallId, rooms, interactive }: { wallId: string; rooms
   const off = w.thickness / 2 + 0.4
   const plus = add(mid, scale(n, off))
   const side = rooms.some((r) => pointInPolygon(plus, r.polygon)) ? -1 : 1
-  const at = add(mid, scale(n, side * off))
+  // A selected room has stretch handles at the middle of its sides: move its walls' labels along
+  // the wall, clear of them.
+  const corners = selectedRoom?.split('|')
+  const along = corners?.includes(w.a) && corners.includes(w.b) ? Math.min(len * 0.3, 0.9) : 0
+  const at = add(add(mid, scale(n, side * off)), scale(normalize(sub(b, a)), along))
 
   const commit = () => {
     setEditing(false)
@@ -125,26 +133,27 @@ function WallLengthLabel({ wallId, rooms, interactive }: { wallId: string; rooms
   )
 }
 
-/** Accepts "3.5", "3,5", "350cm", "3.5 m"; plain numbers over 20 are read as centimetres. */
+/**
+ * A typed length in either system ("3.5", "350cm", "12'6\"", "12ft 6in"); a bare number is read in
+ * the project's units (over 20 in metric means centimetres). Too short to be a wall: null.
+ */
 export function parseLength(text: string): number | null {
-  const m = text.trim().toLowerCase().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*(m|cm|mm)?$/)
-  if (!m) return null
-  let v = parseFloat(m[1]!)
-  const unit = m[2] ?? (v > 20 ? 'cm' : 'm')
-  if (unit === 'cm') v /= 100
-  if (unit === 'mm') v /= 1000
-  return v > 0.04 ? v : null
+  const v = parseUnits(text, currentUnits())
+  return v !== null && v > 0.04 ? v : null
 }
 
 function RoomLabels({ rooms, interactive }: { rooms: Room[]; interactive: boolean }) {
   const select = useViewStore((s) => s.select)
+  const selected = useViewStore((s) => (s.selection?.kind === 'room' ? s.selection.id : null))
   return (
     <>
       {rooms.map((r) => (
         <Html key={r.key} position={[r.labelPoint.x, 0.05, r.labelPoint.z]} center zIndexRange={[15, 5]} style={{ pointerEvents: interactive ? 'auto' : 'none' }}>
+          {/* A light backing keeps the name readable over a bed or a dark floor; a selected room's
+              name moves up out of the way of its centre handle. */}
           <button
             type="button"
-            className="pointer-events-auto rounded-lg px-2 py-1 text-center whitespace-nowrap text-ink/80 hover:bg-surface/80"
+            className={`pointer-events-auto rounded-lg bg-surface/70 px-2 py-1 text-center whitespace-nowrap text-ink/85 shadow-sm hover:bg-surface/90 ${selected === r.key ? '-translate-y-10' : ''}`}
             onClick={() => select({ kind: 'room', id: r.key })}
           >
             <div className="text-xs font-medium">{r.name}</div>
@@ -165,6 +174,13 @@ function GuideLine({ points }: { points: number[] }) {
     l.raycast = () => undefined
     return l
   }, [points.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      line.geometry.dispose()
+      ;(line.material as LineBasicMaterial).dispose()
+    },
+    [line],
+  )
   return <primitive object={line} />
 }
 
@@ -223,6 +239,8 @@ function RoomHandles({ room }: { room: Room }) {
 }
 
 export function BuildOverlays({ derived }: { derived: Derived }) {
+  // Labels redraw when the project's units change.
+  useUnits()
   const mode = useViewStore((s) => s.mode)
   const view = useViewStore((s) => s.view)
   const tool = useViewStore((s) => s.tool)
@@ -237,7 +255,7 @@ export function BuildOverlays({ derived }: { derived: Derived }) {
       {(building || view === 'plan') && <RoomLabels rooms={derived.rooms} interactive={tool === 'select' && !picking} />}
       {building && Object.keys(level.walls).map((id) => <WallLengthLabel key={id} wallId={id} rooms={derived.rooms} interactive={tool === 'select'} />)}
       {building && tool === 'select' && <CornerHandles />}
-      {building && tool === 'select' && selectedRoom && <RoomHandles room={selectedRoom} />}
+      {building && tool === 'select' && selectedRoom && !level.wallsLocked && <RoomHandles room={selectedRoom} />}
     </>
   )
 }

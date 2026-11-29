@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blocked, clearLine, findPath, freeSpot, walk, wallPieces, type Obstacles } from './walk'
+import { blocked, clearLine, doorways, findPath, freeSpot, openHeading, viewDistance, walk, wallPieces, type Obstacles } from './walk'
 
 // Two 4 m rooms side by side, sharing a wall at x = 4 with a 0.9 m door in its middle.
 const vertices = { A: { x: 0, z: 0 }, B: { x: 4, z: 0 }, C: { x: 8, z: 0 }, D: { x: 8, z: 4 }, E: { x: 4, z: 4 }, F: { x: 0, z: 4 } }
@@ -12,7 +12,8 @@ const walls = [
   { id: 'FA', a: 'F', b: 'A', thickness: 0.2 },
   { id: 'BE', a: 'B', b: 'E', thickness: 0.1 },
 ]
-const o = (furniture: Obstacles['furniture'] = []): Obstacles => ({ walls: wallPieces(vertices, walls, [{ wallId: 'BE', offset: 2, width: 0.9 }]), furniture })
+const door = [{ wallId: 'BE', offset: 2, width: 0.9 }]
+const o = (furniture: Obstacles['furniture'] = []): Obstacles => ({ walls: wallPieces(vertices, walls, door), furniture, doorways: doorways(vertices, walls, door) })
 
 describe('walking', () => {
   it('cuts a gap for the door', () => {
@@ -84,5 +85,59 @@ describe('finding a route', () => {
     // The same two rooms without the door: the right-hand room is sealed.
     const sealed: Obstacles = { walls: wallPieces(vertices, walls, []), furniture: [] }
     expect(findPath({ x: 2, z: 2 }, { x: 6, z: 2 }, sealed)).toBeNull()
+  })
+})
+
+describe('which way to face when a walk starts', () => {
+  /** The way a heading looks, on the plan (0 looks towards −z). */
+  const ahead = (yaw: number) => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) })
+
+  it('looks into the room, not at the wall beside you', () => {
+    // Just inside the top wall of the left-hand room.
+    expect(ahead(openHeading({ x: 2, z: 0.45 }, o())).z).toBeGreaterThan(0.9)
+    // And just inside the bottom one.
+    expect(ahead(openHeading({ x: 2, z: 3.55 }, o())).z).toBeLessThan(-0.9)
+  })
+
+  it('looks out of a corner towards the middle of the room', () => {
+    const f = ahead(openHeading({ x: 0.5, z: 0.5 }, o()))
+    expect(f.x).toBeGreaterThan(0.5)
+    expect(f.z).toBeGreaterThan(0.5)
+  })
+
+  it('keeps the way the camera faced unless a wall is right in front', () => {
+    const east = -Math.PI / 2
+    expect(openHeading({ x: 2, z: 2 }, o(), east)).toBe(east)
+    // Facing the top wall from 40 cm away: turned round to face the room.
+    const f = ahead(openHeading({ x: 2, z: 0.5 }, o(), 0))
+    expect(f.z).toBeGreaterThan(0.9)
+  })
+
+  it('looks past a wardrobe in the way, but over a sofa', () => {
+    const p = { x: 0.6, z: 2 }
+    expect(ahead(openHeading(p, o())).x).toBeGreaterThan(0.9)
+    // A tall wardrobe 40 cm in front: face along the room beside it instead.
+    const wardrobe = o([{ x: 1.3, z: 2, hw: 0.3, hd: 1.2, rot: 0, h: 2 }])
+    const yaw = openHeading(p, wardrobe)
+    expect(viewDistance(p, yaw, wardrobe)).toBeGreaterThan(1.5)
+    // A sofa there is looked over.
+    expect(ahead(openHeading(p, o([{ x: 1.3, z: 2, hw: 0.3, hd: 1.2, rot: 0, h: 0.8 }]))).x).toBeGreaterThan(0.9)
+  })
+
+  it('looks into the room you stand in, not out through its door', () => {
+    // Beside the doorway into the right-hand room, which is a longer view than this room's.
+    expect(ahead(openHeading({ x: 3.5, z: 2.6 }, o())).x).toBeLessThan(-0.8)
+    // Standing in the doorway itself, it still finds a way to face.
+    expect(viewDistance({ x: 4, z: 2 }, openHeading({ x: 4, z: 2 }, o()), o())).toBeGreaterThan(1.5)
+  })
+
+  it('faces the house from outside', () => {
+    expect(ahead(openHeading({ x: 4, z: -3 }, o())).z).toBeGreaterThan(0.9)
+  })
+
+  it('measures how far you can see', () => {
+    expect(viewDistance({ x: 2, z: 2 }, 0, o())).toBeCloseTo(1.9, 1)
+    // Through the doorway into the next room, as far as its far wall.
+    expect(viewDistance({ x: 2, z: 2 }, -Math.PI / 2, o())).toBeCloseTo(5.9, 1)
   })
 })

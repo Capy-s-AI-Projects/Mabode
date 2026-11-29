@@ -12,6 +12,8 @@ import { initialCutAnim, stepCutAnim, DEFAULT_TIMING, type CutAnim, type CutWall
 
 /** Clip-plane offset used when a wall is at full height, so its top face is never clipped. */
 const UNCLIPPED = 1
+/** Clip height for walls that are never cut (planes are in world space, and other floors sit higher or lower). */
+const NEVER = 1e6
 
 export interface WallRuntime {
   spec: CutWall
@@ -28,8 +30,12 @@ export let activeRuntime: CutRuntime | null = null
 export class CutRuntime {
   readonly walls = new Map<string, WallRuntime>()
 
-  constructor() {
-    activeRuntime = this // eslint-disable-line @typescript-eslint/no-this-alias
+  /**
+   * `passive`: for the floors drawn below the one being edited (PLAN.md §13.5). Their walls are
+   * never cut, wherever they are drawn, and tools do not ask them.
+   */
+  constructor(readonly passive = false) {
+    if (!passive) activeRuntime = this // eslint-disable-line @typescript-eslint/no-this-alias
   }
 
   /** How high a wall shows right now (lower than its height while cut away). */
@@ -53,7 +59,7 @@ export class CutRuntime {
         this.apply(w, Math.min(w.height, spec.height))
       } else {
         const plane = this.planeFor(spec.id)
-        plane.constant = spec.height + UNCLIPPED
+        plane.constant = this.passive ? NEVER : spec.height + UNCLIPPED
         this.walls.set(spec.id, { spec, plane, anim: initialCutAnim(spec.height), height: spec.height, cap: null, occluding: false })
       }
     }
@@ -85,7 +91,7 @@ export class CutRuntime {
   apply(w: WallRuntime, height: number) {
     w.height = height
     const full = height >= w.spec.height - 1e-4
-    w.plane.constant = full ? w.spec.height + UNCLIPPED : height
+    w.plane.constant = this.passive ? NEVER : full ? w.spec.height + UNCLIPPED : height
     if (w.cap) {
       w.cap.visible = !full
       w.cap.position.y = height

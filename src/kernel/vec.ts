@@ -44,3 +44,16 @@ export function intersectLines(p: Vec2, d: Vec2, q: Vec2, e: Vec2): Vec2 | null 
   const s = cross(sub(q, p), e) / denom
   return add(p, scale(d, s))
 }
+
+/**
+ * Where along the line `p + t·u` the pointer ray comes closest (both directions unit length).
+ * When the ray runs along the line, the projection of its origin is used instead.
+ */
+export function closestAlong(o: Vec3, d: Vec3, p: Vec3, u: Vec3): number {
+  const w = { x: o.x - p.x, y: o.y - p.y, z: o.z - p.z }
+  const b = d.x * u.x + d.y * u.y + d.z * u.z
+  const dd = d.x * w.x + d.y * w.y + d.z * w.z
+  const e = u.x * w.x + u.y * w.y + u.z * w.z
+  const denom = 1 - b * b
+  return denom < 1e-6 ? e : (e - b * dd) / denom
+}

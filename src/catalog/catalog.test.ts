@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { BoxGeometry, CylinderGeometry, DoubleSide, LatheGeometry, Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, TorusGeometry, Vector2, Vector3, type BufferGeometry } from 'three'
 import { FINISHES, finish } from './finishes'
 import { generateParts, GENERATORS } from './generators'
 import { ALL_ASSETS, CATALOG, SLOT_INHERITS, slotFinish } from './manifest'
-import { VARIANTS } from './catalogMore'
+import { COLOUR_COPIES, VARIANTS } from './catalogMore'
 import { editDistance, searchCatalog } from './search'
 import type { Part } from './types'
 
@@ -39,11 +40,24 @@ describe('starter pack', () => {
         // Centres must lie within the footprint (with a little give for overhangs and taps).
         expect(Math.abs(p.at[0]), `${a.id} x`).toBeLessThanOrEqual(a.dims.w / 2 + 0.05)
         expect(Math.abs(p.at[2]), `${a.id} z`).toBeLessThanOrEqual(a.dims.d / 2 + 0.05)
-        expect(p.at[1], `${a.id} y`).toBeLessThanOrEqual(a.dims.h + 0.35)
+        // Stairs are as tall as the floor they reach; their handrails go on above it.
+        expect(p.at[1], `${a.id} y`).toBeLessThanOrEqual(a.dims.h + (a.category === 'stairs' ? 0.95 : 0.35))
         expect(p.at[1], `${a.id} y`).toBeGreaterThanOrEqual(-0.001)
       }
       for (const p of parts) expect(finish(slotFinish(a, p.slot)).kind, `${a.id} ${p.slot}`).toBeTruthy()
     }
+  })
+
+  it('have their top where things put on them stand', () => {
+    // Things placed on a table, desk or sideboard stand at its surfaceHeight; the model's top
+    // must really be there, or they sink into it or float above it (variants of other heights).
+    const problems: string[] = []
+    for (const a of ALL_ASSETS) {
+      if (a.surfaceHeight === undefined) continue
+      const top = topAt(generateParts(a.model.generator, a.dims, a.model.params), 0, 0)
+      if (Math.abs(top - a.surfaceHeight) > 0.015) problems.push(`${a.id}: top at ${top.toFixed(3)} m, surfaceHeight ${a.surfaceHeight} m`)
+    }
+    expect(problems).toEqual([])
   })
 
   it('never has two parts with overlapping faces in the same plane (no flicker)', () => {
@@ -63,6 +77,40 @@ describe('starter pack', () => {
     expect(problems).toEqual([])
   })
 })
+
+/** A part as a three.js mesh, placed the way the model builder places it. */
+function partMesh(p: Part): Mesh {
+  const g: BufferGeometry =
+    p.shape === 'box'
+      ? new BoxGeometry(...p.size)
+      : p.shape === 'cyl'
+        ? new CylinderGeometry(p.r, p.r2 ?? p.r, p.h, p.seg ?? 20)
+        : p.shape === 'sphere'
+          ? new SphereGeometry(p.r, 24, 16)
+          : p.shape === 'lathe'
+            ? new LatheGeometry(
+                p.profile.map(([r, y]) => new Vector2(r, y)),
+                p.seg ?? 32,
+              )
+            : p.shape === 'torus'
+              ? new TorusGeometry(p.r, p.tube, 10, 36, p.arc ?? Math.PI * 2)
+              : p.shape === 'sector'
+                ? new CylinderGeometry(p.r, p.r, p.h, 24)
+              : // Pieces of imported models only appear in the user's designs, never in the catalog.
+                new BoxGeometry(1e-3, 1e-3, 1e-3)
+  const m = new Mesh(g, new MeshBasicMaterial({ side: DoubleSide }))
+  m.position.set(...p.at)
+  if (p.rot) m.rotation.set(...p.rot)
+  if (p.scale) m.scale.set(...p.scale)
+  m.updateMatrixWorld()
+  return m
+}
+
+/** Height of a model's highest surface straight above (x, z). */
+function topAt(parts: Part[], x: number, z: number): number {
+  const hits = new Raycaster(new Vector3(x, 10, z), new Vector3(0, -1, 0)).intersectObjects(parts.map(partMesh))
+  return hits[0]?.point.y ?? 0
+}
 
 /** The flat faces of an unrotated box part (rounded edges trimmed off), for the flicker test. */
 function boxFaces(p: Part, part: number) {
@@ -97,6 +145,15 @@ describe('search', () => {
     expect(ids('wc')).toEqual(['toilet'])
   })
 
+  it('finds ceiling lights by their everyday names', () => {
+    expect(ids('ceiling light')).toEqual(expect.arrayContaining(['ceiling-flush', 'ceiling-semi-flush', 'downlight', 'spotlight-bar', 'chandelier', 'linear-pendant', 'pendant-dome']))
+    expect(ids('light fitting')).toEqual(expect.arrayContaining(['ceiling-flush', 'chandelier', 'pendant-globe', 'sconce']))
+    expect(ids('light fitting')).not.toContain('lamp-floor-drum')
+    expect(ids('spotlight')).toEqual(expect.arrayContaining(['downlight', 'spotlight-bar']))
+    expect(ids('downlighter')).toContain('downlight')
+    expect(ids('chandelier').slice(0, 2).sort()).toEqual(['chandelier', 'chandelier-shades'])
+  })
+
   it('tolerates typos', () => {
     expect(ids('wardobe')).toEqual(expect.arrayContaining(['wardrobe-2', 'wardrobe-3']))
     expect(ids('bokcase')).toContain('bookcase')
@@ -123,7 +180,7 @@ describe('variants and newer items', () => {
   it('only set finishes on slots the model really uses', () => {
     const problems: string[] = []
     for (const v of VARIANTS) {
-      const a = CATALOG.find((x) => x.id === v.id)!
+      const a = ALL_ASSETS.find((x) => x.id === v.id)!
       const used = new Set(generateParts(a.model.generator, a.dims, a.model.params).map((p) => p.slot))
       // A slot also counts when a used slot inherits from it (lid → body…).
       const inherits = (s: string) => [...used].some((u) => SLOT_INHERITS[u] === s)
@@ -133,6 +190,29 @@ describe('variants and newer items', () => {
   })
 
   it('reach the planned size of the starter pack', () => {
-    expect(CATALOG.length).toBeGreaterThanOrEqual(300)
+    // Fewer since the colour copies went (every item's colours can be chosen): about 260 kinds.
+    expect(CATALOG.length).toBeGreaterThanOrEqual(250)
+  })
+
+  it('keep colour copies for older homes, but do not list them', () => {
+    const listed = new Set(CATALOG.map((a) => a.id))
+    const known = new Set(ALL_ASSETS.map((a) => a.id))
+    for (const id of COLOUR_COPIES) {
+      expect(known.has(id), id).toBe(true)
+      expect(listed.has(id), id).toBe(false)
+    }
+    // No two listed items are the same model at the same size in another colour, apart from a few
+    // that are different things (a dryer and a washing machine, plant kinds, garden versions).
+    const seen = new Map<string, string>()
+    const allowed = new Set(['dryer', 'laptop-small', 'plant-large-olive', 'plant-medium-dark', 'chair-garden', 'garden-table', 'garden-table-round', 'rug-outdoor', 'dining-180-walnut'])
+    const twins: string[] = []
+    for (const a of CATALOG) {
+      if (!a.model || allowed.has(a.id)) continue
+      const key = `${a.model.generator}|${JSON.stringify(a.model.params ?? {})}|${Math.round(a.dims.w * 20)}|${Math.round(a.dims.d * 20)}|${Math.round(a.dims.h * 20)}`
+      const other = seen.get(key)
+      if (other) twins.push(`${other} = ${a.id}`)
+      else seen.set(key, a.id)
+    }
+    expect(twins).toEqual([])
   })
 })

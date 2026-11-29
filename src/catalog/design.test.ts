@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { designBounds, designParts, normalise, partToPrimitive, primitiveToPart, rotate, type DesignPart } from './design'
+import { anyRounded, designBounds, designModels, designParts, edgeRadius, meshToPart, mirrorEdges, naturalBounds, normalise, partBounds, partToPrimitive, primitiveToPart, rotate, withEdgeRadius, type DesignPart, type V3 } from './design'
 import { generateParts } from './generators'
 import { CATALOG } from './manifest'
 import type { Part } from './types'
@@ -85,5 +85,166 @@ describe('resizing a designed table', () => {
     const b = designBounds([{ ...box('r', [0, 0.5, 0], [1, 0.1, 0.1]), rot: [0, Math.PI / 2, 0] }])
     expect(b.max[2] - b.min[2]).toBeCloseTo(1)
     expect(b.max[0] - b.min[0]).toBeCloseTo(0.1)
+  })
+})
+
+describe('rounded edges', () => {
+  type Box = Extract<Part, { shape: 'box' }>
+  const plain: Box = { shape: 'box', size: [1, 1, 1], at: [0, 0, 0], slot: 'body' }
+
+  it('rounds chosen edges and leaves the rest as they were', () => {
+    const one = withEdgeRadius(plain, ['y++', 'y-+'], 0.03)
+    expect(one.edges).toEqual({ 'y++': 0.03, 'y-+': 0.03 })
+    expect(edgeRadius(one, 'y++')).toBe(0.03)
+    expect(edgeRadius(one, 'x++')).toBe(0)
+    expect(anyRounded(one)).toBe(true)
+    // A rounded box keeps its radius on the other edges; edges set back to it are no longer listed.
+    const rounded = withEdgeRadius({ ...plain, radius: 0.04 }, ['x++'], 0)
+    expect(rounded.edges).toEqual({ 'x++': 0 })
+    expect(edgeRadius(rounded, 'z--')).toBe(0.04)
+    expect(withEdgeRadius(rounded, ['x++'], 0.04).edges).toBeUndefined()
+  })
+
+  it('stores all edges alike as one radius, so it is built as a plain rounded box', () => {
+    const some = withEdgeRadius(plain, ['y++'], 0.02)
+    const all = withEdgeRadius(some, ['x++', 'x+-', 'x-+', 'x--', 'y+-', 'y-+', 'y--', 'z++', 'z+-', 'z-+', 'z--'], 0.02)
+    expect(all.edges).toBeUndefined()
+    expect(all.radius).toBe(0.02)
+    const none = withEdgeRadius(all, ['x++', 'x+-', 'x-+', 'x--', 'y++', 'y+-', 'y-+', 'y--', 'z++', 'z+-', 'z-+', 'z--'], 0)
+    expect(none).toEqual({ ...plain, radius: 0 })
+    expect(anyRounded(none)).toBe(false)
+  })
+
+  it('mirrors the rounding with the part', () => {
+    const right = withEdgeRadius(plain, ['y++', 'z+-'], 0.05)
+    expect(mirrorEdges(right, 0).edges).toEqual({ 'y-+': 0.05, 'z--': 0.05 })
+    expect(mirrorEdges(right, 2).edges).toEqual({ 'y+-': 0.05, 'z+-': 0.05 })
+  })
+
+  it('keeps radii in metres when the item is resized, and keeps them with the design', () => {
+    const top: DesignPart = { ...box('top', [0, 0.72, 0], [1, 0.04, 0.6]), shape: withEdgeRadius(plain, ['y++', 'y+-', 'y-+', 'y--'], 0.08) }
+    const design = normalise([top])
+    // Saved designs are plain data: the rounding travels with them.
+    const copy = JSON.parse(JSON.stringify(design)) as typeof design
+    const built = designParts(copy, { w: 2, d: 0.9, h: 0.04 })[0]!
+    ;[2, 0.04, 0.9].forEach((v, k) => expect(built.shape === 'box' && built.size[k]).toBeCloseTo(v, 9))
+    expect(built.shape === 'box' && built.edges).toEqual({ 'y++': 0.08, 'y+-': 0.08, 'y-+': 0.08, 'y--': 0.08 })
+    expect(built.scale).toBeUndefined()
+  })
+})
+
+describe('pieces of imported models', () => {
+  const HASH = 'abc123'
+  type B = { min: V3; max: V3 }
+  const piece = (part: number, bounds: B, slot = 'model-1', island?: number) => meshToPart({ hash: HASH, part, island }, bounds, slot, `p${part}-${island ?? ''}`)
+
+  /** Where a built part's natural bounds end up: the 8 corners placed by its at, rot and scale. */
+  function placedBounds(p: Part): B {
+    const nb = naturalBounds(p)
+    const s = p.scale ?? [1, 1, 1]
+    const min: V3 = [Infinity, Infinity, Infinity]
+    const max: V3 = [-Infinity, -Infinity, -Infinity]
+    for (const x of [nb.min[0], nb.max[0]])
+      for (const y of [nb.min[1], nb.max[1]])
+        for (const z of [nb.min[2], nb.max[2]]) {
+          const r = rotate([x * s[0], y * s[1], z * s[2]], p.rot ?? [0, 0, 0])
+          for (let k = 0; k < 3; k++) {
+            min[k] = Math.min(min[k]!, p.at[k]! + r[k]!)
+            max[k] = Math.max(max[k]!, p.at[k]! + r[k]!)
+          }
+        }
+    return { min, max }
+  }
+  const expectBounds = (a: B, b: B) => {
+    for (let k = 0; k < 3; k++) {
+      expect(a.min[k]).toBeCloseTo(b.min[k]!, 6)
+      expect(a.max[k]).toBeCloseTo(b.max[k]!, 6)
+    }
+  }
+
+  it('start where they sit in the model, at their own size', () => {
+    const p = piece(2, { min: [0.1, 0.4, -0.2], max: [0.3, 0.45, 0.2] })
+    expect(p.at[0]).toBeCloseTo(0.2)
+    expect(p.at[1]).toBeCloseTo(0.425)
+    expect(p.at[2]).toBeCloseTo(0)
+    expect(p.size[0]).toBeCloseTo(0.2)
+    expect(p.size[1]).toBeCloseTo(0.05)
+    expect(p.size[2]).toBeCloseTo(0.4)
+    expect(p.rot).toEqual([0, 0, 0])
+    expect(p.shape.shape === 'mesh' && [p.shape.hash, p.shape.part, p.shape.island]).toEqual([HASH, 2, undefined])
+    // Built where it was: no move, no scale.
+    const built = partToPrimitive(p)
+    expect(built.at).toEqual([0, 0, 0])
+    expect(built.scale).toEqual([1, 1, 1])
+    expectBounds(placedBounds(built), partBounds(p))
+  })
+
+  it('give flat pieces a millimetre of thickness and ignore broken bounds', () => {
+    const flat = piece(0, { min: [-0.5, 1, -0.3], max: [0.5, 1, 0.3] })
+    expect(flat.size[1]).toBeCloseTo(0.001)
+    expect(flat.at[1]).toBeCloseTo(1)
+    const broken = piece(1, { min: [NaN, 0, 0], max: [Infinity, 0.2, 0.1] })
+    expect(broken.size.every((v) => Number.isFinite(v) && v >= 0.001 - 1e-9)).toBe(true)
+  })
+
+  it('are built moved, resized and turned like any other part', () => {
+    const p = piece(0, { min: [0.2, 0.3, -0.1], max: [0.4, 0.9, 0.1] }, 'model-1', 3)
+    const moved: DesignPart = { ...p, at: [-1, 0.5, 2], size: [0.4, 0.3, 0.2] }
+    const built = partToPrimitive(moved)
+    ;[2, 0.5, 1].forEach((v, k) => expect(built.scale![k]).toBeCloseTo(v, 9))
+    expectBounds(placedBounds(built), partBounds(moved))
+    const turned: DesignPart = { ...moved, rot: [0, Math.PI / 2, 0] }
+    const b = placedBounds(partToPrimitive(turned))
+    expectBounds(b, partBounds(turned))
+    // A quarter turn swaps width and depth.
+    expect(b.max[0] - b.min[0]).toBeCloseTo(0.2)
+    expect(b.max[2] - b.min[2]).toBeCloseTo(0.4)
+    const tilted: DesignPart = { ...moved, rot: [0.3, 0.7, -0.2] }
+    const c = placedBounds(partToPrimitive(tilted))
+    for (let k = 0; k < 3; k++) expect((c.min[k]! + c.max[k]!) / 2).toBeCloseTo(tilted.at[k]!, 6)
+  })
+
+  it('follow the resizing rules: a stool made wider keeps its legs at the corners', () => {
+    // A 40 × 40 cm stool as stored: a seat on four 3 cm legs, all pieces of one model.
+    const seat = piece(0, { min: [-0.2, 0.42, -0.2], max: [0.2, 0.45, 0.2] }, 'model-1', 0)
+    const legs = [-1, 1].flatMap((sx) =>
+      [-1, 1].map((sz, i) => piece(0, { min: [sx * 0.17 - 0.015, 0, sz * 0.17 - 0.015], max: [sx * 0.17 + 0.015, 0.42, sz * 0.17 + 0.015] }, 'model-2', 1 + i + (sx > 0 ? 2 : 0))),
+    )
+    const design = normalise([seat, ...legs])
+    expect(design.base.w).toBeCloseTo(0.4)
+    expect(design.base.h).toBeCloseTo(0.45)
+    const parts = designParts(design, { w: 0.8, d: 0.4, h: 0.45 })
+    // The seat stretches to the new width…
+    const s = placedBounds(parts[0]!)
+    expect(s.max[0] - s.min[0]).toBeCloseTo(0.8)
+    expect(s.max[2] - s.min[2]).toBeCloseTo(0.4)
+    // …the legs keep their size and stay at the corners.
+    const leg = placedBounds(parts[1]!)
+    expect(leg.max[0] - leg.min[0]).toBeCloseTo(0.03)
+    expect(leg.min[0]).toBeCloseTo(-0.4 + 0.015)
+    expect(leg.max[1]).toBeCloseTo(0.42)
+    // Taller: the seat stays on top at its thickness, the legs stretch with the item.
+    const tall = designParts(design, { w: 0.4, d: 0.4, h: 0.65 })
+    const ts = placedBounds(tall[0]!)
+    expect(ts.max[1]).toBeCloseTo(0.65)
+    expect(ts.max[1] - ts.min[1]).toBeCloseTo(0.03)
+    expect(placedBounds(tall[1]!).max[1]).toBeCloseTo((0.42 * 0.65) / 0.45)
+    // The piece references survive.
+    expect(tall.every((p) => p.shape === 'mesh' && p.hash === HASH)).toBe(true)
+    expect(tall[3]!.shape === 'mesh' && tall[3]!.island).toBe(3)
+  })
+
+  it('keep a mirrored piece mirrored, and list the models a design uses', () => {
+    const p = piece(1, { min: [0, 0, 0], max: [0.1, 0.1, 0.1] })
+    const mirrored: DesignPart = { ...p, shape: { ...p.shape, mirror: true } as Part }
+    const built = designParts(normalise([mirrored, box('b', [0, 0.05, 0.3], [0.1, 0.1, 0.1])]), { w: 0.1, d: 0.4, h: 0.1 })
+    expect(built[0]!.shape === 'mesh' && built[0]!.mirror).toBe(true)
+    const other = meshToPart({ hash: 'def456', part: 0 }, { min: [0, 0, 0], max: [1, 1, 1] }, 's', 'o')
+    expect(designModels({ parts: [p, mirrored, other, box('b', [0, 0, 0], [1, 1, 1])] })).toEqual([HASH, 'def456'])
+    expect(designModels(undefined)).toEqual([])
+    // Natural bounds are copies, so changing a built part never changes the stored piece.
+    const nb = naturalBounds(p.shape)
+    nb.min[0] = 99
+    expect(p.shape.shape === 'mesh' && p.shape.bounds.min[0]).toBe(0)
   })
 })

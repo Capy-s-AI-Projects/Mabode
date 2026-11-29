@@ -12,24 +12,11 @@ import { CATEGORY_LABELS } from '../catalog/manifest'
 import type { Category, Placement } from '../catalog/types'
 import { Environment } from '../designer/DesignerScene'
 import { TextSprite } from '../scene/TextSprite'
-import { beginImport, finishImport, useImporter } from '../state/importer'
+import { finishImport, pickModelFiles, useImporter } from '../state/importer'
 import { NumberField } from '../ui/fields'
 import { MAX_TRIANGLES, UNIT_LABELS, UNIT_SCALE, unitsFor, type Units } from './normalise'
 import { poseMatrix } from './prepare'
 
-export const MODEL_ACCEPT = '.glb,.gltf,.bin,.obj,.mtl,.fbx,.stl,.zip,.png,.jpg,.jpeg,.webp,.tga,.bmp'
-
-/** Opens the system file picker for model files. */
-export function pickModelFiles(target?: Parameters<typeof beginImport>[1]) {
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.multiple = true
-  input.accept = MODEL_ACCEPT
-  input.onchange = () => {
-    if (input.files?.length) void beginImport([...input.files], target)
-  }
-  input.click()
-}
 
 const personMat = new MeshStandardMaterial({ color: '#b9b4ac', roughness: 0.9 })
 

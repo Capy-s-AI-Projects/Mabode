@@ -1,21 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pencil, Plus, Search, Star, Trash2, Upload, X } from 'lucide-react'
-import { pickModelFiles } from '../import/ImportDialog'
+import { Pencil, PencilRuler, Plus, Search, Star, Trash2, Upload, X } from 'lucide-react'
+import { pickModelFiles } from '../state/importer'
 import { useMine } from '../state/mine'
-import { designNew, useDesigner } from '../state/designer'
-import type { AssetDef } from '../catalog/types'
+import { designNew, editInDesigner } from '../state/designer'
 import { CATALOG, CATEGORY_LABELS, PLACEHOLDER_COLOURS, placeholderId, ROOM_LABELS, type CatalogItem } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
 import type { CatalogFilters } from '../catalog/search'
 import type { Category, Placement, RoomTag } from '../catalog/types'
 import { Swatch } from './StyleDrawer'
-import { placeAtCentre } from '../scene/Placer'
 import { cachedThumbnail, thumbnail } from '../scene/thumbnails'
-import { useLevel } from '../state/documentStore'
+import { activeLevel, currentUnits, useDocStore, useUnits } from '../state/documentStore'
+import { formatDims, parseLength } from '../kernel/units'
 import { useViewStore } from '../state/viewStore'
 import { library } from '../storage/library'
 
-const cm = (m: number) => Math.round(m * 100)
 
 function Thumb({ id }: { id: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -42,18 +40,21 @@ function Thumb({ id }: { id: string }) {
 }
 
 function Card({ item, favourite, onFavourite }: { item: CatalogItem; favourite: boolean; onFavourite: () => void }) {
-  // Press and drag into the scene to place; a click drops it in the middle of the view.
+  const carrying = useViewStore((s) => s.placing?.via === 'click' && s.placing.assetId === item.id)
+  // Drag into the scene to place; a click picks it up so the next click in the room puts it down
+  // (PLAN.md §5.6 rule 7). Clicking the card again puts it back.
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return
     const start = { x: e.clientX, y: e.clientY }
     const move = (ev: PointerEvent) => {
       if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 5) return
       cleanup()
-      useViewStore.getState().setPlacing({ assetId: item.id })
+      useViewStore.getState().setPlacing({ assetId: item.id, via: 'drag' })
     }
     const up = () => {
       cleanup()
-      placeAtCentre({ assetId: item.id })
+      const v = useViewStore.getState()
+      v.setPlacing(carrying ? null : { assetId: item.id, via: 'click' })
     }
     const cleanup = () => {
       window.removeEventListener('pointermove', move)
@@ -63,8 +64,10 @@ function Card({ item, favourite, onFavourite }: { item: CatalogItem; favourite: 
     window.addEventListener('pointerup', up)
   }
   return (
-    <div className="group relative cursor-grab select-none" onPointerDown={onPointerDown} title={`${item.name} — drag into the room or click to add`}>
-      <Thumb id={item.id} />
+    <div className="group relative cursor-grab select-none" onPointerDown={onPointerDown} title={`${item.name} — click to pick it up, or drag it into the room`}>
+      <div className={`rounded-lg ${carrying ? 'ring-2 ring-accent' : ''}`}>
+        <Thumb id={item.id} />
+      </div>
       <button
         type="button"
         aria-label={favourite ? 'Remove from favourites' : 'Add to favourites'}
@@ -74,10 +77,10 @@ function Card({ item, favourite, onFavourite }: { item: CatalogItem; favourite: 
       >
         <Star size={13} fill={favourite ? 'currentColor' : 'none'} />
       </button>
-      <div className="mt-1 truncate text-xs text-ink">{item.name}</div>
-      <div className="text-[10px] text-muted tabular-nums">
-        {cm(item.dims.w)} × {cm(item.dims.d)} × {cm(item.dims.h)}
+      <div className="mt-1 line-clamp-2 text-xs leading-tight text-ink" title={item.name}>
+        {item.name}
       </div>
+      <div className="truncate text-[10px] whitespace-nowrap text-muted tabular-nums">{formatDims(item.dims, currentUnits())}</div>
     </div>
   )
 }
@@ -102,14 +105,16 @@ function CreatePanel({ initialName, onClose }: { initialName: string; onClose: (
   const [name, setName] = useState(initialName)
   const [shape, setShape] = useState<'box' | 'cylinder'>('box')
   const [placement, setPlacement] = useState<Placement>('floor')
-  const [size, setSize] = useState({ w: '50', d: '50', h: '85' })
+  const units = useUnits()
+  const [size, setSize] = useState(() => (units === 'imperial' ? { w: '20', d: '20', h: '34' } : { w: '50', d: '50', h: '85' }))
   const [colour, setColour] = useState(PLACEHOLDER_COLOURS[0]!)
   const m = (v: string, fallback: number) => {
-    const n = parseFloat(v.replace(',', '.'))
-    return Number.isFinite(n) && n > 0 ? Math.min(600, n) / 100 : fallback
+    const n = parseLength(v, units, 'cm')
+    return n !== null && n > 0 ? Math.min(6, n) : fallback
   }
   const create = () => {
-    placeAtCentre({
+    useViewStore.getState().setPlacing({
+      via: 'click',
       assetId: placeholderId(shape, placement),
       params: { w: m(size.w, 0.5), d: m(size.d, 0.5), h: m(size.h, 0.5) },
       label: name.trim() || 'Placeholder',
@@ -127,12 +132,12 @@ function CreatePanel({ initialName, onClose }: { initialName: string; onClose: (
           <X size={14} />
         </button>
       </div>
-      <p className="text-muted">Start from its real size: a labelled placeholder block, or design it from parts.</p>
+      <p className="text-muted">Design it in 3D from shapes and parts, or put in a labelled block of its real size for now.</p>
       <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.stopPropagation()} placeholder="Name, e.g. Mini fridge" className="w-full rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-accent" />
       <div className="grid grid-cols-3 gap-1.5">
         {(['w', 'd', 'h'] as const).map((k) => (
           <label key={k} className="text-muted">
-            {k === 'w' ? 'Width' : k === 'd' ? 'Depth' : 'Height'} cm
+            {k === 'w' ? 'Width' : k === 'd' ? 'Depth' : 'Height'} {units === 'imperial' ? 'in' : 'cm'}
             <input value={size[k]} inputMode="decimal" onChange={(e) => setSize({ ...size, [k]: e.target.value })} onKeyDown={(e) => e.stopPropagation()} className={field} />
           </label>
         ))}
@@ -196,35 +201,22 @@ function CreatePanel({ initialName, onClose }: { initialName: string; onClose: (
 
 function CreateCard({ query, onClick }: { query: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="group text-left" title="Create a labelled placeholder block">
+    <button type="button" onClick={onClick} className="group text-left" title="Design it yourself, or put in a labelled block of its size">
       <div className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line text-muted group-hover:border-accent group-hover:text-accent">
         <Plus size={22} />
-        <span className="text-[11px]">Create model</span>
+        <span className="text-[11px]">Make your own</span>
       </div>
-      <div className="mt-1 truncate text-xs text-ink">{query ? `“${query}”` : 'Placeholder'}</div>
+      <div className="mt-1 truncate text-xs text-ink">{query ? `“${query}”` : 'Something else'}</div>
       <div className="text-[10px] text-muted">Any size</div>
     </button>
   )
-}
-
-/** Opens one of the user's designs in the designer, to change it everywhere it is used. */
-function editDesign(a: AssetDef) {
-  if (!a.design) return
-  useDesigner.getState().start({
-    target: { kind: 'edit', assetId: a.id },
-    name: a.name,
-    category: a.category,
-    placement: a.placement,
-    surface: a.surfaceHeight !== undefined,
-    parts: a.design.parts,
-    slots: a.materialSlots.map((m) => ({ slot: m.slot, label: m.label, finish: m.default })),
-  })
 }
 
 const ROOMS = Object.keys(ROOM_LABELS) as RoomTag[]
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[]
 
 export function FurnishDrawer() {
+  const units = useUnits()
   const [query, setQuery] = useState('')
   const [room, setRoom] = useState<RoomTag | undefined>()
   const [category, setCategory] = useState<Category | undefined>()
@@ -235,15 +227,17 @@ export function FurnishDrawer() {
   const [creating, setCreating] = useState(false)
   const mine = useMine((s) => s.items)
   const placing = useViewStore((s) => s.placing)
-  const items = useLevel().items
-  const inProject = useMemo(() => [...new Set(Object.values(items).map((i) => i.assetId))].filter((id) => !!getAsset(id)), [items])
+  // A joined string stays equal while furniture is only moved, so dragging does not redraw the catalog.
+  const used = useDocStore((s) => [...new Set(Object.values(activeLevel(s.project).items).map((i) => i.assetId))].sort().join('\n'))
+  const inProject = useMemo(() => used.split('\n').filter((id) => !!id && !!getAsset(id)), [used])
 
   const filters: CatalogFilters = useMemo(() => {
     const f: CatalogFilters = { room, category }
-    const w = parseFloat(fit)
-    if (Number.isFinite(w) && w > 0) f.fitW = w > 10 ? w / 100 : w
+    // Bare numbers are centimetres (feet in feet and inches); any unit can be typed.
+    const w = parseLength(fit, units, 'cm')
+    if (w !== null && w > 0) f.fitW = w
     return f
-  }, [room, category, fit])
+  }, [room, category, fit, units])
 
   useEffect(() => {
     let live = true
@@ -272,7 +266,7 @@ export function FurnishDrawer() {
   const chip = (active: boolean) => `rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap ring-1 ${active ? 'bg-ink text-white ring-ink' : 'text-muted ring-line hover:text-ink'}`
 
   return (
-    <div className="panel pointer-events-auto absolute top-0 left-[4.5rem] flex h-[calc(100vh-7.5rem)] w-80 flex-col p-3 text-sm">
+    <div data-covers="left" className="panel pointer-events-auto absolute top-0 left-[4.5rem] flex h-[calc(100vh-9.25rem)] w-80 flex-col p-3 text-sm">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-medium text-ink">Furnish</h2>
         <button type="button" className="rounded-md p-1 text-muted hover:bg-sunken hover:text-ink" aria-label="Close" onClick={() => useViewStore.getState().setMode(null)}>
@@ -325,7 +319,7 @@ export function FurnishDrawer() {
             placeholder="—"
             className="w-12 rounded-md border border-line bg-surface px-1.5 py-1 text-right text-ink outline-none tabular-nums focus:border-accent"
           />
-          cm
+          {units === 'imperial' ? 'ft' : 'cm'}
         </label>
       </div>
 
@@ -334,28 +328,38 @@ export function FurnishDrawer() {
           <section className="mb-4">
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-xs font-medium text-muted">My items</h3>
-              <button
-                type="button"
-                onClick={() => pickModelFiles()}
-                className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted hover:bg-sunken hover:text-ink"
-                title="GLB, glTF, OBJ, FBX or STL, or a .zip with its textures. You can also drop files onto the window."
-              >
-                <Upload size={12} /> Import
-              </button>
+              <span className="flex items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => designNew({ name: query ? query.charAt(0).toUpperCase() + query.slice(1) : 'My item' })}
+                  className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-accent hover:bg-sunken"
+                  title="Make your own piece of furniture from shapes and parts"
+                >
+                  <PencilRuler size={12} /> Design
+                </button>
+                <button
+                  type="button"
+                  onClick={() => pickModelFiles()}
+                  className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted hover:bg-sunken hover:text-ink"
+                  title="GLB, glTF, OBJ, FBX or STL, or a .zip with its textures. You can also drop files onto the window."
+                >
+                  <Upload size={12} /> Import
+                </button>
+              </span>
             </div>
-            {!mine.length && <p className="text-[11px] text-muted">Your designs and imported models appear here. Drop a model file onto the window, or use Create below.</p>}
+            {!mine.length && <p className="text-[11px] text-muted">Things you design or import appear here. Design your own from shapes and parts, or drop a model file onto the window.</p>}
             <div className="grid grid-cols-3 gap-x-2 gap-y-3">
               {mine.map((a) => (
                 <div key={a.id} className="group relative">
                   <Card item={a} favourite={favourites.has(a.id)} onFavourite={() => toggle(a.id)} />
                   <div className="absolute top-1 left-1 flex gap-0.5 opacity-0 group-hover:opacity-100">
-                    {a.design && (
+                    {(a.design || a.glb) && (
                       <button
                         type="button"
-                        title="Edit design"
-                        aria-label="Edit design"
+                        title={a.design ? 'Edit design (every copy changes)' : 'Take it apart in the designer (every copy changes)'}
+                        aria-label={a.design ? 'Edit design' : 'Edit in the designer'}
                         onPointerDown={(e) => e.stopPropagation()}
-                        onClick={() => editDesign(a)}
+                        onClick={() => void editInDesigner(a)}
                         className="rounded-full bg-surface/90 p-1 text-muted hover:text-ink"
                       >
                         <Pencil size={12} />

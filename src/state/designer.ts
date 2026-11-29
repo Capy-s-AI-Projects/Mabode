@@ -3,7 +3,8 @@
  * and saving the result as one of the user's own items.
  */
 import { create } from 'zustand'
-import { designBounds, normalise, partBounds, primitiveToPart, type DesignPart, type Rule, type V3 } from '../catalog/design'
+import type { Material, MeshStandardMaterial } from 'three'
+import { designBounds, designModels, meshToPart, mirrorEdges, normalise, ORIGINAL, partBounds, primitiveToPart, withEdgeRadius, type DesignPart, type EdgeId, type Rule, type V3 } from '../catalog/design'
 import { FINISHES } from '../catalog/finishes'
 import { generateParts } from '../catalog/generators'
 import { getAsset } from '../catalog/assets'
@@ -11,14 +12,18 @@ import { slotFinish } from '../catalog/manifest'
 import type { AssetDef, Category, Part, Placement } from '../catalog/types'
 import { cmdPutAsset, cmdSetItemAsset, itemDims } from '../document/commands'
 import type { Item } from '../document/types'
+import { EDGE_IDS } from '../kernel/filletBox'
 import { newId } from '../kernel/ids'
+import { glbPieces, loadGlb, peekGlb } from '../scene/glbModels'
 import { activeLevel, useDocStore } from './documentStore'
 import { useMine } from './mine'
+import { useSession } from './session'
 import { useViewStore } from './viewStore'
 
 export interface DesignSlot {
   slot: string
   label: string
+  /** A finish id or colour, or ORIGINAL: pieces of an imported model keep their own material. */
   finish: string
 }
 
@@ -43,6 +48,12 @@ interface DesignerState extends Snapshot {
   future: Snapshot[]
   /** Set while a drag is changing parts; the drag records one undo step when it ends. */
   dragBase: Snapshot | null
+  /** Round edges mode: the edges of the selected boxes show, and clicking one picks it. */
+  rounding: boolean
+  /** Picked edges, as `edgeKey`s. */
+  edgePicks: string[]
+  /** The edge under the pointer in round edges mode. */
+  edgeHover: string | null
 
   start: (init: Partial<Pick<DesignerState, 'name' | 'category' | 'placement' | 'surface' | 'parts' | 'slots'>> & { target?: DesignTarget }) => void
   close: () => void
@@ -72,6 +83,9 @@ export const useDesigner = create<DesignerState>((set, get) => ({
   past: [],
   future: [],
   dragBase: null,
+  rounding: false,
+  edgePicks: [],
+  edgeHover: null,
 
   start: (init) =>
     set({
@@ -87,8 +101,11 @@ export const useDesigner = create<DesignerState>((set, get) => ({
       past: [],
       future: [],
       dragBase: null,
+      rounding: false,
+      edgePicks: [],
+      edgeHover: null,
     }),
-  close: () => set({ open: false, selected: [], past: [], future: [], dragBase: null }),
+  close: () => set({ open: false, selected: [], past: [], future: [], dragBase: null, rounding: false, edgePicks: [], edgeHover: null }),
   set: (patch) => set(patch),
   edit: (change) => {
     const s = get()
@@ -218,8 +235,42 @@ export function finishFamily(finishId: string): string[] {
 
 const d = () => useDesigner.getState()
 
-/** Adds a palette entry: on top of the selected part if there is one, else on the floor. */
+const LEGS = ['leg', 'square-leg', 'metal-leg']
+
+/**
+ * Legs with a part selected: four, under its corners, standing on the floor. A part lying on the
+ * floor is lifted onto them (a table top), else they reach up to it.
+ */
+function addLegsUnder(entry: PaletteEntry, on: DesignPart) {
+  const { parts, slot } = entry.make()
+  const leg = parts[0]!
+  const b = partBounds(on)
+  const lift = b.min[1] < 0.05
+  const height = lift ? leg.size[1] : b.min[1]
+  const inset = Math.max(leg.size[0], leg.size[2]) / 2 + 0.02
+  const xs = [b.min[0] + inset, b.max[0] - inset]
+  const zs = [b.min[2] + inset, b.max[2] - inset]
+  const ids: string[] = []
+  d().edit((st) => {
+    const added = xs.flatMap((x) =>
+      zs.map((z) => {
+        const id = newId('part')
+        ids.push(id)
+        return { ...leg, id, size: [leg.size[0], height, leg.size[2]] as V3, at: [x, height / 2, z] as V3 }
+      }),
+    )
+    const lifted = lift ? st.parts.map((p) => (p.id === on.id ? { ...p, at: [p.at[0], p.at[1] + height - b.min[1], p.at[2]] as V3 } : p)) : st.parts
+    const slots = slot && !st.slots.some((x) => x.slot === slot.slot) ? [...st.slots, slot] : st.slots
+    return { parts: [...lifted, ...added], slots }
+  })
+  d().select(ids)
+}
+
+/** Adds a palette entry: on top of the selected part if there is one (legs go under it), else on the floor. */
 export function addFromPalette(entry: PaletteEntry) {
+  const s0 = d()
+  const sel = s0.parts.find((p) => p.id === s0.selected[0])
+  if (sel && LEGS.includes(entry.id) && partBounds(sel).max[0] - partBounds(sel).min[0] > 0.15) return addLegsUnder(entry, sel)
   const { parts, slot } = entry.make()
   const s = d()
   const on = s.parts.find((p) => p.id === s.selected[0])
@@ -276,7 +327,14 @@ export function mirrorSelected(axis: 'x' | 'z') {
       const rot = [...p.rot] as V3
       if (axis === 'x') rot[1] = -rot[1]
       else rot[1] = Math.PI - rot[1]
-      return { ...p, id: newId('part'), at, rot: axis === 'z' && Math.abs(p.rot[1]) < 1e-9 ? p.rot : rot }
+      // Pieces of imported models are not symmetric: flip the copy (a left armrest becomes a right
+      // one). Mirroring front to back is a left-right flip turned half round.
+      if (p.shape.shape === 'mesh') return { ...p, id: newId('part'), at, rot, shape: { ...p.shape, mirror: !p.shape.mirror } }
+      const keep = axis === 'z' && Math.abs(p.rot[1]) < 1e-9
+      // A box rounded on one side only gets its rounding on the mirrored side: flipped along its
+      // own depth when it keeps its angle, else along its width (the turn does the rest).
+      const shape = p.shape.shape === 'box' ? mirrorEdges(p.shape, keep ? 2 : 0) : p.shape
+      return { ...p, id: newId('part'), at, rot: keep ? p.rot : rot, shape }
     })
   if (!copies.length) return
   s.edit((st) => ({ ...st, parts: [...st.parts, ...copies] }))
@@ -319,6 +377,54 @@ export function setRule(ids: string[], axis: 'x' | 'y' | 'z', rule: Rule) {
   updateParts(ids, (p) => ({ ...p, rules: { ...p.rules, [axis]: rule } }))
 }
 
+// Round edges -------------------------------------------------------------------------------------
+
+export const edgeKey = (partId: string, edge: EdgeId) => `${partId}:${edge}`
+
+/** The picked edges of parts that are (still) boxes, by part. */
+export function pickedEdges(s: Pick<DesignerState, 'parts' | 'edgePicks'> = d()): Map<DesignPart, EdgeId[]> {
+  const out = new Map<DesignPart, EdgeId[]>()
+  for (const key of s.edgePicks) {
+    const cut = key.lastIndexOf(':')
+    const part = s.parts.find((p) => p.id === key.slice(0, cut))
+    if (part?.shape.shape !== 'box') continue
+    out.set(part, [...(out.get(part) ?? []), key.slice(cut + 1) as EdgeId])
+  }
+  return out
+}
+
+/** Round edges mode, for the selected boxes. */
+export function startRounding() {
+  const s = d()
+  s.endDrag()
+  useDesigner.setState({ rounding: true, edgePicks: [], edgeHover: null, selected: s.selected.filter((id) => s.parts.find((p) => p.id === id)?.shape.shape === 'box') })
+}
+
+export function stopRounding() {
+  d().endDrag()
+  useDesigner.setState({ rounding: false, edgePicks: [], edgeHover: null })
+}
+
+export function toggleEdgePick(key: string) {
+  const picks = d().edgePicks
+  useDesigner.setState({ edgePicks: picks.includes(key) ? picks.filter((k) => k !== key) : [...picks, key] })
+}
+
+/** Picks every edge of the boxes on show, or none. */
+export function pickAllEdges(all: boolean) {
+  const s = d()
+  const boxes = s.parts.filter((p) => s.selected.includes(p.id) && p.shape.shape === 'box')
+  useDesigner.setState({ edgePicks: all ? boxes.flatMap((p) => EDGE_IDS.map((e) => edgeKey(p.id, e))) : [] })
+}
+
+/** Rounds the picked edges by `r` metres; `live` while a slider moves (`endDrag` records it as one step). */
+export function roundPicked(r: number, live = false) {
+  const picked = pickedEdges()
+  if (!picked.size) return
+  const byId = new Map([...picked].map(([p, edges]) => [p.id, edges]))
+  updateParts([...byId.keys()], (p) => (p.shape.shape === 'box' ? { ...p, shape: withEdgeRadius(p.shape, byId.get(p.id)!, r) } : p), live)
+}
+
 // Opening the designer ----------------------------------------------------------------------------
 
 /** A fresh design, optionally starting from a placeholder's size, colour and name. */
@@ -333,23 +439,101 @@ export function designNew(opts: { name?: string; size?: V3; colour?: string; pla
   })
 }
 
+/**
+ * Whether the designer can open this asset (`designFromItem`, `editInDesigner`): the user's own
+ * designs and imported models, and catalog items and placeholders as a starting point.
+ */
+export function canOpenInDesigner(asset: AssetDef | undefined): boolean {
+  if (!asset) return false
+  if (asset.design || asset.glb) return true
+  return asset.model.generator !== 'glb' && asset.model.generator !== 'design'
+}
+
+/** "Wood", "Material.002" → a label people can read; null for names that say nothing. */
+function materialLabel(m: Material): string | null {
+  const name = m.name.replace(/[_.]+/g, ' ').replace(/\s*\d+$/, '').trim()
+  if (!name || /^(material|mat|default|none|standard|lambert|phong|blinn|initialshadinggroup)$/i.test(name)) return null
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+/** A finish like an imported material, so the room offers finishes of the same kind beside its own look. */
+function likeFinish(m: Material | null | undefined): string {
+  const name = (m?.name ?? '').toLowerCase()
+  if (/glass|crystal|window/.test(name) || (m?.transparent && m.opacity < 0.9)) return 'glass'
+  if (/leaf|leaves|plant|foliage|grass/.test(name)) return 'leaf'
+  if (/fabric|cloth|textile|cushion|uphol|linen|velvet|wool|leather|seat/.test(name)) return 'linen'
+  if (/metal|steel|chrome|iron|brass|gold|silver|alumin|copper/.test(name) || ((m as MeshStandardMaterial | undefined)?.metalness ?? 0) > 0.5) return 'steel'
+  if (/stone|marble|granite|concrete|ceramic|porcelain|pot\b|clay/.test(name)) return 'stoneware'
+  return 'oak'
+}
+
+/**
+ * An imported model as design parts: every piece (mesh, or loose piece of one) becomes a part
+ * where it sits in the model, and each of the model's materials a slot that keeps its own look.
+ */
+async function piecesOf(asset: AssetDef): Promise<{ parts: DesignPart[]; slots: DesignSlot[] } | null> {
+  const hash = asset.glb!.hash
+  const model = peekGlb(hash) ?? (await loadGlb(hash))
+  if (!model) return null
+  const pieces = glbPieces(model)
+  if (!pieces.length) return null
+  const slotOf = new Map<Material, DesignSlot>()
+  const used = new Set<string>()
+  const single = new Set(pieces.map((p) => p.material)).size === 1
+  for (const p of pieces) {
+    if (slotOf.has(p.material)) continue
+    const n = slotOf.size + 1
+    let label = materialLabel(p.material) ?? (single ? 'Model' : `Material ${n}`)
+    if (used.has(label.toLowerCase())) label = `${label} ${n}`
+    used.add(label.toLowerCase())
+    slotOf.set(p.material, { slot: `model-${n}`, label, finish: ORIGINAL })
+  }
+  const parts = pieces.map((p) =>
+    meshToPart({ hash, part: p.part, island: p.island, name: p.name }, { min: p.bounds.min.toArray(), max: p.bounds.max.toArray() }, slotOf.get(p.material)!.slot, newId('part')),
+  )
+  return { parts, slots: [...slotOf.values()] }
+}
+
+/**
+ * Opens one of the user's own items to change it everywhere it is used: a design, or an imported
+ * model taken apart into its pieces (saving turns it into a design that keeps the model's file).
+ * Resolves to false if an imported model's file cannot be read.
+ */
+export async function editInDesigner(asset: AssetDef): Promise<boolean> {
+  const base = {
+    target: { kind: 'edit', assetId: asset.id } as DesignTarget,
+    name: asset.name,
+    category: asset.category,
+    placement: asset.placement,
+    surface: asset.surfaceHeight !== undefined,
+  }
+  if (asset.design) {
+    d().start({ ...base, parts: asset.design.parts, slots: asset.materialSlots.map((m) => ({ slot: m.slot, label: m.label, finish: m.default })) })
+    return true
+  }
+  return asset.glb ? openPieces(asset, base) : false
+}
+
+type StartInit = Parameters<DesignerState['start']>[0]
+
+async function openPieces(asset: AssetDef, init: StartInit): Promise<boolean> {
+  const pieces = await piecesOf(asset)
+  if (!pieces) {
+    useSession.getState().notify(`${asset.name} cannot be opened in the designer: its model file is missing or damaged.`)
+    return false
+  }
+  d().start({ ...init, ...pieces })
+  return true
+}
+
 /** Opens an existing item to edit: a design of the user's, or a catalog item as a starting point. */
-export function designFromItem(item: Item) {
+export function designFromItem(item: Item): Promise<boolean> | void {
   const asset = getAsset(item.assetId)
   if (!asset) return
   const dims = itemDims(item)
-  if (asset.design && asset.source === 'user') {
-    d().start({
-      target: { kind: 'edit', assetId: asset.id },
-      name: asset.name,
-      category: asset.category,
-      placement: asset.placement,
-      surface: asset.surfaceHeight !== undefined,
-      parts: asset.design.parts,
-      slots: asset.materialSlots.map((m) => ({ slot: m.slot, label: m.label, finish: m.default })),
-    })
-    return
-  }
+  // The user's own designs and imported models change in place.
+  if ((asset.design || asset.glb) && asset.source === 'user') return editInDesigner(asset)
+  if (asset.glb) return openPieces(asset, { target: { kind: 'replace', itemId: item.id }, name: `My ${asset.name.toLowerCase()}`, category: asset.category, placement: asset.placement, surface: asset.surfaceHeight !== undefined })
   // A catalog item (or placeholder): start from its parts and finishes, then replace it.
   const raw = asset.design ? [] : generateParts(asset.model.generator, dims, asset.model.params)
   const usedSlots = [...new Set(raw.map((p) => p.slot))]
@@ -372,6 +556,14 @@ export function designFromItem(item: Item) {
 
 // Saving ----------------------------------------------------------------------------------------
 
+/** The stored size of an imported model's file, from an item that uses it. */
+function modelBytes(hash: string): number {
+  const assets = [...useMine.getState().items, ...Object.values(useDocStore.getState().project.assets ?? {})]
+  return assets.find((a) => a.glb?.hash === hash)?.glb?.bytes ?? 0
+}
+
+const pieceMaterialOf = (shape: Part): Material | undefined => (shape.shape === 'mesh' ? peekGlb(shape.hash)?.parts[shape.part]?.material : undefined)
+
 export function buildAsset(): AssetDef | null {
   const s = d()
   if (!s.parts.length) return null
@@ -381,6 +573,18 @@ export function buildAsset(): AssetDef | null {
   const existing = s.target.kind === 'edit' ? getAsset(s.target.assetId) : undefined
   const id = existing?.id ?? newId('my')
   const range = (v: number): [number, number] => [Math.max(0.02, Math.round(v * 30) / 100), Math.round(v * 300) / 100]
+  // Pieces of an imported model: the asset keeps the model's file, so projects carry it and the
+  // room shows the pieces once it has loaded.
+  const models = designModels(design)
+  const glb = models[0] ? { hash: models[0], bytes: modelBytes(models[0]) } : undefined
+  const slotPieces = (slot: string) => design.parts.filter((p) => p.slot === slot && p.shape.shape === 'mesh')
+  const allowed = (x: DesignSlot): string[] => {
+    const pieces = slotPieces(x.slot)
+    if (!pieces.length) return [...new Set([x.finish, ...finishFamily(x.finish)])]
+    // Slots with imported pieces can always go back to the pieces' own look.
+    const like = x.finish === ORIGINAL ? likeFinish(pieceMaterialOf(pieces[0]!.shape)) : x.finish
+    return [...new Set([ORIGINAL, x.finish, ...finishFamily(like)])]
+  }
   return {
     id,
     name: s.name.trim() || 'My item',
@@ -393,14 +597,17 @@ export function buildAsset(): AssetDef | null {
     placement: s.placement,
     mountHeight: s.placement === 'wall' ? 1.2 : undefined,
     surfaceHeight: s.surface ? h : undefined,
-    materialSlots: s.slots.filter((x) => usedSlots.has(x.slot)).map((x) => ({ slot: x.slot, label: x.label, default: x.finish, allowed: [...new Set([x.finish, ...finishFamily(x.finish)])] })),
+    materialSlots: s.slots.filter((x) => usedSlots.has(x.slot)).map((x) => ({ slot: x.slot, label: x.label, default: x.finish, allowed: allowed(x) })),
     resizable: { w: range(w), d: range(depth), h: range(h) },
     model: { generator: 'design' },
     design,
+    glb,
     source: 'user',
-    license: 'Own design',
-    attribution: 'Designed in Mabode',
-    rev: (existing?.rev ?? 0) + 1,
+    // An imported model taken apart keeps where it came from.
+    license: existing?.glb ? existing.license : 'Own design',
+    attribution: existing?.glb ? existing.attribution : 'Designed in Mabode',
+    // Unique even after an undo brought back an older version (caches are keyed by it).
+    rev: Math.max((existing?.rev ?? 0) + 1, Date.now()),
   }
 }
 

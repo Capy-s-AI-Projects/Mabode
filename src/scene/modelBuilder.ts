@@ -9,11 +9,13 @@ import {
   BufferGeometry,
   CylinderGeometry,
   Euler,
+  ExtrudeGeometry,
   Group,
   LatheGeometry,
   Matrix4,
   Mesh,
   Quaternion,
+  Shape,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -24,16 +26,87 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { generateParts } from '../catalog/generators'
-import { designParts } from '../catalog/design'
+import { designModels, designParts, ORIGINAL } from '../catalog/design'
 import { slotFinish, type CatalogItem } from '../catalog/manifest'
 import type { Dims, Part } from '../catalog/types'
+import { EDGE_IDS, filletBox } from '../kernel/filletBox'
 import { materialFor } from './materials'
-import { glbMaterial, peekGlb } from './glbModels'
+import { glbMaterial, glbPiece, loadGlb, peekGlb } from './glbModels'
 
-function partGeometry(p: Part): BufferGeometry {
+type MeshPart = Extract<Part, { shape: 'mesh' }>
+
+/** Plain colour for what has no look of its own: models still loading, shapes in an "Original" slot. */
+const PLAIN = '#d6d1c9'
+
+/** Flips a non-indexed geometry left to right about x = `cx`, keeping its faces outward. */
+function mirrorX(g: BufferGeometry, cx: number) {
+  const pos = g.getAttribute('position')
+  for (let i = 0; i < pos.count; i++) pos.setX(i, 2 * cx - pos.getX(i))
+  const nrm = g.getAttribute('normal')
+  if (nrm) for (let i = 0; i < nrm.count; i++) nrm.setX(i, -nrm.getX(i))
+  // A mirror image turns triangles inside out: swap two corners of each.
+  for (const a of Object.values(g.attributes)) {
+    const arr = a.array
+    const n = a.itemSize
+    for (let t = 0; t + 2 < a.count; t += 3)
+      for (let k = 0; k < n; k++) {
+        const tmp = arr[(t + 1) * n + k]!
+        arr[(t + 1) * n + k] = arr[(t + 2) * n + k]!
+        arr[(t + 2) * n + k] = tmp
+      }
+  }
+}
+
+/**
+ * A piece of an imported model in its natural place (the model's frame). `own` keeps its UVs and
+ * vertex colours for its own material; otherwise only position and normal. A box of its bounds
+ * until the model has loaded, or if the file is missing.
+ */
+function meshGeometry(p: MeshPart, own: boolean): BufferGeometry {
+  const model = peekGlb(p.hash)
+  const piece = model ? glbPiece(model, p.part, p.island) : null
+  const { min, max } = p.bounds
+  let g: BufferGeometry
+  if (piece) {
+    g = new BufferGeometry()
+    for (const name of own ? Object.keys(piece.geometry.attributes) : ['position', 'normal']) {
+      const a = piece.geometry.getAttribute(name)
+      if (a) g.setAttribute(name, (a as BufferAttribute).clone())
+    }
+  } else {
+    g = new BoxGeometry(Math.max(1e-3, max[0] - min[0]), Math.max(1e-3, max[1] - min[1]), Math.max(1e-3, max[2] - min[2]))
+      .translate((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2)
+      .toNonIndexed()
+  }
+  if (p.mirror) mirrorX(g, (min[0] + max[0]) / 2)
+  return g
+}
+
+/** The imported model's own material for a piece, once the model has loaded. */
+export function pieceMaterial(p: Part): Material | null {
+  if (p.shape !== 'mesh') return null
+  const model = peekGlb(p.hash)
+  return model && glbPiece(model, p.part, p.island) ? model.parts[p.part]!.material : null
+}
+
+/** A box with each edge rounded by its own radius (in metres, kept to what fits). */
+function filletGeometry(p: Extract<Part, { shape: 'box' }>): BufferGeometry {
+  const radii = Object.fromEntries(EDGE_IDS.map((id) => [id, p.edges?.[id] ?? p.radius ?? 0]))
+  const m = filletBox(p.size, radii)
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(m.positions, 3))
+  g.setAttribute('normal', new BufferAttribute(m.normals, 3))
+  g.setAttribute('uv', new BufferAttribute(m.uvs, 2))
+  g.setIndex(new BufferAttribute(m.indices, 1))
+  return g
+}
+
+function partGeometry(p: Exclude<Part, MeshPart>): BufferGeometry {
   switch (p.shape) {
     case 'box': {
       const [w, h, d] = p.size
+      // Edges rounded one by one (the designer's "Round edges"); one radius for all is built as before.
+      if (p.edges && Object.keys(p.edges).length) return filletGeometry(p)
       const r = Math.min(p.radius ?? 0, Math.min(w, h, d) / 2 - 1e-4)
       return r > 0.0015 ? new RoundedBoxGeometry(w, h, d, 3, r) : new BoxGeometry(w, h, d)
     }
@@ -48,6 +121,22 @@ function partGeometry(p: Part): BufferGeometry {
       )
     case 'torus':
       return new TorusGeometry(p.r, p.tube, 10, 36, p.arc ?? Math.PI * 2)
+    case 'sector': {
+      // Drawn in plan as (cos a, sin a) and turned flat: x stays, the shape's y becomes −z.
+      const r0 = p.r0 ?? 0
+      const a0 = p.start ?? 0
+      const a1 = a0 + p.arc
+      const s = new Shape()
+      s.moveTo(r0 * Math.cos(a0), r0 * Math.sin(a0))
+      s.lineTo(p.r * Math.cos(a0), p.r * Math.sin(a0))
+      s.absarc(0, 0, p.r, a0, a1, false)
+      if (r0 > 0) s.absarc(0, 0, r0, a1, a0, true)
+      s.closePath()
+      const g = new ExtrudeGeometry(s, { depth: p.h, bevelEnabled: false, curveSegments: p.seg ?? Math.max(4, Math.ceil((p.arc / Math.PI) * 24)) })
+      g.rotateX(-Math.PI / 2)
+      g.translate(0, -p.h / 2, 0)
+      return g
+    }
   }
 }
 
@@ -75,58 +164,173 @@ const q = new Quaternion()
 const e = new Euler()
 const one = new Vector3(1, 1, 1)
 
-/** One primitive as a finished geometry (placed, rotated, scaled, with metric UVs). */
-export function primitiveGeometry(p: Part): BufferGeometry {
-  let g = partGeometry(p)
+/**
+ * One primitive as a finished geometry: placed, rotated and scaled, with UVs in metres for a
+ * finish. `own`: a piece of an imported model keeps its own UVs and colours, for its own material.
+ */
+export function primitiveGeometry(p: Part, opts: { own?: boolean } = {}): BufferGeometry {
+  const own = !!opts.own && p.shape === 'mesh'
+  let g = p.shape === 'mesh' ? meshGeometry(p, own) : partGeometry(p)
   g = g.index ? g.toNonIndexed() : g
-  g.deleteAttribute('uv')
+  if (!own) for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name)
   const rot = p.rot ?? [0, 0, 0]
   m4.compose(new Vector3(...p.at), q.setFromEuler(e.set(rot[0], rot[1], rot[2])), p.scale ? new Vector3(...p.scale) : one)
   g.applyMatrix4(m4)
-  metricUVs(g)
+  if (!own) metricUVs(g)
   g.computeBoundingSphere()
   return g
 }
 
-/** One merged geometry per slot. */
-function buildSlots(parts: Part[]): Map<string, BufferGeometry> {
-  const bySlot = new Map<string, BufferGeometry[]>()
+/** Geometries merged into one (the list is used up). */
+function merge(list: BufferGeometry[]): BufferGeometry | null {
+  if (list.length === 1) return list[0]!
+  const merged = list.length ? mergeGeometries(list, false) : null
+  merged?.computeBoundingSphere()
+  for (const g of list) g.dispose()
+  return merged
+}
+
+/** Merges pieces of imported models, keeping only the attributes all of them have. */
+function mergeLoose(list: BufferGeometry[]): BufferGeometry | null {
+  const first = list[0]
+  if (!first) return null
+  const names = Object.keys(first.attributes).filter((n) => list.every((g) => g.getAttribute(n)?.itemSize === first.getAttribute(n).itemSize))
+  for (const g of list) for (const n of Object.keys(g.attributes)) if (!names.includes(n)) g.deleteAttribute(n)
+  return merge(list)
+}
+
+/** A material slot of a built model. Its geometry is built when first asked for, per look. */
+interface SlotModel {
+  slot: string
+  parts: Part[]
+  /** Holds pieces of an imported model. */
+  pieces: boolean
+  /** Every part as one geometry, for a finish. */
+  all?: BufferGeometry | null
+  /** For the "Original" look: one geometry per material of the imported model, plus one for anything else. */
+  own?: { key: string; geometry: BufferGeometry; material: Material | null }[]
+}
+
+function slotModels(parts: Part[]): SlotModel[] {
+  const bySlot = new Map<string, SlotModel>()
   for (const p of parts) {
-    let g = partGeometry(p)
-    g = g.index ? g.toNonIndexed() : g
-    g.deleteAttribute('uv')
-    const rot = p.rot ?? [0, 0, 0]
-    const scale = p.scale ? new Vector3(...p.scale) : one
-    m4.compose(new Vector3(...p.at), q.setFromEuler(e.set(rot[0], rot[1], rot[2])), scale)
-    g.applyMatrix4(m4)
-    metricUVs(g)
-    const list = bySlot.get(p.slot) ?? []
-    list.push(g)
-    bySlot.set(p.slot, list)
+    let s = bySlot.get(p.slot)
+    if (!s) bySlot.set(p.slot, (s = { slot: p.slot, parts: [], pieces: false }))
+    s.parts.push(p)
+    if (p.shape === 'mesh') s.pieces = true
   }
+  return [...bySlot.values()]
+}
+
+function slotGeometry(s: SlotModel): BufferGeometry | null {
+  if (s.all === undefined) s.all = merge(s.parts.map((p) => primitiveGeometry(p)))
+  return s.all
+}
+
+function ownGeometries(s: SlotModel): NonNullable<SlotModel['own']> {
+  if (s.own) return s.own
+  const groups = new Map<Material | null, BufferGeometry[]>()
+  for (const p of s.parts) {
+    const material = pieceMaterial(p)
+    const list = groups.get(material) ?? []
+    list.push(primitiveGeometry(p, { own: !!material }))
+    groups.set(material, list)
+  }
+  s.own = []
+  for (const [material, list] of groups) {
+    const geometry = material ? mergeLoose(list) : merge(list)
+    if (geometry) s.own.push({ key: material ? material.uuid : 'plain', geometry, material })
+  }
+  return s.own
+}
+
+function disposeSlot(s: SlotModel) {
+  s.all?.dispose()
+  for (const o of s.own ?? []) o.geometry.dispose()
+}
+
+/**
+ * Built models by asset, revision and size. Items in the room keep theirs alive (`retainModel`);
+ * a model nothing has used for a while is freed, so resizing an item or editing a design does not
+ * leave every in-between size in memory.
+ */
+const cache = new Map<string, { slots: SlotModel[]; users: number; idleSince: number }>()
+const IDLE_MS = 20_000
+let sweepTimer: ReturnType<typeof setTimeout> | null = null
+
+/** The imported models a design's pieces come from, per design. */
+const designHashes = new WeakMap<object, string[]>()
+function modelsOf(asset: CatalogItem): string[] {
+  if (!asset.design) return []
+  let hashes = designHashes.get(asset.design)
+  if (!hashes) designHashes.set(asset.design, (hashes = designModels(asset.design)))
+  return hashes
+}
+
+/** A design with pieces of imported models is built again once they have loaded (boxes until then). */
+const piecesReady = (asset: CatalogItem) => modelsOf(asset).every((h) => peekGlb(h))
+
+export const modelKey = (asset: CatalogItem, dims: Dims) =>
+  `${asset.id}@${asset.rev ?? 0}|${dims.w.toFixed(3)}|${dims.d.toFixed(3)}|${dims.h.toFixed(3)}${piecesReady(asset) ? '' : '|loading'}`
+
+function builtModel(asset: CatalogItem, dims: Dims): SlotModel[] {
+  const key = modelKey(asset, dims)
+  let entry = cache.get(key)
+  if (!entry) {
+    for (const h of modelsOf(asset)) if (!peekGlb(h)) void loadGlb(h)
+    const parts = asset.design ? designParts(asset.design, dims) : generateParts(asset.model.generator, dims, asset.model.params)
+    entry = { slots: slotModels(parts), users: 0, idleSince: performance.now() }
+    cache.set(key, entry)
+    scheduleSweep()
+  }
+  if (!entry.users) entry.idleSince = performance.now()
+  return entry.slots
+}
+
+/** One merged geometry per slot, with UVs for a finish. */
+export function modelGeometry(asset: CatalogItem, dims: Dims): Map<string, BufferGeometry> {
   const out = new Map<string, BufferGeometry>()
-  for (const [slot, list] of bySlot) {
-    const merged = mergeGeometries(list, false)
-    if (merged) {
-      merged.computeBoundingSphere()
-      out.set(slot, merged)
-    }
-    for (const g of list) g.dispose()
+  for (const s of builtModel(asset, dims)) {
+    const g = slotGeometry(s)
+    if (g) out.set(s.slot, g)
   }
   return out
 }
 
-const cache = new Map<string, Map<string, BufferGeometry>>()
+/** An item showing this model keeps it from being freed. */
+export function retainModel(key: string) {
+  const entry = cache.get(key)
+  if (entry) entry.users++
+}
 
-export function modelGeometry(asset: CatalogItem, dims: Dims): Map<string, BufferGeometry> {
-  const key = `${asset.id}@${asset.rev ?? 0}|${dims.w.toFixed(3)}|${dims.d.toFixed(3)}|${dims.h.toFixed(3)}`
-  let g = cache.get(key)
-  if (!g) {
-    const parts = asset.design ? designParts(asset.design, dims) : generateParts(asset.model.generator, dims, asset.model.params)
-    g = parts.length ? buildSlots(parts) : new Map()
-    cache.set(key, g)
+export function releaseModel(key: string) {
+  const entry = cache.get(key)
+  if (!entry) return
+  entry.users = Math.max(0, entry.users - 1)
+  if (!entry.users) {
+    entry.idleSince = performance.now()
+    scheduleSweep()
   }
-  return g
+}
+
+function scheduleSweep() {
+  if (sweepTimer) return
+  sweepTimer = setTimeout(() => {
+    sweepTimer = null
+    const now = performance.now()
+    let idle = 0
+    for (const [key, entry] of cache) {
+      if (entry.users) continue
+      if (now - entry.idleSince < IDLE_MS) {
+        idle++
+        continue
+      }
+      // Thumbnails and drag ghosts that still show it upload it again if they need to.
+      for (const s of entry.slots) disposeSlot(s)
+      cache.delete(key)
+    }
+    if (idle) scheduleSweep()
+  }, IDLE_MS)
 }
 
 export interface ModelMesh {
@@ -148,20 +352,33 @@ function glbMeshes(asset: CatalogItem, dims: Dims, planes: readonly Plane[]): Mo
     const key = `${dims.w}|${dims.h}|${dims.d}`
     let g = loadingBox.get(key)
     if (!g) loadingBox.set(key, (g = new BoxGeometry(dims.w, dims.h, dims.d).translate(0, dims.h / 2, 0)))
-    return [{ slot: 'loading', geometry: g, material: materialFor('#d6d1c9', planes), castShadow: true }]
+    return [{ slot: 'loading', geometry: g, material: materialFor(PLAIN, planes), castShadow: true }]
   }
   return model.parts.map((p, i) => ({ slot: `glb-${i}`, geometry: p.geometry, material: glbMaterial(p.material, planes), castShadow: !p.material.transparent, scale }))
 }
 
-/** Meshes for an item: geometry per slot with the item's finishes. */
+/**
+ * Meshes for an item: geometry per slot with the item's finishes. A design made from an imported
+ * model keeps `glb` (so its file travels with projects) but is built from its design.
+ */
 export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<string, string> | undefined, planes: readonly Plane[] = []): ModelMesh[] {
-  if (asset.glb) return glbMeshes(asset, dims, planes)
+  if (asset.glb && !asset.design) return glbMeshes(asset, dims, planes)
   const out: ModelMesh[] = []
-  for (const [slot, geometry] of modelGeometry(asset, dims)) {
-    const f = slotFinish(asset, slot, overrides)
-    const material = materialFor(f, planes, { doubleSide: slot === 'shade' || slot === 'fabric' })
+  for (const s of builtModel(asset, dims)) {
+    const f = slotFinish(asset, s.slot, overrides)
     // Rugs, glass and lamp shades should not throw hard shadows.
-    out.push({ slot, geometry, material, castShadow: asset.category !== 'rugs' && slot !== 'glass' && slot !== 'shade' && slot !== 'glass-top' })
+    const shadow = asset.category !== 'rugs' && s.slot !== 'glass' && s.slot !== 'shade' && s.slot !== 'glass-top'
+    if (f === ORIGINAL) {
+      // Pieces of an imported model keep their own materials; anything else in the slot is plain.
+      for (const o of ownGeometries(s))
+        out.push({ slot: `${s.slot}|${o.key}`, geometry: o.geometry, material: o.material ? glbMaterial(o.material, planes) : materialFor(PLAIN, planes, { doubleSide: s.pieces }), castShadow: shadow && !o.material?.transparent })
+      continue
+    }
+    const geometry = slotGeometry(s)
+    if (!geometry) continue
+    // Imported pieces can be open surfaces (leaves, a sheet), so they show from both sides.
+    const material = materialFor(f, planes, { doubleSide: s.slot === 'shade' || s.slot === 'fabric' || s.pieces })
+    out.push({ slot: s.slot, geometry, material, castShadow: shadow })
   }
   return out
 }

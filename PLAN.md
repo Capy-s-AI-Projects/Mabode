@@ -1,6 +1,6 @@
 # Mabode — 3D home & room design app: product and technical plan
 
-Status: milestones 0–4 built (see §10). Public at github.com/Capy-s-AI-Projects/Mabode; releases are unsigned macOS builds on GitHub Releases (`docs/RELEASING.md`). Written 2026-11-26, updated 2026-11-28.
+Status: milestones 0–4 built, milestone 5 mostly built (see §10, §13.1). Public at github.com/Capy-s-AI-Projects/Mabode; releases are unsigned macOS builds on GitHub Releases (`docs/RELEASING.md`). Written 2026-11-26, updated 2026-11-28. Next, in this order: what is broken, then improvements, then features: milestones 6–11 (§10, detailed in §13; what keeps it small in §14).
 
 ## 1. What we are building
 
@@ -302,6 +302,105 @@ looks pleasant.
 - Works in both Plan and 3D; Build mode suggests Plan the first time.
 - Doors and windows are dragged onto a wall, slide along it, and cut their own hole. A handle flips the swing.
 
+### 5.6 Preventing misclicks
+
+Left-drag both turns the camera and moves things, and a furnished room is mostly things. So the
+commonest accident is: you meant to look around, and a sofa moved. Undo makes accidents cheap, but
+the aim here is that they don't happen, and that when one does you notice straight away.
+
+**What causes them today** (found by reading the code, milestone 4):
+
+- Pressing on any furniture starts moving it after 3 px of movement, in every mode except Build,
+  even with no drawer open (`src/scene/Items.tsx`, `startDrag` in `src/scene/sceneAccess.ts`).
+- Things are selected on press, not on release, so every orbit that starts on furniture also
+  changes the selection.
+- With a paint picked, a wall is painted on press: a drag that starts on a wall paints it and then
+  orbits (`src/scene/Walls.tsx`). Floors already wait for a clean click.
+- A plain click on a catalog card adds the item in the middle of the view (`src/ui/FurnishDrawer.tsx`).
+- Nothing shows what a click will act on before you click; only the cursor changes.
+
+**Rule 1: select first, then move.** One table decides every press in the 3D and Plan views:
+
+| The press lands on | Released without moving | Dragged |
+|---|---|---|
+| Something not selected | Selects it | Turns the camera (pans in Plan). Nothing moves |
+| Something not selected, held still for 250 ms | — | Picks it up (it visibly lifts), then moves it |
+| Something already selected | Stays selected (`Shift` removes it) | Moves it |
+| A handle (rotate ring, resize, corner, room handle) | — | Does that handle's job at once |
+| Something this mode doesn't own (rule 3) | Deselects | Turns the camera |
+| Empty floor or background | Deselects | Turns the camera |
+| Anything, with a tool armed (paint, door, window, wall) | Applies it where the preview shows | Turns the camera. Nothing is applied |
+
+- Selection and tools act on **release**, and only if the pointer moved less than the click
+  distance. A press never changes the document on its own.
+- Click distance goes from 3 px to **6 px for a mouse and 12 px for touch or pen**.
+- A drag that ends where it began (under 2 cm) counts as a click: no move, no undo step.
+- This costs one extra click to move something not yet selected; hold-to-pick-up is the one-gesture
+  route. If testing finds Furnish mode too slow this way, the fallback is direct drag in Furnish
+  mode only, keeping everything else in this section.
+- Write it as one pure function (press target, selected or not, mode, tool, distance, hold time →
+  what to do) in `src/kernel/`, with a test per row of the table, and route every scene handler
+  through it so the rules cannot drift apart.
+
+**Rule 2: show what a click will do before it happens.**
+
+- The thing under the cursor gets a soft outline, but only if a click would act on it in this mode.
+  No outline means a click does nothing to the home.
+- Hover is sticky: it stays on the outlined thing until the cursor is clearly over something else,
+  so it doesn't flip between a vase and the table under it.
+- The cursor says which: an open hand over something you can move, a pointer over something you
+  can select, the orbit cursor elsewhere, a brush or crosshair while a tool is armed.
+- With a paint picked, the wall side or floor under the cursor **previews the finish** before the
+  click. Doors and windows already preview as a ghost.
+- While a tool is armed, a small pill near the top of the view says so and how to stop
+  ("Painting walls · Esc to stop"). A forgotten tool is its own kind of misclick.
+
+**Rule 3: each mode only touches its own things.** Build: walls, corners, doors, windows, rooms.
+Furnish: furniture. Style: wall sides and floors. Light: lamps. With no drawer open: select only
+(the inspector still edits). Things a mode doesn't own never outline and never move, so you can't
+nudge a wall while arranging chairs. Walk view stays as it is: nothing can be selected.
+
+**Rule 4: forgiving targets.**
+
+- Handles are easy to hit: an invisible grab area of at least 24 px on screen (44 px for touch),
+  whatever their drawn size. Thin walls in Plan get a grab strip at least 12 px wide.
+- When several things are under the cursor, the pick order is: handle, then the smallest item,
+  then larger items, then walls, then floor. So the lamp wins over the table it stands on.
+- Clicking again in the same spot selects the next thing underneath (the rug under the table).
+
+**Rule 5: locks.** Items can already be locked. Add: `⌘L` locks and unlocks the selection; a
+**Lock walls** switch in Build mode for when the layout is right; *Lock everything in this room* on
+a room. Locked things can be selected (to unlock) and show a small padlock on hover; dragging them
+turns the camera. A traced floor plan image (§13.3) is locked as soon as its scale is set.
+
+**Rule 6: accidents are obvious and one click to reverse.**
+
+- Every change made by a pointer or a key shows a short notice for 5 s with an **Undo** button:
+  "Moved Sofa", "Painted wall", "Deleted wall and 2 windows", "Added Armchair". (There is already a
+  notice component in `App.tsx`.) This matters most when the change is off-screen or subtle.
+- While something is being dragged, a faint ghost stays where it started, and the item snaps back
+  to exactly that spot when brought near it. `Esc` cancels a drag (already), and so does a right-click.
+- Still no "are you sure?" dialogs (§5.1): the notice replaces them.
+
+**Rule 7: the catalog.** A click on a catalog card no longer drops the item into the room. It
+**picks it up**: the item follows the cursor as a ghost and the next click in the room places it;
+`Esc` or a click back in the drawer puts it down. Dragging a card in still works. This is also the
+easier way on a trackpad.
+
+**Rule 8: the panels.**
+
+- A click that closes a menu or a drawer by landing outside it is swallowed: it does not also
+  select, move or paint in the scene.
+- Delete sits apart from the other inspector buttons, at the end, never next to Duplicate.
+- Buttons are at least 32 px with 8 px between them.
+- The first click of a double-click never starts an edit (rule 1 gives this for free), and
+  double-click-to-focus offers "Back to previous view" in its notice.
+
+**Done when** (add to `docs/TESTING.md`): orbit twenty times starting on furniture in each mode and
+nothing moves or changes selection; orbit with a paint picked and nothing is painted; close a menu
+by clicking on the sofa behind it and the sofa is untouched; pick up a lamp from a table with one
+click and a drag; every accidental change shows a notice whose Undo restores it.
+
 ## 6. The design process, start to finish
 
 Not a wizard: the four modes are free to jump between. This is the path the app gently suggests.
@@ -388,6 +487,21 @@ mat, upright pianos, guitar on a stand, printer, headphones on a stand, fireplac
 desk, wardrobe and bed, a standing desk, plus size and finish variants: 313 items in all, in two
 new categories as well (Outdoor; Gym and music). Next candidates: hangers on their own, desk
 organisers, bunk bed with a desk underneath, wine rack, barbecue, drum kit, kitchen corner units.
+
+**Rounding chosen edges (asked for 2026-11-28).** Rounded corners are per edge: *Round edges*
+puts the designer in a mode where you click the edges to round (each box part has 12), then set
+how much; edges can be rounded by different amounts, or not at all. A box part keeps a radius per
+edge; the geometry is a box whose edges are each filleted by their own radius (`src/kernel/filletBox.ts`).
+
+*Built 2026-11-28.* A box part has an optional `edges` map beside `radius` (`radius` is all edges;
+`edges` overrides one by one; when every edge ends up the same it is stored as a plain `radius`).
+Edge names are the axis the edge runs along and the signs of the other two axes (`'y-+'` is the
+upright edge at the left front). The geometry is built from flat faces, a quarter cylinder per
+rounded edge and a patch at each corner, built round its most rounded edge the way a router rounds
+a table top; a plain box stays 12 triangles, and catalog models and older designs take the old
+path unchanged. In the mode, each selected box shows its 12 edges (plain, rounded, picked);
+hovering says "Sharp" or "Rounded 5 cm"; clicks toggle edges, on several boxes at once; a slider
+and a field set the amount (at most what fits every picked edge), *Make sharp* undoes it.
 
 ### 7.2 Organisation
 
@@ -482,8 +596,15 @@ Each ends with something usable. Sizes are relative, not dates.
 | 2 | **Furnish** | Library folder and SQLite index, catalog drawer with the ~100-item starter pack, drag-in, snapping, inspector, materials and paint | L |
 | 3 | **My items** | Full import pipeline, **furniture designer** (§7.5), *My items*, custom models and designs embedded in project files | L |
 | 4 | **Polish** | Start screen and templates, Walk view, lighting mode, image and PDF export, onboarding, catalog to 300–500 plus first parametric generators (§7.5 wish list), release builds on GitHub (unsigned, macOS) | L |
-| 5 | **Cloud** | Accounts, sync, share links opened in a web viewer, online library search | M |
-| 6 | **Beyond** | Multiple levels, stairs, roofs, more generators, a community library of shared designs, AR | — |
+| 5 | **Sure hands** | Misclick prevention (§5.6): select first then move, hover outlines, paint preview, locks, undo notices, pick-up-and-place from the catalog. Details in §13.1. *Mostly built 2026-11-28, with navigation work (trackpad, pinch, twist, zoom past the pivot, panning over the floor, keys, compass and zoom buttons, go to a room with Back, a sheet of all controls) and a clean Plan view (no shadows or haze, furniture outlined)* | M |
+| 6 | **Smooth and clear** | Improvements first: an Export button (also for the plan), automatic quality, fewer draw calls, BVH picking, framing that avoids panels, saved viewpoints, a command palette, tests on every push, lazy loading, the rest of 5 (§13.2) | M |
+| 7 | **Your own home** | Trace a floor plan image (by hand, no automatic wall finding), a measure tool, feet and inches, hints for blocked doors and narrow walkways (§13.3). *Built 2026-11-28* | M |
+| 8 | **Colour and finish** | Wallpaper, two-colour fabrics and rugs, the home's palette and an eyedropper, more choices per item (§13.4). *The colour system, wallpaper and two-colour fabrics and rugs built 2026-11-28; the palette, eyedropper and split slots to do* | M |
+| 9 | **Floors and roofs** | Several floors, stairs, optional roofs (§13.5). *Built 2026-11-28; what is left is listed in §13.5* | L |
+| 10 | **Outside and details** | Glass windows with sky and ground behind them, skirting boards and door frames, more door and window types, a best-quality final image (§13.6) | M |
+| 11 | **Reach** | A Windows build, a browser demo that doubles as a viewer, auto-update (§13.7) | S–M |
+| | **Any time** | Small comforts: copy and paste, a dark theme (§13.8) | S each |
+| | **Later** | Accounts and cloud sync, online library search, a community library of shared designs, AR | — |
 
 ## 11. Risks
 
@@ -504,7 +625,389 @@ Each ends with something usable. Sizes are relative, not dates.
    balance between measuring accuracy and decorative breadth. The plan assumes homeowners first.
 2. **Art direction:** lightly stylised realism (assumed) or fully stylised low-poly? The latter makes
    a large consistent catalog much cheaper.
-3. **Business model:** affects whether cloud and community features (milestone 5) come earlier.
+3. **Business model:** affects whether cloud and community features (now under "Later" in §10) come earlier.
 4. **Platforms:** macOS first (decided); Windows later (`docs/BUILDING-ON-WINDOWS.md`). Does Linux
    matter? Is iPad wanted later (Tauri can target it, and touch is supported by design, but it is a
    separate effort)?
+
+## 13. Next milestones in detail
+
+Planned 2026-11-28, after milestones 0–4; reordered the same day to: fix what is broken first,
+then improve what exists (speed, getting around, finding things), then add features. 5 first
+because it makes everything after it nicer to test.
+
+### 13.1 Milestone 5: Sure hands
+
+Everything in §5.6. Suggested order, each step usable on its own:
+
+1. The gesture table as a pure, tested function; scene handlers (`Items`, `Walls`, `Openings`,
+   `Floors`, `Tools`) routed through it; selection and paint on release; larger click distances.
+2. Hover outlines, sticky hover, cursors, paint preview, the armed-tool pill.
+3. Mode ownership (rule 3) and pick order (rule 4), including larger grab areas for handles.
+4. Undo notices, the drag ghost with snap-back, right-click to cancel.
+5. Catalog pick-up-and-place; swallowing the click that closes a menu; inspector button spacing.
+6. Locks: `⌘L`, Lock walls, lock a room's furniture.
+
+Update `docs/USING.md` (the controls change) and add the §5.6 checks to `docs/TESTING.md`.
+
+**Built (2026-11-28):** step 1 (`src/kernel/gestures.ts`, tested; items, walls, doors, windows and
+floors routed through it; 6/12 px click distances), most of step 2 (hover outline on furniture,
+cursors, paint and floor preview, the armed-tool bar), step 3's mode ownership (Style selects
+furniture for its materials but does not move it; in Build clicks pass through furniture), step 4
+apart from the drag ghost (notices with Undo, undo and redo say what they did, right-click
+cancels), step 5's catalog pick-up (`R` turns, `Shift`-click places another), and `⌘L`.
+**Left:** sticky hover, pick order and larger grab areas, the drag ghost with snap-back. (Lock
+walls and lock a room's furniture were built later the same day, §13.2.)
+
+**Fixed after testing (2026-11-28):** drags that sometimes did nothing (camera-controls applies one
+pointer move per frame and drops the rest when the button is let go, so a slow frame swallowed a
+quick drag; every move is now taken, item drags are applied once per frame and can no longer be
+left hanging), stutters (the sun's shadow map is redrawn only when the scene changes, the canvas no
+longer keeps a copy of every frame, catalog thumbnails are encoded off the main thread and wait
+while the view moves, and a *View quality* setting in the `?` sheet defaults to Balanced: up to 1.5×
+resolution instead of 2×), the Tab label on *Switch to Plan*, and colours: every part of every
+item, every floor and every wall material can now take any colour (a palette plus a free colour
+picker, with a live preview), there are four carpets and ten rugs, two of them new patterns.
+
+### 13.2 Milestone 6: Smooth and clear
+
+Improvements before new features: everything here makes what exists faster, clearer or easier to
+find. Nothing adds a mode.
+
+- **Export where people look for it.** An *Export* button at the top right (the *Share* place in
+  §5.2): an image of this view, the floor plan as a PDF (the "blueprint"), the item list. In Plan
+  view the floor plan comes first, and *Image of this view* gives a clean top-down picture. The
+  project menu keeps the same entries.
+- **Automatic quality.** Time frames while the camera moves; if Balanced can't keep up, switch to
+  Smooth for the session and say so once, with a button to keep it sharp. (The setting itself is in
+  the `?` sheet since 2026-11-28.)
+- **Fewer draw calls.** Repeated items (dining chairs, kitchen units) drawn as instances; wall faces
+  of one finish merged. Target: under 250 for the sample flat (about 420 today, shadow pass included).
+- **Cheap picking in big homes.** BVH raycasts (three-mesh-bvh, already installed with drei) for
+  furniture, so hover and clicks stay fast with hundreds of items.
+- **Framing that avoids the panels.** Home, `F` and *Go to* fit the home into the part of the
+  window that no drawer or inspector covers.
+- **Saved viewpoints** (from §13.6): name a camera position, come back to it, export from it.
+- **Command palette** (`⌘K`, from §13.8): every action, catalog search, go to a room. New actions
+  land here first (§14).
+- **Tests on every push** (from §13.7): typecheck, `npm test`, `cargo test`, the front-end build
+  and the size budget (§14).
+- **Load the rarely used parts later:** the furniture designer and the import pipeline load when
+  first opened, not at start.
+- The rest of milestone 5 (§13.1, *Left*).
+- Built first (2026-11-28, evening), from testing: per-item placement with *Free* placement and
+  axis arrows, ceiling lights, imported models in the designer (§13.9).
+
+**Built (2026-11-28, evening):** the Export button, the command palette (`src/ui/CommandPalette.tsx`),
+framing that avoids open panels (`fitSphere` in `src/scene/navigation.ts`; panels mark themselves
+with `data-covers`), automatic quality (`QualityWatch`), saved viewpoints (`Project.views`, in the
+bottom bar's *Go to* menu), BVH picking for large meshes (`src/scene/fastPicking.ts`), checks on
+every push (`.github/workflows/ci.yml`, with `scripts/check-size.mjs` for the bundle budget), and
+from milestone 5: *Lock walls* in Build and *Lock its furniture* on a room.
+**Left:** instancing repeated items (draw calls), loading the designer and importer only when
+first opened, sticky hover, pick order, the drag ghost with snap-back.
+
+### 13.3 Milestone 7: Your own home
+
+The two unbuilt steps of §6: getting a real home in (step 1) and checking it (step 7).
+
+*All four parts built 2026-11-28.* The plan image is kept by its SHA-256 as a JPEG: on desktop in
+`library/mine/underlays/<hash>.jpg` and inside the project file as `underlay/<hash>.jpg`; in the
+browser in its own IndexedDB database (`mabode-underlays`). Hints are a pure function
+(`src/kernel/hints.ts`) re-run a moment after the floor changes; set-aside hints are stored in
+`Project.dismissedHints`. Not done: PDF plan images, pinning measurements into the floor plan PDF.
+
+**Trace a floor plan.** *Trace a floor plan* on the start screen, and *Add a plan image* in Build.
+
+- Pick a PNG, JPG or WebP (PDF later). It lies flat under the floors, which turn see-through in
+  Build mode while an image is shown.
+- **Set the scale:** click two points on the image and type the real distance between them. An
+  optional second step straightens it: click along a wall that should be level.
+- Opacity slider, show/hide, remove. Locked as soon as the scale is set (§5.6 rule 5).
+- Walls are drawn over it with the normal Wall tool. No automatic wall detection.
+- Saved inside the `.mabode` file (`underlay/<hash>.jpg`, at most 4096 px) with
+  `Level.underlay { image, metresPerPixel, origin, rotation, opacity, visible }`.
+
+**Measure tool** (`M`, in the view bar). Click two points for a distance; keep clicking for a path
+with a running total. Snaps to corners, wall faces and furniture edges. Works in Plan and 3D.
+Measurements are temporary (`Esc` clears them); pinning them into the floor plan PDF can follow.
+
+**Feet and inches.** Project menu → Units. The document always stores metres; one module formats
+and reads lengths (`src/kernel/units.ts`, well tested), used by every label, field, the PDF and the
+CSV. Typing accepts either system whatever the setting: `3.5`, `350cm`, `12'6"`, `12ft 6in`, `150in`.
+In feet and inches the grid step is 1 in instead of 5 cm. New projects take their default from the
+system region.
+
+**Hints** (never blocking). Small amber markers in the scene and a *Check* count in the view bar
+that opens a list; clicking a hint flies the camera to it; *That's fine* dismisses it for good.
+
+- A door that can't open fully because furniture is in its swing.
+- A door or window blocked by tall furniture.
+- A room or door that can't be reached by a person 60 cm wide (reuse the Walk route finder).
+- Furniture left overlapping, or not inside any room.
+
+### 13.4 Milestone 8: Colour and finish
+
+Style is where people judge whether things go together, so it gets depth, not breadth. Everything
+here reuses the finish system: a finish is a pattern drawn at runtime plus colours, so a new
+pattern or colour costs no files.
+
+**The colour system (built 2026-11-28, from testing).** Every surface that can have a finish (wall
+sides, floors, every part of every item, rugs, the designer's materials) works the same way:
+
+1. Choose a **texture** from a list, each with its picture on the left and its name beside it
+   (Paint, Dots wallpaper, Wood planks, Wool carpet, Striped fabric…). It comes in its own colours.
+2. Change its **colour**: suggested colours first (wood tones for wood, fabric colours for fabric,
+   the paints for walls), the whole palette on request, or any colour at all.
+3. For two-colour textures, also the **pattern colour**: "Dots wallpaper, white with black dots".
+
+A finish is still one string: a texture or older named finish id (`wallpaper-dots`, `oak`), a paint
+(`#f3f0ea`), or a texture in chosen colours (`wallpaper-dots~#ffffff~#000000`). The older named
+finishes (oak, charcoal, rug-wool…) still draw exactly as before and count as their texture in a
+colour (`textureOf`), so no project changes until someone chooses something new. Two-colour
+patterns are masks coloured at runtime (`src/scene/materials.ts`); single-colour patterns are grey
+detail maps tinted by the colour. Built: 12 wallpapers, brick and square tiles for walls; wood
+planks, parquet, herringbone, tiles, chequerboard, carpet, terrazzo, marble and concrete for
+floors; woven fabric, velvet, bouclé, leather and four patterned fabrics; six rug textures; three
+metals. Code: `src/catalog/finishes.ts` (textures, values), `src/ui/ColourPicker.tsx`
+(`FinishEditor`, `TextureList`).
+
+Wallpaper and two-colour fabrics and rugs came with the colour system. Still to do in this
+milestone:
+
+- **More wallpapers** if asked for: arches, regency stripes, grasscloth, and a scale setting.
+- **The home's palette.** The colours already used in the home (walls, floors, upholstery) as the
+  first row of every colour picker, to repeat a colour or see what goes together; an eyedropper:
+  click anything in the scene to use its colour.
+- **More of each item can be chosen.** Split slots where one finish now covers parts people pick
+  separately (cushions and frame, bedding and headboard, shade and base); simple options on
+  generators (arms or not, number of doors and drawers); more items resizable.
+- **Room colour schemes** (only if the palette proves useful): pick a scheme ("warm neutrals",
+  "sage and oak") and see it on a room's walls, floor and textiles, one undo away.
+
+### 13.5 Milestone 9: Floors and roofs
+
+The biggest step. This outline fixes the scope; write the details just before starting.
+
+- A floor switcher in the view bar: add a floor above (starting from the outer walls below) or
+  below, rename, reorder, delete. Editing happens on the active floor; floors above are hidden,
+  floors below dimmed (§4.3). `activeLevel` (now "the first level") becomes view state, and every
+  command names its level.
+- Floor slabs with thickness. **Stairs** as parametric items (straight, L, U, spiral) that fit the
+  floor-to-floor height and cut their own opening in the floor above.
+- **Roofs** on the top floor's outline: flat, gable, hip, lean-to, with pitch and overhang; hidden
+  when the camera is above, like ceilings. A roof is optional and can be switched off per home, so
+  a one-storey flat never has to deal with it. The roof's finish (tiles, slate, metal, flat
+  membrane) is a pattern finish like any other, in any colour.
+- Why it comes after Your own home and Colour: those change how every room is made and looks, and
+  floors multiply every room. Doing floors last means doing them once. The data model already has
+  levels (`Project.levels`), so this is a widening of the editor, not a rewrite.
+- Everything that assumes one floor: the cutaway, Walk view (walking up stairs), the floor plan PDF
+  (a page per floor), the item list, templates.
+- Not included: split levels, attic rooms with sloping ceilings, basements cut into terrain.
+
+**Detailed plan (written 2026-11-28, before starting).** 29 files read the level today, all through
+`activeLevel(project)` or `useLevel()`, which return the first level. That one seam is what makes
+this a widening rather than a rewrite.
+
+1. *The active floor.* `activeLevel` returns the level whose id the document store holds as
+   `activeLevelId` (beside the history, not in the project); every command already goes through
+   `onLevel`, so edits land on the active floor with no other change. Switching floors clears the
+   selection and is not an undo step. Projects open on the ground floor.
+2. *Heights.* `Level.elevation` is kept consistent: each floor sits on the one below at
+   `elevation + wallHeight + slab` (slab 0.2 m, `Level.slab`). Changing a floor's ceiling height
+   lifts every floor above it.
+3. *Drawing all floors.* The scene draws every level in its own group raised to its elevation:
+   floors below the active one normally (slightly dimmed in Plan), the active one as today, floors
+   above hidden in 3D and Plan (shown in Walk). Only the active floor takes clicks. Derived data
+   (`derivedFor`) is already per level. The cutaway, the camera's pivot limits and the Plan
+   camera follow the active floor's elevation.
+4. *Floor slabs and ceilings.* Each floor above the ground draws its rooms' floors as slabs (the
+   room outline, `slab` thick) which are also the ceilings of the floor below; ceilings stay
+   hidden from outside as today.
+5. *The floor switcher.* In the bottom bar, next to *Go to*: the active floor's name as a menu
+   listing the floors (top first), with *Add a floor above* (a new level starting from the outer
+   walls of the top floor, no rooms inside), *Add a floor below* (basement-less homes rarely need
+   it, but it is cheap), *Rename* and *Delete this floor* (undoable). `PageUp`/`PageDown` with ⌥
+   switch floors; the command palette lists them.
+6. *Stairs.* Parametric catalog items (straight, L-shaped with a landing, U-shaped, spiral) whose
+   height defaults to the distance to the floor above and whose steps follow from it (rise about
+   18 cm). A stair on a floor cuts its footprint out of the slab of the floor above (the floor
+   shape gets a hole), so you can look down the stairwell. Walk view climbs stairs: walking onto a
+   stair's footprint raises the eye along it and changes the active floor at the top.
+7. *Roofs.* One roof per home, on the top floor's outline (the union of its rooms, walls
+   included), with a type (none, flat, gable, hip, lean-to), pitch and overhang, in Style → Roof
+   (texture and colours like any surface: tiles, slate, metal, membrane). Flat roofs follow any
+   outline; gable, hip and lean-to are built over the outline's bounding rectangle when the
+   outline is a rectangle, and over each rectangular wing otherwise (L and T shapes), else fall
+   back to flat with a note. Hidden when the camera looks from above into the top floor (like the
+   cutaway, with a way to show it whole), shown in Walk view from outside.
+8. *Everything else that assumed one floor.* The floor plan PDF gets a page per floor; the item
+   list a floor column; Walk view starts on the active floor; the start screen's templates stay
+   one-floor, plus a "Two floors" template; hints and the measure tool run on the active floor.
+9. *Tests.* Elevation bookkeeping, slab holes from stairs, roof geometry per type (pure kernel
+   modules `src/kernel/levels.ts`, `src/kernel/roof.ts`), and a project with three floors round
+   trips through the file format.
+
+**Built 2026-11-28.** How it came out:
+
+- *The floor being edited always stands at the scene's origin.* The other floors are drawn higher
+  or lower by the difference in elevation (`src/scene/Levels.tsx`), so every tool, the cutaway, the
+  cameras, the measure tool and hints work on it unchanged. Switching floors moves the drawing,
+  not the camera, so the new floor appears where the old one was. The other floors sit on a
+  look-only layer (`LOOK_ONLY`) the pointer's raycaster never tests, and their walls are never
+  cut. Scene layers read their floor through `useLevel()`, which a `LevelScope` sets.
+- *Which floors show.* Below the edited one, always (faded back in Plan view, and its walls drawn
+  faintly on the edited floor in Plan view and in Build, with wall drawing snapping to their
+  corners). Above it and the roof: *Show the floors above* in the floor menu (off again when the
+  floor changes), Walk view, and Style → Roof (the walls stand whole then). *Walls: Up* only raises
+  walls. *Show the whole home* frames every floor and the roof when they show. While the floors
+  above are hidden, stairs are clipped at the top of the walls.
+- *Floors.* The switcher is in the view bar (icon only while there is one floor), plus the
+  command palette and ⌥ PageUp / PageDown. *Add a floor on top* starts from the outside walls of
+  the top floor (`floorFrom`, using the outside walk of the wall graph, `detectOutlines`);
+  *underneath* likewise below the bottom one. `restack` keeps every floor on the one below after
+  every edit, so a taller ceiling lifts the floors above. Files keep floors bottom to top.
+- *Slabs.* Each floor above another has a slab (20 cm, `Level.slab`) to the outside of its walls,
+  with openings where stairs come up (`stairWell`: a rectangle, an L for L-shaped stairs, a circle
+  for spiral ones); the floor surfaces get the same openings, and a railing goes round each except
+  where you step off and along walls. Spiral stairs have wedge treads (a `sector` part) and a
+  landing level with the floor above.
+- *Stairs.* Four parametric items in a new Stairs category (`src/catalog/generatorsStairs.ts`):
+  straight, L-shaped with a landing, U-shaped and spiral. Steps follow the height (about 18 cm a
+  rise); a new stair's height is the floor-to-floor height. Walk view climbs them
+  (`stairHeightAt` follows the treads): off the top you are on the floor above, and into a
+  stairwell you go down the stairs below.
+- *Roofs.* Style → Roof: none, flat, gable, hip, lean-to, pitch, overhang, and a covering (clay
+  tiles, slate, standing-seam metal, membrane, wood, concrete) in any colour. Sloped roofs need a
+  rectangular outline; others are flat, and the panel says so.
+- *Everything else.* A page per floor in the floor plan PDF (same scale and place on every page,
+  so they lay over each other); a Floor column in the item list; a *Two floors* template (a house
+  with a hall and stairs, a landing, two bedrooms, a bathroom and a tiled roof).
+
+Left for later: sloped roofs over L- and T-shaped outlines (one wing each); reordering floors;
+a field for slab thickness; stairs whose rise is chosen rather than worked out.
+
+### 13.6 Milestone 10: Outside and details
+
+Today the sky is one flat colour, windows are opaque panes, and walls meet floors with nothing
+between them, so Walk view looks bare.
+
+- **Outside.** A graded sky with a sun, following the time of day; a ground with a choice of
+  surroundings in the Light drawer (garden, street, high up, plain); simple far-off hedges, trees
+  or buildings built from the catalog's parts, softened with haze. The point is that every window
+  shows something.
+- **Windows and doors.** See-through glass with a faint reflection, frames and sills; sunlight
+  falling through onto the floor. More types: sliding, double and glazed doors, open archways;
+  fixed, tall and wide windows.
+- **Room details**, generated from the room outline: skirting boards (skipping doorways), door
+  frames, optional cornices; on or off and finish per room in Style. Mirrors that reflect, limited
+  to a couple at a time.
+- **Best-quality image.** A slower, much better final image with a progress bar and Cancel. First
+  try a path tracer (three-gpu-pathtracer); it must cope with the WebKit webview, the cutaway
+  clipping and the procedural textures, none of which is verified. If it doesn't, ship the fallback
+  alone: the normal renderer with finer shadows, stronger ambient occlusion and supersampling.
+
+### 13.7 Milestone 11: Reach
+
+- **Release builds from a tag:** macOS (Apple silicon and Intel) and a Windows installer, attached
+  to a draft release.
+- **Windows:** run every checklist in `docs/TESTING.md` in WebView2 and fix what differs. This has
+  never been done; mouse capture in Walk view and file association are the likely trouble spots.
+- **Browser demo** on GitHub Pages, rebuilt on each release, with a clear note that projects stay
+  in that browser and a link to the download. Dropping a `.mabode` file on it opens it, so it is
+  also the way to show a home to someone without the app. No server, no accounts.
+- **Auto-update** through Tauri's updater reading GitHub Releases (`docs/RELEASING.md` has the
+  steps). To verify: how updates behave for an unsigned macOS app.
+
+### 13.8 Small comforts (any time)
+
+- **Copy and paste:** `⌘C` / `⌘V`, pasting at the cursor, between projects too.
+- **Dark theme** that follows the system; the 3D scene's own lighting is not affected.
+
+### 13.9 Raised in testing, and where it went
+
+Asked for on 2026-11-28 after the overhaul, kept here so nothing is lost:
+
+| Asked for | Where |
+|---|---|
+| Wallpaper | Built with the colour system (§13.4) |
+| Several floors | Built (§13.5): floors, stairs, a floor switcher, Walk view up and down the stairs |
+| A roof option | Built (§13.5): Style → Roof, optional per home |
+| An obvious render or export button, also for the plan ("blueprint") view | Milestone 6 (§13.2) |
+| Furniture as customisable as possible, to judge colours together | Started: every part, floor and wall material takes any colour. More in milestone 8 (§13.4) |
+| Carpet in more than one colour | Done: four carpets, ten rugs, any colour; then (same day) every surface: texture first, then colours (§13.4) |
+| Colours: a texture plus a main and a second colour ("white with black dots"), for everything | The colour system (§13.4) |
+| Texture choices as a list with pictures and names, not a grid | `TextureList`, used everywhere (§13.4) |
+| Rounded corners per edge, chosen by clicking | *Round edges* in the designer (§7.5) |
+| The standing desk: things put on it sank into it | Fixed: variants that change an item's height now move its top with it |
+| The computer mouse looked like an egg | A proper mouse model |
+| Editing the parts of things you made yourself | Designs could already be edited; imported models now open in the designer too, each piece of the model a part you can move, resize and recolour |
+| Choosing how an item is placed (a chair on a table) | Placement in the inspector: on the floor, on top of furniture, on a wall, from the ceiling, or free; `P` changes it while carrying an item from the catalog |
+| A snap-less mode: arrows to move along one direction, ignore overlaps, even float in mid-air | *Free* placement: no snapping or overlap warnings, X/Y/Z arrows on the item, exact position fields |
+| Ceiling lights | Flush and semi-flush ceiling lights, a recessed downlight, a spotlight bar, two chandeliers and a linear pendant (then 320 items), all lighting the room at night; catalog thumbnails show ceiling lights from below |
+| Things on other resized variants floated or sank (children's desk, small coffee tables, tall dresser) | Fixed with the standing desk; a test now checks every surface height against the model |
+
+### 13.10 A home page (asked 2026-11-28; built 2026-11-29)
+
+*Built.* The app opens on it; *Mabode* in the top bar and `⌘N` come back to it. Desktop:
+`homes_list` lists every draft and every named file on the recent list, with the name read from
+inside the file and its picture, newest first; deleting a draft moves it to app data `deleted/`
+(the newest 20 kept) so the notice's Undo can put it back; a named file can only be taken off the
+list. A save without a fresh picture keeps the file's old one. The browser build keeps one home.
+New starting points: Empty house (two floors, stairs, roof, no inside walls), Bungalow (the
+two-bedroom layout with a roof) and Showroom (10 × 8 m, 3.2 m high). Homes with several floors or
+a roof open showing all of it.
+
+*Same day, from testing:* items that were only another colour or material of another item (65,
+such as "Walnut sideboard" or "Brass wall light") are no longer listed, since every item's colours
+and textures can be chosen; they stay known (`COLOUR_COPIES`) so older homes open as they were.
+Colour-named items that really differ in size or shape were renamed ("Dining table for eight").
+Drawing walls and rooms snaps to the ends of doors and windows (a cupboard as wide as its door). Not done: renaming or duplicating from the page (rename inside
+the home), several homes in the browser build.
+
+The request, as written down the day before:
+
+- **A home page** to start from and come back to: every home you have made, as cards with a
+  picture, its name and when it was last changed; open, rename, duplicate, delete (to the Trash
+  where there is one). Homes save themselves there as you work (today new homes autosave as
+  drafts in app data and the browser build keeps one home), so nobody has to think about files;
+  *Save as* stays for exporting a `.mabode` file. The start screen's choices become the page's
+  "New home" row.
+- **More starting points:** a showroom (an open space to try furniture in), a plain box-shaped
+  two-storey house, and the same house on one floor, beside the flats and the *Two floors* house.
+- Before building it: decide where homes live on desktop (a folder of `.mabode` files in app data
+  with an index, like the library) and in the browser (IndexedDB, more than one home), how
+  pictures are made (`captureImage` at save, small), and how it fits with *Open…* and recent files.
+
+## 14. Keeping it small
+
+A home planner bloats one reasonable feature at a time. These rules decide what gets in and how.
+
+1. **The four modes stay four.** New features live inside Build, Furnish, Style or Light, the
+   inspector, the project menu, the Export button or the command palette. No new top-level panels.
+   The rail, the top bar and the bottom bar have a fixed number of controls: adding one means
+   merging or removing another.
+2. **Extend, don't add.** A feature reuses an existing system before it gets its own: wallpaper is
+   a finish applied with the paint brush; roofs and stairs are parametric generators; several
+   floors use the levels the document already has; colours are tints, not new finishes. A feature
+   that needs a new kind of editor needs a strong reason, written down here first.
+3. **Data, not code, for the catalog.** A new item is a variant or a generator's parameters. No
+   model or texture per colour; no generator for what parameters of an existing one can do.
+4. **One obvious place, then a shortcut.** Every action has one place in the interface; keys and
+   the command palette are the second way in, never a second button.
+5. **Show it when it applies.** The inspector shows only what applies to the selection; a tool's
+   options appear when it is armed; exact numbers are one click away (§5.1).
+6. **Budgets, checked on every push:**
+   - main bundle at most 2.3 MB (2.1 MB today); rarely used parts load when first opened;
+   - the sample flat opens, interactive, in under 2 s;
+   - at most 250 draw calls for the sample flat (about 420 today);
+   - a smooth orbit on Balanced on an M1 MacBook Air.
+   A change that breaks a budget pays for itself somewhere else in the same change.
+7. **Finish or cut.** Nothing half-built ships behind a switch: a feature ships whole, with
+   `docs/USING.md` and a checklist in `docs/TESTING.md`, or it stays on the list in §13.9. Each
+   milestone ends with a tidy-up: unused code removed, near-duplicate UI merged.
+8. **Code stays in its layers.** Geometry and rules in the pure, tested kernel; one rulebook per
+   behaviour (like `src/kernel/gestures.ts`); a file past about 400 lines is split by what it does.
+9. **The scope table decides (§1).** Anything outside *In (v1)* needs a reason to move up;
+   *Not planned* stays not planned: structural drawings, live multi-user editing, shopping.

@@ -25,6 +25,7 @@ export type Category =
   | 'kitchen'
   | 'outdoor'
   | 'leisure'
+  | 'stairs'
 
 export type RoomTag = 'living' | 'dining' | 'kitchen' | 'bedroom' | 'bathroom' | 'office' | 'kids' | 'hallway' | 'outdoor'
 
@@ -33,12 +34,61 @@ export type Style = 'modern' | 'scandinavian' | 'mid-century' | 'industrial' | '
 export type FinishKind = 'paint' | 'lacquer' | 'wood' | 'fabric' | 'leather' | 'metal' | 'stone' | 'tile' | 'glass' | 'ceramic' | 'plastic' | 'plant' | 'screen' | 'carpet' | 'mirror'
 
 /** Procedural surface patterns; the renderer turns them into textures. */
-export type Pattern = 'woodGrain' | 'planks' | 'parquet' | 'weave' | 'marble' | 'concrete' | 'tiles' | 'subway' | 'carpet' | 'terrazzo' | 'stripes' | 'lattice' | 'leaves' | 'pegholes' | 'keys'
+export type Pattern =
+  | 'woodGrain'
+  | 'planks'
+  | 'parquet'
+  | 'herringbone'
+  | 'weave'
+  | 'boucle'
+  | 'marble'
+  | 'concrete'
+  | 'tiles'
+  | 'subway'
+  | 'brick'
+  | 'carpet'
+  | 'terrazzo'
+  | 'stripes'
+  | 'lattice'
+  | 'leaves'
+  | 'pegholes'
+  | 'keys'
+  | 'checks'
+  | 'diamonds'
+  | 'roofTiles'
+  | 'slate'
+  | 'seams'
+  | TwoTonePattern
+
+/**
+ * Patterns in two colours: the figure (second colour) on a ground (main colour). Drawn as a mask
+ * and coloured at runtime, so any pair of colours costs nothing to make.
+ */
+export type TwoTonePattern =
+  | 'dots'
+  | 'polka'
+  | 'pinstripe'
+  | 'wideStripes'
+  | 'gingham'
+  | 'chequer'
+  | 'harlequin'
+  | 'chevron'
+  | 'hexagons'
+  | 'scallops'
+  | 'botanical'
+  | 'trellis'
+  | 'tweed'
+  | 'rugStripes'
+  | 'rugBorder'
 
 export interface Finish {
   id: string
   name: string
   kind: FinishKind
+  /** Two-colour patterns: the figure's colour (the ground is `color`). */
+  secondary?: string
+  /** The pattern is drawn in `color` and `secondary` rather than tinting a detail map. */
+  twoTone?: boolean
   color: string
   roughness: number
   metalness?: number
@@ -111,11 +161,29 @@ interface PartBase {
 
 export type Part = PartBase &
   (
-    | { shape: 'box'; size: [number, number, number]; radius?: number }
+    /**
+     * `radius` rounds every edge; `edges` overrides it edge by edge (metres), naming each edge by
+     * the axis it runs along and the signs of the other two in x-y-z order: 'y-+' is the upright
+     * edge at the left front (see kernel/filletBox.ts).
+     */
+    | { shape: 'box'; size: [number, number, number]; radius?: number; edges?: Partial<Record<`${'x' | 'y' | 'z'}${'+' | '-'}${'+' | '-'}`, number>> }
     | { shape: 'cyl'; r: number; r2?: number; h: number; seg?: number }
     | { shape: 'sphere'; r: number; seg?: number }
     | { shape: 'lathe'; profile: [number, number][]; seg?: number }
     | { shape: 'torus'; r: number; tube: number; arc?: number }
+    /**
+     * A slice of a disc or ring, `h` thick, centred at `at`: from angle `start` turning `arc`
+     * (radians, anticlockwise seen from above, 0 along +x), between radii `r0` and `r`. Closed on
+     * every side: spiral stair treads, quarter-circle landings.
+     */
+    | { shape: 'sector'; r: number; r0?: number; start?: number; arc: number; h: number; seg?: number }
+    /**
+     * A piece of an imported model (by content hash): mesh `part` of the loaded model, or one of its
+     * loose pieces (`island`) when the mesh is made of several. `bounds` is where the piece sits in
+     * the model as stored, so the pure design code never needs the geometry. `mirror` flips it
+     * left to right about its own centre.
+     */
+    | { shape: 'mesh'; hash: string; part: number; island?: number; bounds: { min: [number, number, number]; max: [number, number, number] }; mirror?: boolean; name?: string }
   )
 
 export type Generator = (dims: Dims, params: Record<string, number | string | boolean>) => Part[]

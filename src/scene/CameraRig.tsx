@@ -15,12 +15,15 @@ import { CameraControls, CameraControlsImpl } from '@react-three/drei'
 import { Box3, OrthographicCamera, PerspectiveCamera, Sphere, Vector3 } from 'three'
 import type { Item } from '../document/types'
 import { itemDims } from '../document/commands'
-import { useLevel } from '../state/documentStore'
+import { activeLevel, useDocStore, useLevel } from '../state/documentStore'
+import { outlinesOf } from '../kernel/levels'
+import { buildRoof } from '../kernel/roof'
 import { useViewStore } from '../state/viewStore'
 import type { Derived } from './derived'
+import { configureControls, fitSphere, flyTo } from './navigation'
+import { getAsset } from '../catalog/assets'
 
 const FOV = 38
-const ACTION = CameraControlsImpl.ACTION
 
 /** A sphere around some items, big enough that framing it shows some of their surroundings. */
 export function itemsSphere(items: Item[]): Sphere {
@@ -36,13 +39,16 @@ export function itemsSphere(items: Item[]): Sphere {
   return s
 }
 
-export function homeSphere(b: Derived['bounds']): Sphere {
-  return new Box3(new Vector3(b.minX, 0, b.minZ), new Vector3(b.maxX, b.height, b.maxZ)).getBoundingSphere(new Sphere())
+export function homeSphere(b: Derived['bounds'], span?: { low: number; high: number }): Sphere {
+  return new Box3(new Vector3(b.minX, span?.low ?? 0, b.minZ), new Vector3(b.maxX, span?.high ?? b.height, b.maxZ)).getBoundingSphere(new Sphere())
 }
 
-/** Ask the default controls to glide so `sphere` fills the view, keeping the current angle. */
-export function focusSphere(controls: unknown, sphere: Sphere) {
-  if (controls instanceof CameraControlsImpl) void controls.fitToSphere(sphere, true)
+/**
+ * Ask the default controls to glide so `sphere` fills the view, keeping the current angle. With a
+ * label, a notice offers to go back to where the camera was.
+ */
+export function focusSphere(controls: unknown, sphere: Sphere, label?: string) {
+  if (controls instanceof CameraControlsImpl) flyTo(sphere, label)
 }
 
 /** Where the orbit camera was when Walk view started; Walk starts there and returns to it. */
@@ -51,6 +57,15 @@ export interface OrbitPose {
   target: Vector3
   /** Taken in Plan view (looking straight down). */
   plan: boolean
+}
+
+/** From the bottom of the lowest floor to the top of the roof, measured from the floor being edited. */
+function houseSpan(): { low: number; high: number } {
+  const p = useDocStore.getState().project
+  const a = activeLevel(p)
+  const top = p.levels.at(-1)!
+  const roof = p.roof && p.roof.type !== 'none' ? Math.max(0, ...outlinesOf(top).map((o) => buildRoof(o.outer, p.roof!).height)) : 0
+  return { low: p.levels[0]!.elevation - a.elevation, high: top.elevation - a.elevation + top.wallHeight + roof }
 }
 
 type Pending = { kind: 'plan'; target: Vector3; visibleHeight: number } | { kind: '3d'; target: Vector3; distance: number; offset: Vector3 }
@@ -91,17 +106,8 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
     if (!c) return
     const { bounds } = derived
     c.setBoundary(new Box3(new Vector3(bounds.minX - 2, 0, bounds.minZ - 2), new Vector3(bounds.maxX + 2, bounds.height, bounds.maxZ + 2)))
+    configureControls(c, active === 'ortho')
     if (active === 'ortho') {
-      c.mouseButtons.left = ACTION.TRUCK
-      c.mouseButtons.right = ACTION.TRUCK
-      c.mouseButtons.wheel = ACTION.ZOOM
-      c.touches.one = ACTION.TOUCH_TRUCK
-      c.touches.two = ACTION.TOUCH_ZOOM_TRUCK
-      c.minZoom = 4
-      c.maxZoom = 600
-      c.azimuthRotateSpeed = 0
-      c.polarRotateSpeed = 0
-      c.minPolarAngle = 0
       const p = pending.current
       if (p?.kind === 'plan') {
         pending.current = null
@@ -109,15 +115,6 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
         void c.zoomTo(size.height / p.visibleHeight, false)
       }
     } else {
-      c.mouseButtons.left = ACTION.ROTATE
-      c.mouseButtons.right = ACTION.TRUCK
-      c.mouseButtons.wheel = ACTION.DOLLY
-      c.touches.one = ACTION.TOUCH_ROTATE
-      c.touches.two = ACTION.TOUCH_DOLLY_TRUCK
-      c.azimuthRotateSpeed = 1
-      c.polarRotateSpeed = 1
-      c.minPolarAngle = 0
-      c.maxPolarAngle = Math.PI / 2 - 0.06
       const p = pending.current
       if (p?.kind === '3d') {
         pending.current = null
@@ -170,11 +167,7 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
       // Back from a walk: glide from the eye position to where the orbit view was.
       const { bounds } = derived
       c.setBoundary(new Box3(new Vector3(bounds.minX - 2, 0, bounds.minZ - 2), new Vector3(bounds.maxX + 2, bounds.height, bounds.maxZ + 2)))
-      c.mouseButtons.left = ACTION.ROTATE
-      c.mouseButtons.right = ACTION.TRUCK
-      c.mouseButtons.wheel = ACTION.DOLLY
-      c.minPolarAngle = 0
-      c.maxPolarAngle = Math.PI / 2 - 0.06
+      configureControls(c, false)
       const eye = persp.position.clone()
       const ahead = eye.clone().add(persp.getWorldDirection(new Vector3()).multiplyScalar(2))
       void c.setLookAt(eye.x, eye.y, eye.z, ahead.x, ahead.y, ahead.z, false)
@@ -207,21 +200,24 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
     }
   }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Framing requests (Home, F, recentre button).
+  // Framing requests (Home, F, the home button, opening a project).
   useEffect(() => {
     const c = ref.current
     if (!c || frameRequest.seq === 0) return
     if (frameRequest.target === 'home') {
-      void c.fitToSphere(homeSphere(derived.bounds), true)
+      // With the whole house showing, every floor and the roof (PLAN.md §13.5).
+      const v = useViewStore.getState()
+      fitSphere(c, homeSphere(derived.bounds, v.showAbove || v.roofShown ? houseSpan() : undefined))
       return
     }
     const sel = useViewStore.getState().selection
     if (sel?.kind === 'items') {
       const items = sel.ids.map((id) => level.items[id]).filter((x): x is Item => !!x)
-      if (items.length) void c.fitToSphere(itemsSphere(items), true)
+      const name = items.length === 1 ? (items[0]!.label ?? getAsset(items[0]!.assetId)?.name) : `${items.length} items`
+      if (items.length) flyTo(itemsSphere(items), name?.toLowerCase())
     } else if (sel?.kind === 'room') {
       const room = derived.rooms.find((r) => r.key === sel.id)
-      if (room) void c.fitToSphere(roomSphere(room.polygon), true)
+      if (room) flyTo(roomSphere(room.polygon), room.name)
     }
   }, [frameRequest]) // eslint-disable-line react-hooks/exhaustive-deps
 

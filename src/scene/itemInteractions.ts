@@ -6,16 +6,17 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { Draft } from 'immer'
 import { getAsset } from '../catalog/assets'
-import { cmdDuplicateItems, cmdMoveItems, cmdUpdateItem, itemDims, moveItemsDraft, type ItemPose } from '../document/commands'
+import { cmdDuplicateItems, cmdMoveItems, cmdUpdateItem, itemDims, moveItemsDraft, placementOf, type ItemPose } from '../document/commands'
 import type { Item, Level } from '../document/types'
+import { describeItems } from '../document/labels'
 import { newId } from '../kernel/ids'
 import { axes, rayToWallFace, wallFaces } from '../kernel/placement'
-import { dot, sub, type Vec2 } from '../kernel/vec'
+import { closestAlong, dot, sub, type Vec2 } from '../kernel/vec'
 import { activeLevel, useDocStore } from '../state/documentStore'
 import { useViewStore } from '../state/viewStore'
 import { derivedFor } from './derived'
-import { computePose, findCollisions } from './placement'
-import { floorPoint, pointerRay, pointOnPlane, startDrag } from './sceneAccess'
+import { computePose } from './placement'
+import { floorPoint, pixelTolerance, pointerRay, pointOnPlane, startDrag } from './sceneAccess'
 
 const doc = () => useDocStore.getState()
 const view = () => useViewStore.getState()
@@ -29,15 +30,16 @@ export function withGroup(l: Level, ids: string[]): string[] {
   return [...new Set([...ids, ...Object.values(l.items).filter((i) => i.groupId && groups.has(i.groupId)).map((i) => i.id)])]
 }
 
-function finish(label: string) {
+function finish(verb: string, ids: string[]) {
   view().setItemOverlay({ dragging: false })
+  view().setDragGhosts([])
   view().setActiveWalls([])
-  view().setCollisions(findCollisions(level()))
-  doc().commit(label)
+  doc().commit(`${verb} ${describeItems(level(), ids, (a) => getAsset(a)?.name)}`)
 }
 
 function cancel() {
   view().setItemOverlay({ dragging: false })
+  view().setDragGhosts([])
   view().setActiveWalls([])
   doc().cancel()
 }
@@ -45,14 +47,16 @@ function cancel() {
 /** Starts moving the selected items, grabbed by `itemId`. */
 export function dragItems(e: ThreeEvent<PointerEvent>, itemId: string, ids: string[]) {
   const l = level()
+  ids = ids.filter((id) => l.items[id])
   const primary = l.items[itemId]
   const asset = primary && getAsset(primary.assetId)
-  if (!primary || !asset || ids.some((id) => l.items[id]?.locked)) return
+  if (!primary || !asset || !ids.includes(itemId) || ids.some((id) => l.items[id]?.locked)) return
   const copy = e.altKey
+  const placement = placementOf(primary, asset)
   // Measure where the item was grabbed at the height it is moved at: things standing on furniture
-  // move over that furniture's top, everything else over the floor. (Measuring a desk lamp's grab
-  // point on the floor put it far off the desk, so it fell to the floor.)
-  const start = pointOnPlane(e.clientX, e.clientY, asset.placement === 'surface' ? primary.position.y : 0)
+  // (or placed freely) move at their own height, everything else over the floor. (Measuring a desk
+  // lamp's grab point on the floor put it far off the desk, so it fell to the floor.)
+  const start = pointOnPlane(e.clientX, e.clientY, placement === 'surface' || placement === 'free' ? primary.position.y : 0)
   if (!start) return
 
   doc().begin()
@@ -64,20 +68,25 @@ export function dragItems(e: ThreeEvent<PointerEvent>, itemId: string, ids: stri
 
   const dims = itemDims(primary)
   const centre = { x: primary.position.x, z: primary.position.z }
-  const grab = asset.placement === 'wall' ? { x: 0, z: 0 } : sub(centre, start)
+  const grab = placement === 'wall' ? { x: 0, z: 0 } : sub(centre, start)
   const faces = wallFaces(derivedFor(l).footprints)
   // Wall items keep the point you grabbed under the cursor as they move up and down.
-  const ray = asset.placement === 'wall' ? pointerRay(e.clientX, e.clientY) : null
+  const ray = placement === 'wall' ? pointerRay(e.clientX, e.clientY) : null
   const startHit = ray && rayToWallFace(ray.o, ray.d, faces, (id) => l.walls[id]?.height ?? l.wallHeight)
   const grabY = startHit ? Math.max(0, Math.min(dims.h, startHit.y - primary.position.y)) : dims.h / 2
   const offsets = new Map(moving.map((id, k) => [id, sub({ x: l.items[ids[k]!]!.position.x, z: l.items[ids[k]!]!.position.z }, centre)]))
   const movingSet = new Set([...ids, ...moving])
   view().setItemOverlay({ dragging: true })
+  // A faint ghost where it started; bringing it back near that spot puts it back exactly there.
+  if (!copy) view().setDragGhosts(ids.map((id) => l.items[id]!).map((it) => ({ ...it.position, rot: it.rotationY, ...itemDims(it) })))
+  const home = { x: primary.position.x, y: primary.position.y, z: primary.position.z, rot: primary.rotationY, hostId: primary.hostId ?? null }
 
   startDrag(e, {
     onMove: (ev) => {
-      const pose = computePose({ asset, dims, clientX: ev.clientX, clientY: ev.clientY, grab, grabY, rot: primary.rotationY, y: primary.position.y, level: l, faces, moving: movingSet, noSnap: isMod(ev) })
+      let pose = computePose({ asset, dims, placement, clientX: ev.clientX, clientY: ev.clientY, grab, grabY, rot: primary.rotationY, y: primary.position.y, level: l, faces, moving: movingSet, noSnap: isMod(ev) })
       if (!pose) return
+      if (!copy && Math.hypot(pose.x - home.x, pose.z - home.z) < pixelTolerance({ x: home.x, z: home.z }, 10) && Math.abs(pose.y - home.y) < 0.02)
+        pose = { ...pose, ...home, guides: [], measures: [] }
       // The wall an item is being hung on stays at full height while you work on it.
       view().setActiveWalls(pose.hostId && l.walls[pose.hostId] ? [pose.hostId] : [])
       const poses: ItemPose[] = moving.map((id) => {
@@ -90,11 +99,10 @@ export function dragItems(e: ThreeEvent<PointerEvent>, itemId: string, ids: stri
         moveItemsDraft(activeLevel(p) as Draft<Level>, poses)
       })
       view().setItemOverlay({ guides: pose.guides, measures: pose.measures })
-      view().setCollisions(findCollisions(level()))
     },
     onEnd: (moved) => {
       if (!moved) return cancel()
-      finish(copy ? 'Copy' : 'Move')
+      finish(copy ? 'Copy' : 'Move', moving)
       if (copy) view().selectItems(moving)
     },
     onCancel: cancel,
@@ -120,9 +128,8 @@ export function rotateItems(e: ThreeEvent<PointerEvent>, ids: string[]) {
       const step = (15 * Math.PI) / 180
       if (!ev.shiftKey) da = Math.round(da / step) * step
       doc().preview(cmdMoveItems(rotated(items, pivot, da)))
-      view().setCollisions(findCollisions(level()))
     },
-    onEnd: (moved) => (moved ? finish('Rotate') : cancel()),
+    onEnd: (moved) => (moved ? finish('Rotate', items.map((i) => i.id)) : cancel()),
     onCancel: cancel,
   })
 }
@@ -166,7 +173,37 @@ export function resizeItem(e: ThreeEvent<PointerEvent>, id: string, axis: 'w' | 
         cmdMoveItems([{ id, x: cx, z: cz }])(pr)
       })
     },
-    onEnd: (moved) => (moved ? finish('Resize') : cancel()),
+    onEnd: (moved) => (moved ? finish('Resize', [id]) : cancel()),
+    onCancel: cancel,
+  })
+}
+
+export type Axis = 'x' | 'y' | 'z'
+
+/**
+ * A free item's arrow: moves the selection along one direction only (up and down too), on a 1 cm
+ * step unless Shift is held. Nothing snaps and overlaps are not checked.
+ */
+export function dragAxis(e: ThreeEvent<PointerEvent>, ids: string[], axis: Axis) {
+  const l = level()
+  const items = ids.map((id) => l.items[id]).filter((x): x is Item => !!x && !x.locked)
+  const primary = items[0]
+  const ray0 = pointerRay(e.clientX, e.clientY)
+  if (!primary || !ray0) return
+  const origin = { x: primary.position.x, y: primary.position.y + itemDims(primary).h / 2, z: primary.position.z }
+  const u = { x: axis === 'x' ? 1 : 0, y: axis === 'y' ? 1 : 0, z: axis === 'z' ? 1 : 0 }
+  const t0 = closestAlong(ray0.o, ray0.d, origin, u)
+  doc().begin()
+  view().setItemOverlay({ dragging: true })
+  startDrag(e, {
+    onMove: (ev) => {
+      const r = pointerRay(ev.clientX, ev.clientY)
+      if (!r) return
+      let t = closestAlong(r.o, r.d, origin, u) - t0
+      if (!ev.shiftKey) t = Math.round(t * 100) / 100
+      doc().preview(cmdMoveItems(items.map((i) => ({ id: i.id, x: i.position.x + u.x * t, y: Math.max(0, i.position.y + u.y * t), z: i.position.z + u.z * t }))))
+    },
+    onEnd: (moved) => (moved ? finish('Move', items.map((i) => i.id)) : cancel()),
     onCancel: cancel,
   })
 }

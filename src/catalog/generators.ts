@@ -9,6 +9,7 @@ import type { Dims, Generator, Part } from './types'
 
 import { box, cyl, legs, lathe, leaf, num, rod, seeded, sphere, squareLegs, str, torus, type P, type V3 } from './parts'
 import { MORE_GENERATORS } from './generatorsMore'
+import { STAIR_GENERATORS } from './generatorsStairs'
 
 // Seating -----------------------------------------------------------------------------------------
 
@@ -787,7 +788,70 @@ const laptop: Generator = ({ w, d, h }) => {
 
 const keyboard: Generator = ({ w, d, h }) => [box(w, h * 0.6, d, [0, (h * 0.6) / 2, 0], 'body', 0.004), box(w - 0.016, h * 0.4, d - 0.016, [0, h * 0.6 + (h * 0.4) / 2, 0], 'keys', 0.002)]
 
-const mouse: Generator = ({ w, d, h }) => [{ shape: 'sphere', r: 1, scale: [w / 2, h, d / 2], at: [0, 0, 0], slot: 'body', seg: 20 }]
+/**
+ * A computer mouse: a shell that is low at the front and rises to a palm rest at the back, on a
+ * dark base band; two buttons split down the middle with the scroll wheel between them.
+ */
+const mouse: Generator = ({ w, d, h }) => {
+  const band = Math.min(0.007, h * 0.2)
+  const p = 2.2
+  /** A dome's height share at `t` (0 at its centre, 1 at its edge). */
+  const f = (t: number) => Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, t), p)), 1 / p)
+  const domeProfile = (bottom: number, height: number): [number, number][] => [
+    [0.001, bottom],
+    [1, bottom],
+    ...Array.from({ length: 13 }, (_, i): [number, number] => {
+      const t = (i / 12) * (Math.PI / 2)
+      return [Math.max(0.001, Math.pow(Math.cos(t), 2 / p)), height * Math.pow(Math.sin(t), 2 / p)]
+    }),
+  ]
+  // The buttons: a low dome over the whole mouse, with upright sides, tipped forward a little so
+  // it slopes down towards the front. Its front edge touches the desk; its back edge stays inside
+  // the band.
+  const a = w / 2 - 0.0008
+  const b = d / 2 - 0.0012
+  const tip = Math.asin(Math.min(0.12, (band - 0.001) / (2 * b)))
+  const [c, s] = [Math.cos(tip), Math.sin(tip)]
+  const skirt = band + 0.002
+  const y0 = skirt * c + b * s
+  const buttons = h * 0.72 - y0
+  /** A point on the buttons (x, z across the untipped dome), as it ends up in the model. */
+  const on = (x: number, z: number, lift = 0): V3 => {
+    const y = buttons * f(Math.hypot(x / a, z / b)) + lift
+    return [x, y0 + y * c - z * s, y * s + z * c]
+  }
+  // The palm rest: a taller dome behind the middle, rising out of the buttons.
+  const pz = -0.3 * b
+  const parts: Part[] = [
+    { shape: 'cyl', r: 1, h: band, at: [0, band / 2, 0], scale: [w / 2, 1, d / 2], slot: 'trim', seg: 40 },
+    { shape: 'lathe', profile: domeProfile(-skirt, buttons), at: [0, y0, 0], rot: [tip, 0, 0], scale: [a, 1, b], slot: 'body', seg: 40 },
+    { shape: 'lathe', profile: domeProfile(0, h - band + 0.002), at: [0, band - 0.002, pz], scale: [a * 0.9, 1, 0.66 * b], slot: 'body', seg: 40 },
+  ]
+  /** A short dark strip lying on the buttons from one point to another (along z). */
+  const strip = (z0: number, z1: number, width: number, slot: string) => {
+    // Its top face is 0.4 mm proud of the shell at both ends; it is 2 mm thick.
+    const p0 = on(0, Math.min(z0, z1), 0.0004)
+    const p1 = on(0, Math.max(z0, z1), 0.0004)
+    const tilt = Math.atan2(-(p1[1] - p0[1]), p1[2] - p0[2])
+    const n: V3 = [0, Math.cos(tilt), Math.sin(tilt)]
+    const len = Math.hypot(p1[1] - p0[1], p1[2] - p0[2])
+    parts.push(box(width, 0.002, len + 0.0005, [0, (p0[1] + p1[1]) / 2 - n[1] * 0.001, (p0[2] + p1[2]) / 2 - n[2] * 0.001], slot, 0, [tilt, 0, 0]))
+  }
+  // The split between the two buttons, from the front edge back past the wheel.
+  const steps = [0.95, 0.88, 0.78, 0.66, 0.52, 0.36, 0.2, 0.06]
+  for (let i = 0; i + 1 < steps.length; i++) strip(steps[i]! * b, steps[i + 1]! * b, 0.0012, 'trim')
+  // The scroll wheel in its slot, standing a little proud of the buttons.
+  const zw = 0.4 * b
+  const rw = Math.min(0.0085, h * 0.25)
+  strip(zw + rw + 0.002, zw - rw - 0.002, 0.0095, 'trim')
+  const w0 = on(0, zw - 0.003)
+  const w1 = on(0, zw + 0.003)
+  const slope = Math.atan2(-(w1[1] - w0[1]), w1[2] - w0[2])
+  const sw = on(0, zw)
+  const up = 0.003 - rw
+  parts.push(cyl(rw, 0.0065, [0, sw[1] + Math.cos(slope) * up, sw[2] + Math.sin(slope) * up], 'wheel', undefined, [0, 0, Math.PI / 2], 24))
+  return parts
+}
 
 const pcTower: Generator = ({ w, d, h }) => [
   box(w, h, d, [0, h / 2, 0], 'body', 0.008),
@@ -1029,6 +1093,7 @@ export const GENERATORS: Record<string, Generator> = {
   ceilingFan,
   placeholder,
   ...MORE_GENERATORS,
+  ...STAIR_GENERATORS,
 }
 
 export function generateParts(generator: string, dims: Dims, params: P = {}): Part[] {

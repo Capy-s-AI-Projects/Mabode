@@ -336,6 +336,180 @@ export function setWallLength(g: PlanGraph, wallId: string, newLength: number) {
   else moveVertex(g, w.b, add(a, scale(dir, newLength)))
 }
 
+/**
+ * Stretches a room along one axis (its side handles): of `vertexIds` (the room's corners and
+ * anything inside it), those on the line `axis = from` (within `tol`) move to `axis = to`, and the
+ * walls along the axis stretch with them, so a square room stays square.
+ *
+ * Neighbours keep their shape. Where a moving corner also holds a wall of something else that would
+ * turn (a neighbouring room's side running on in line with the moving side, say), the corner splits:
+ * that wall keeps a corner where it was, and a short wall along the axis joins it to the moved one.
+ * Where the corner runs over the far end of one of the room's own walls along the axis, that wall is
+ * taken in (as when a room grown this way is made smaller again). Whatever the moved walls end up
+ * on or across is joined with a corner, so the plan stays a proper plan.
+ */
+export function stretchCorners(
+  g: PlanGraph,
+  vertexIds: readonly string[],
+  axis: 'x' | 'z',
+  from: number,
+  to: number,
+  opts: { tol?: number; ids?: IdFactory } = {},
+) {
+  const tol = opts.tol ?? VERTEX_TOLERANCE
+  const ids = opts.ids ?? newId
+  const room = new Set(vertexIds)
+  const coord = (p: Vec2) => (axis === 'x' ? p.x : p.z)
+  const target = (p: Vec2): Vec2 => (axis === 'x' ? { x: to, z: p.z } : { x: p.x, z: to })
+  const moving = new Set(vertexIds.filter((id) => g.vertices[id] && Math.abs(coord(g.vertices[id]!) - from) <= tol))
+  const moved: string[] = []
+  const joins: { keep: string; vid: string; like: GWall; dir: Vec2 }[] = []
+
+  for (const first of [...moving]) {
+    let vid = first
+    // Each pass either places this corner or takes in one wall (removing a corner), so it ends.
+    for (;;) {
+      const P = { x: g.vertices[vid]!.x, z: g.vertices[vid]!.z }
+      const Q = target(P)
+      const dist = length(sub(Q, P))
+      if (dist <= VERTEX_TOLERANCE) {
+        moveVertex(g, vid, Q)
+        moved.push(vid)
+        break
+      }
+      const dir = scale(sub(Q, P), 1 / dist)
+      // The walls along the axis ahead of the corner and behind it, and walls that would turn but
+      // must not: something else's, or the room's own running square across (an inner corner of an
+      // L-shaped room that the side was pulled in past). A slanting side of the room itself leans.
+      let ahead: { w: GWall; far: string; s: number } | undefined
+      let behind: { w: GWall; far: string } | undefined
+      const turning: GWall[] = []
+      for (const w of wallsAt(g, vid)) {
+        const far = w.a === vid ? w.b : w.a
+        if (moving.has(far)) continue
+        const d = normalize(sub(g.vertices[far]!, P))
+        const s = dot(sub(g.vertices[far]!, P), dir)
+        if (Math.abs(cross(d, dir)) < 1e-4) {
+          if (s > 0) ahead = { w, far, s }
+          else behind = { w, far }
+        } else if (!room.has(far) || Math.abs(dot(d, dir)) < 1e-4) turning.push(w)
+      }
+      // A wall ahead that ends before the corner gets there.
+      const overrun = ahead && ahead.s <= dist + VERTEX_TOLERANCE ? ahead : undefined
+      if (overrun && !turning.length && room.has(overrun.far)) {
+        // The room's own wall: take it in and carry on from its far end.
+        mergeVertex(g, vid, overrun.far)
+        moving.delete(vid)
+        moving.add(overrun.far)
+        vid = overrun.far
+        continue
+      }
+      if (!turning.length && !overrun) {
+        moveVertex(g, vid, Q)
+        moved.push(vid)
+        break
+      }
+      // Split: the walls that must not move keep a corner here; the rest go with the moved one.
+      const parallel = [behind, ahead].filter((x) => x !== undefined)
+      const like = (parallel.find((x) => room.has(x.far)) ?? parallel[0])?.w ?? turning[0]!
+      const [la, lb] = wallEnds(g, like)
+      const join = { keep: addVertex(g, P, ids), vid, like: { ...like }, dir: sub(lb, la) }
+      for (const w of [...turning, behind?.w, overrun?.w]) {
+        if (!w) continue
+        if (w.a === vid) w.a = join.keep
+        else if (w.b === vid) w.b = join.keep
+      }
+      moveVertex(g, vid, Q)
+      moved.push(vid)
+      joins.push(join)
+      break
+    }
+  }
+
+  // A moved corner that lands on another corner or on a wall joins it, so walls only meet at corners.
+  const renamed = new Map<string, string>()
+  for (const vid of moved) {
+    const p = g.vertices[vid]
+    if (!p) continue
+    const other = nearestVertex(g, p, VERTEX_TOLERANCE, vid)
+    if (other) {
+      mergeVertex(g, other, vid)
+      renamed.set(other, vid)
+      continue
+    }
+    const on = Object.values(g.walls).find((w) => w.a !== vid && w.b !== vid && distanceToSegment(p, g.vertices[w.a]!, g.vertices[w.b]!) <= VERTEX_TOLERANCE)
+    if (on) mergeVertex(g, splitWall(g, on.id, p, ids), vid)
+  }
+  const final = (id: string) => {
+    while (renamed.has(id)) id = renamed.get(id)!
+    return id
+  }
+
+  // Join each split corner to its moved half along the axis, through any corners on the way.
+  for (const j of joins) {
+    const keep = final(j.keep)
+    const vid = final(j.vid)
+    const A = g.vertices[keep]
+    const B = g.vertices[vid]
+    if (!A || !B || keep === vid) continue
+    const ab = sub(B, A)
+    const len2 = dot(ab, ab)
+    const between = Object.entries(g.vertices)
+      .filter(([id, v]) => id !== keep && id !== vid && distanceToSegment(v, A, B) <= VERTEX_TOLERANCE)
+      .map(([id, v]) => ({ id, t: dot(sub(v, A), ab) / len2 }))
+      .filter((c) => c.t > 0 && c.t < 1)
+      .sort((x, y) => x.t - y.t)
+    const chain = [keep, ...between.map((c) => c.id), vid]
+    for (let i = 0; i + 1 < chain.length; i++) {
+      const u = chain[i]!
+      const v = chain[i + 1]!
+      if (wallBetween(g, u, v)) continue
+      // Same way round as the wall it copies, so its left and right finishes face the same rooms.
+      const forward = dot(sub(g.vertices[v]!, g.vertices[u]!), j.dir) >= 0
+      const id = ids('w')
+      g.walls[id] = { ...j.like, id, a: forward ? u : v, b: forward ? v : u }
+    }
+  }
+
+  // A wall that moved or stretched and now runs over a corner, or across another wall (the side was
+  // pulled through something), is split there, so walls still only meet at corners. Pieces that
+  // double up an existing wall go.
+  const touched = new Set([...moved, ...joins.map((j) => j.keep)].map(final))
+  for (let found = true, n = 0; found && n < 1000; n++) {
+    found = false
+    for (const w of Object.values(g.walls)) {
+      if (!touched.has(w.a) && !touched.has(w.b)) continue
+      const [a, b] = wallEnds(g, w)
+      const over = Object.entries(g.vertices).find(
+        ([id, v]) => id !== w.a && id !== w.b && distanceToSegment(v, a, b) <= VERTEX_TOLERANCE && length(sub(v, a)) > VERTEX_TOLERANCE && length(sub(v, b)) > VERTEX_TOLERANCE,
+      )
+      if (over) {
+        mergeVertex(g, splitWall(g, w.id, over[1], ids), over[0])
+        touched.add(over[0])
+        found = true
+        break
+      }
+      for (const o of Object.values(g.walls)) {
+        if (o.a === w.a || o.a === w.b || o.b === w.a || o.b === w.b) continue
+        const [c, d] = wallEnds(g, o)
+        const hit = segmentIntersection(a, b, c, d)
+        if (!hit) continue
+        const p = add(a, scale(sub(b, a), hit.t))
+        const at = splitWall(g, w.id, p, ids)
+        mergeVertex(g, splitWall(g, o.id, p, ids), at)
+        touched.add(at)
+        found = true
+        break
+      }
+      if (found) break
+    }
+  }
+
+  // A split corner left with two walls in a straight line is not needed (the room was made smaller
+  // again, or ran past a neighbour's corner): its walls join back into one.
+  for (const j of joins) healVertex(g, final(j.keep), ids)
+}
+
 /** Removes vertices with no walls. */
 export function pruneVertices(g: PlanGraph) {
   const used = new Set<string>()
@@ -345,3 +519,24 @@ export function pruneVertices(g: PlanGraph) {
   }
   for (const id of Object.keys(g.vertices)) if (!used.has(id)) delete g.vertices[id]
 }
+
+/**
+ * The two ends of every door and window, on their wall's centre line: snap points for drawing
+ * walls and rooms that line up with an opening (a cupboard as wide as its door).
+ */
+export function openingEnds(g: PlanGraph): Vec2[] {
+  const out: Vec2[] = []
+  for (const o of Object.values(g.openings)) {
+    const w = g.walls[o.wallId]
+    if (!w) continue
+    const a = g.vertices[w.a]
+    const b = g.vertices[w.b]
+    if (!a || !b) continue
+    const len = length(sub(b, a))
+    if (len < 1e-6) continue
+    const u = scale(sub(b, a), 1 / len)
+    for (const t of [o.offset - o.width / 2, o.offset + o.width / 2]) if (t > 1e-3 && t < len - 1e-3) out.push(add(a, scale(u, t)))
+  }
+  return out
+}
+

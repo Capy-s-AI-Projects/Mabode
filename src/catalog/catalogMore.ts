@@ -9,6 +9,8 @@ import type { CatalogItem } from './manifest'
 import type { Category, Dims, RoomTag, Style } from './types'
 
 const OUT: RoomTag[] = ['outdoor']
+/** Shade finishes that glow, so diffusers and bulbs read as lights. */
+const GLOWING = ['shade-white', 'shade-linen']
 
 export const MORE_ITEMS: CatalogItem[] = [
   // Beds and kids
@@ -53,9 +55,24 @@ export const MORE_ITEMS: CatalogItem[] = [
   def('printer', 'Printer', 'electronics', d(0.42, 0.36, 0.22), 'printer', {}, { rooms: ['office'], tags: ['printer', 'scanner', 'office'], placement: 'surface', slots: [slot('body', 'Finish', 'plastic-white', ['plastic-white', 'plastic-black', 'space-grey'])], fixed: { tray: 'plastic-black', paper: 'white', screen: 'screen' } }),
   def('headphone-stand', 'Headphones on stand', 'electronics', d(0.2, 0.15, 0.28), 'headphoneStand', {}, { rooms: ['office', 'bedroom'], tags: ['headphones', 'headset', 'stand', 'desk accessory', 'music'], placement: 'surface', slots: [S.wood('frame', 'Stand', 'walnut'), slot('headphones', 'Headphones', 'plastic-black', ['plastic-black', 'plastic-white', 'space-grey', 'brass'])], fixed: { cushions: 'black-leather' } }),
 
+  // Ceiling lights: diffusers, lenses and bulbs glow (shade finishes); the fittings take any metal.
+  def('ceiling-flush', 'Flush ceiling light', 'lighting', d(0.36, 0.36, 0.1), 'flushLight', {}, { rooms: ['living', 'bedroom', 'hallway', 'kitchen', 'bathroom', 'kids', 'office'], tags: ['ceiling light', 'flush light', 'light fitting', 'light', 'round'], styles: ['modern', 'minimal'], colors: ['white'], placement: 'ceiling', slots: [slot('shade', 'Diffuser', 'shade-white', GLOWING), S.metal('base', 'Trim', 'chrome')] }),
+  def('ceiling-semi-flush', 'Semi-flush ceiling light', 'lighting', d(0.4, 0.4, 0.26), 'semiFlush', {}, { rooms: ['living', 'bedroom', 'hallway', 'dining'], tags: ['ceiling light', 'semi-flush', 'light fitting', 'light', 'dome', 'bowl', 'glass'], styles: ['traditional', 'modern'], placement: 'ceiling', slots: [slot('shade', 'Glass', 'shade-white', GLOWING), S.metal('base', 'Fitting', 'brass')] }),
+  def('downlight', 'Recessed downlight', 'lighting', d(0.09, 0.09, 0.01), 'downlight', {}, { rooms: ['kitchen', 'bathroom', 'hallway', 'living', 'office'], tags: ['downlight', 'spotlight', 'recessed light', 'ceiling light', 'light fitting', 'light', 'can light', 'pot light'], styles: ['modern', 'minimal'], placement: 'ceiling', slots: [slot('shade', 'Lens', 'shade-white', GLOWING), S.metal('base', 'Trim', 'steel')] }),
+  def('spotlight-bar', 'Spotlight bar', 'lighting', d(0.6, 0.13, 0.175), 'spotBar', {}, { rooms: ['kitchen', 'living', 'hallway', 'office'], tags: ['spotlight', 'spotlights', 'spot bar', 'track light', 'ceiling light', 'light fitting', 'light'], styles: ['industrial', 'modern'], colors: ['black'], placement: 'ceiling', slots: [S.metal('base', 'Finish', 'black-metal'), slot('shade', 'Lenses', 'shade-white', GLOWING)], resizable: { w: [0.4, 1.2] } }),
+  def('chandelier', 'Chandelier', 'lighting', d(0.7, 0.7, 0.75), 'chandelier', { arms: 6 }, { rooms: ['dining', 'living', 'hallway', 'bedroom'], tags: ['chandelier', 'candle', 'ceiling light', 'light fitting', 'light', 'pendant'], styles: ['traditional'], colors: ['gold'], placement: 'ceiling', slots: [S.metal('base', 'Frame', 'brass'), slot('shade', 'Bulbs', 'shade-white', GLOWING)], fixed: { candle: 'white' } }),
+  def('chandelier-shades', 'Chandelier with shades', 'lighting', d(0.76, 0.76, 0.75), 'chandelier', { arms: 5, shades: true }, { rooms: ['dining', 'living', 'bedroom'], tags: ['chandelier', 'lampshades', 'ceiling light', 'light fitting', 'light', 'pendant'], styles: ['traditional', 'industrial'], colors: ['black'], placement: 'ceiling', slots: [S.metal('base', 'Frame', 'black-metal'), slot('shade', 'Shades', 'shade-linen', GLOWING)], fixed: { candle: 'white' } }),
+  def('linear-pendant', 'Linear pendant', 'lighting', d(1.2, 0.08, 0.9), 'linearPendant', {}, { rooms: ['dining', 'kitchen', 'office'], tags: ['pendant', 'linear', 'bar light', 'ceiling light', 'light fitting', 'light', 'dining table', 'kitchen island'], styles: ['modern', 'industrial'], colors: ['black'], placement: 'ceiling', slots: [S.metal('base', 'Bar', 'black-metal'), slot('shade', 'Diffuser', 'shade-white', GLOWING)], fixed: { cord: 'steel' }, resizable: { w: [0.6, 1.8] } }),
+
   // Fireplace
   def('fireplace', 'Fireplace', 'decor', d(1.4, 0.32, 1.15), 'fireplace', { fire: true }, { rooms: ['living'], tags: ['fireplace', 'fire', 'mantel', 'chimney', 'hearth'], styles: ['traditional'], placement: 'wall', mountHeight: 0, slots: [slot('surround', 'Surround', 'white', [...LACQUERS, 'marble', 'concrete', 'granite']), slot('mantel', 'Mantel', 'oak', [...WOODS, ...LACQUERS, 'marble'])], fixed: { hearth: 'granite', firebox: 'black', logs: 'walnut', flame: 'flame' }, surfaceHeight: 1.15 }),
   def('fireplace-modern', 'Modern fireplace', 'decor', d(1.6, 0.3, 1.0), 'fireplace', { fire: true }, { rooms: ['living'], tags: ['fireplace', 'fire', 'mantel', 'hearth'], styles: ['modern', 'minimal'], placement: 'wall', mountHeight: 0, slots: [slot('surround', 'Surround', 'concrete', [...LACQUERS, 'marble', 'concrete', 'granite']), slot('mantel', 'Mantel', 'concrete', [...WOODS, ...LACQUERS, 'concrete'])], fixed: { hearth: 'concrete', firebox: 'black', logs: 'walnut', flame: 'flame' }, surfaceHeight: 1.0 }),
+
+  // Stairs (PLAN.md §13.5): the number of steps follows the height, so they fit any floor-to-floor height.
+  def('stairs-straight', 'Straight stairs', 'stairs', d(0.9, 3.8, 2.8), 'stairStraight', {}, { rooms: ['hallway', 'living'], tags: ['stairs', 'staircase', 'steps', 'straight stairs', 'flight'], styles: ['modern', 'scandinavian'], slots: [S.wood('treads', 'Treads', 'oak'), slot('frame', 'Strings and rail', 'white', [...LACQUERS, ...WOODS, ...METALS])], resizable: { w: [0.7, 1.4], d: [2.4, 4.8], h: [1.8, 4.0] } }),
+  def('stairs-l', 'L-shaped stairs', 'stairs', d(2.4, 3.0, 2.8), 'stairL', { flight: 0.9 }, { rooms: ['hallway', 'living'], tags: ['stairs', 'staircase', 'steps', 'l-shaped stairs', 'landing', 'quarter turn'], styles: ['modern', 'scandinavian'], slots: [S.wood('treads', 'Treads', 'oak'), slot('frame', 'Strings and rail', 'white', [...LACQUERS, ...WOODS, ...METALS])], resizable: { w: [1.8, 3.6], d: [2.0, 4.4], h: [1.8, 4.0] } }),
+  def('stairs-u', 'U-shaped stairs', 'stairs', d(2.0, 2.8, 2.8), 'stairU', { flight: 0.9 }, { rooms: ['hallway', 'living'], tags: ['stairs', 'staircase', 'steps', 'u-shaped stairs', 'landing', 'half turn', 'dog-leg'], styles: ['modern', 'traditional'], slots: [S.wood('treads', 'Treads', 'oak'), slot('frame', 'Strings and rail', 'white', [...LACQUERS, ...WOODS, ...METALS])], resizable: { w: [1.6, 3.2], d: [2.0, 4.4], h: [1.8, 4.0] } }),
+  def('stairs-spiral', 'Spiral stairs', 'stairs', d(1.6, 1.6, 2.8), 'stairSpiral', {}, { rooms: ['hallway', 'living'], tags: ['stairs', 'staircase', 'steps', 'spiral staircase', 'winding stairs', 'helical'], styles: ['industrial', 'modern'], slots: [slot('treads', 'Treads', 'oak', [...WOODS, ...METALS]), S.metal('frame', 'Pole and rail', 'black-metal')], resizable: { w: [1.2, 2.2], d: [1.2, 2.2], h: [1.8, 4.0] } }),
 ]
 
 /** Another version of an existing item: its own id and name, with some settings changed. */
@@ -64,6 +81,10 @@ export interface Variant {
   id: string
   name: string
   dims?: Dims
+  /** Height of the top things stand on; by default the base item's, scaled with the height. */
+  surfaceHeight?: number
+  /** Wall items: height of the bottom; by default the base item's middle stays where it was. */
+  mountHeight?: number
   params?: Record<string, number | string | boolean>
   /** New default finish per material slot. */
   finishes?: Record<string, string>
@@ -77,16 +98,34 @@ export interface Variant {
 
 const v = (base: string, id: string, name: string, o: Omit<Variant, 'base' | 'id' | 'name'> = {}): Variant => ({ base, id, name, ...o })
 
+/**
+ * Items that were the same model as another in a different colour or material, from before every
+ * item's colours and textures could be chosen. No longer listed (pick the base item and change its
+ * colour); kept so homes that use them still open as they were.
+ */
+export const COLOUR_COPIES = new Set([
+  'sofa-3-oatmeal', 'sofa-2-blue', 'sofa-4-linen', 'armchair-leather', 'armchair-blush', 'armchair-terracotta', 'loveseat-charcoal', 'pouf-leather',
+  'chair-wood-walnut', 'chair-wood-black', 'chair-upholstered-velvet', 'chair-shell-black', 'stool-bar-black', 'stool-counter-oak', 'office-chair-white',
+  'dining-trestle-marble', 'coffee-walnut', 'side-round-marble', 'desk-drawers-white',
+  'sideboard-walnut', 'tv-unit-walnut', 'dresser-oak', 'dresser-wide-sage', 'nightstand-walnut', 'nightstand-white', 'wardrobe-2-oak', 'wardrobe-3-white',
+  'bookcase-oak', 'bookcase-wide-black', 'shelf-low-oak', 'toy-box-white', 'bed-queen-velvet', 'bunk-bed-oak',
+  'lamp-floor-linen', 'lamp-floor-globe-brass', 'lamp-table-ceramic', 'lamp-desk-white', 'pendant-dome-brass', 'sconce-brass',
+  'rug-stripe-200', 'rug-border-160', 'rug-blue-160', 'rug-rust-120', 'runner-stripe', 'curtains-velvet', 'curtains-grey', 'curtains-wide-white',
+  'art-large-ocean', 'art-large-clay', 'art-wide-mustard', 'art-tall-blush', 'art-small-navy', 'art-small-sage', 'vase-black', 'plant-table-white',
+  'kitchen-base-120-sage', 'kitchen-base-120-navy', 'kitchen-island-marble', 'microwave-black', 'kettle-steel', 'toaster-black',
+  'vanity-60-oak', 'towel-rail-brass', 'sun-lounger-white', 'piano-walnut',
+])
+
 export const VARIANTS: Variant[] = [
   // Sofas and armchairs
   v('sofa-3', 'sofa-3-oatmeal', 'Oatmeal three-seat sofa', { finishes: { body: 'oatmeal', legs: 'oak' }, styles: ['scandinavian'], colors: ['beige'] }),
-  v('sofa-3', 'sofa-3-leather', 'Leather sofa', { params: { seats: 3, arm: 'slim', legs: 'metal' }, finishes: { body: 'cognac', legs: 'black-metal' }, styles: ['mid-century', 'industrial'], colors: ['brown'], tags: ['leather'] }),
-  v('sofa-3', 'sofa-3-velvet', 'Green velvet sofa', { params: { seats: 3, arm: 'round' }, finishes: { body: 'forest', legs: 'brass' }, styles: ['traditional'], colors: ['green'], tags: ['velvet'] }),
+  v('sofa-3', 'sofa-3-leather', 'Mid-century sofa', { params: { seats: 3, arm: 'slim', legs: 'metal' }, finishes: { body: 'cognac', legs: 'black-metal' }, styles: ['mid-century', 'industrial'], colors: ['brown'], tags: ['leather'] }),
+  v('sofa-3', 'sofa-3-velvet', 'Round-arm sofa', { params: { seats: 3, arm: 'round' }, finishes: { body: 'forest', legs: 'brass' }, styles: ['traditional'], colors: ['green'], tags: ['velvet'] }),
   v('sofa-2', 'sofa-2-blue', 'Blue two-seat sofa', { finishes: { body: 'ocean', legs: 'walnut' }, styles: ['mid-century'], colors: ['blue'] }),
   v('sofa-2', 'sofa-2-boucle', 'Bouclé two-seat sofa', { params: { seats: 2, arm: 'round', legs: 'plinth' }, finishes: { body: 'boucle' }, styles: ['minimal'], colors: ['white'], tags: ['boucle', 'curved'] }),
   v('sofa-4', 'sofa-4-linen', 'Large linen sofa', { params: { seats: 4 }, finishes: { body: 'linen', legs: 'oak' }, styles: ['scandinavian'], colors: ['beige'] }),
-  v('sofa-chaise-right', 'sofa-chaise-grey', 'Grey corner sofa', { dims: d(2.8, 1.7, 0.82), finishes: { body: 'stone-grey', legs: 'black-metal' }, colors: ['grey'], tags: ['corner sofa'] }),
-  v('armchair-lounge', 'armchair-mustard', 'Mustard armchair', { params: { seats: 1, arm: 'slim' }, finishes: { body: 'mustard', legs: 'walnut' }, styles: ['mid-century'], colors: ['yellow'] }),
+  v('sofa-chaise-right', 'sofa-chaise-grey', 'Large corner sofa', { dims: d(2.8, 1.7, 0.82), finishes: { body: 'stone-grey', legs: 'black-metal' }, colors: ['grey'], tags: ['corner sofa'] }),
+  v('armchair-lounge', 'armchair-mustard', 'Slim-arm armchair', { params: { seats: 1, arm: 'slim' }, finishes: { body: 'mustard', legs: 'walnut' }, styles: ['mid-century'], colors: ['yellow'] }),
   v('armchair-lounge', 'armchair-leather', 'Leather armchair', { finishes: { body: 'cognac', legs: 'walnut' }, styles: ['traditional', 'mid-century'], colors: ['brown'], tags: ['leather', 'reading chair'] }),
   v('armchair-club', 'armchair-blush', 'Pink club chair', { finishes: { body: 'blush' }, colors: ['pink'], tags: ['velvet'] }),
   v('armchair-accent', 'armchair-terracotta', 'Terracotta accent chair', { finishes: { body: 'terracotta' }, colors: ['orange'] }),
@@ -112,8 +151,8 @@ export const VARIANTS: Variant[] = [
 
   // Tables
   v('dining-160', 'dining-140', 'Small dining table', { dims: d(1.4, 0.8, 0.75) }),
-  v('dining-160', 'dining-180-walnut', 'Walnut dining table', { dims: d(1.8, 0.9, 0.75), finishes: { top: 'walnut', legs: 'walnut' }, styles: ['mid-century'] }),
-  v('dining-160', 'dining-200-white', 'White dining table', { dims: d(2.0, 0.95, 0.75), finishes: { top: 'white', legs: 'white' }, styles: ['minimal'], colors: ['white'] }),
+  v('dining-160', 'dining-180-walnut', 'Dining table for six', { dims: d(1.8, 0.9, 0.75), finishes: { top: 'walnut', legs: 'walnut' }, styles: ['mid-century'] }),
+  v('dining-160', 'dining-200-white', 'Dining table for eight', { dims: d(2.0, 0.95, 0.75), finishes: { top: 'white', legs: 'white' }, styles: ['minimal'], colors: ['white'] }),
   v('dining-160', 'dining-hairpin', 'Industrial dining table', { params: { base: 'hairpin', top: 0.04 }, finishes: { top: 'oak', legs: 'black-metal' }, styles: ['industrial'] }),
   v('dining-trestle', 'dining-trestle-marble', 'Marble dining table', { finishes: { top: 'marble' }, styles: ['modern'], tags: ['marble'] }),
   v('dining-round', 'dining-round-120', 'Large round dining table', { dims: d(1.25, 1.25, 0.75), finishes: { top: 'walnut' } }),
@@ -123,8 +162,8 @@ export const VARIANTS: Variant[] = [
   v('coffee-round', 'coffee-round-marble', 'Round marble coffee table', { params: { shape: 'round', base: 'pedestal' }, finishes: { top: 'marble' }, tags: ['marble'] }),
   v('coffee-round', 'coffee-round-small', 'Small round coffee table', { dims: d(0.6, 0.6, 0.4) }),
   v('side-round', 'side-round-marble', 'Marble side table', { finishes: { top: 'marble' }, tags: ['marble'] }),
-  v('side-square', 'side-square-oak', 'Oak side table', { params: { base: 'four' }, finishes: { top: 'oak', legs: 'oak' } }),
-  v('console', 'console-walnut', 'Walnut console table', { dims: d(1.4, 0.35, 0.8), finishes: { top: 'walnut', legs: 'walnut' }, rooms: ['hallway', 'living'] }),
+  v('side-square', 'side-square-oak', 'Four-legged side table', { params: { base: 'four' }, finishes: { top: 'oak', legs: 'oak' } }),
+  v('console', 'console-walnut', 'Long console table', { dims: d(1.4, 0.35, 0.8), finishes: { top: 'walnut', legs: 'walnut' }, rooms: ['hallway', 'living'] }),
   v('console', 'console-hallway', 'Narrow hallway table', { dims: d(1.0, 0.28, 0.8), params: { base: 'hairpin' }, finishes: { legs: 'black-metal' }, rooms: ['hallway'], tags: ['entryway'] }),
   v('desk', 'desk-120', 'Compact desk', { dims: d(1.2, 0.6, 0.75) }),
   v('desk', 'desk-160', 'Large desk', { dims: d(1.6, 0.8, 0.75), finishes: { top: 'walnut' } }),
@@ -135,10 +174,10 @@ export const VARIANTS: Variant[] = [
 
   // Storage
   v('sideboard', 'sideboard-walnut', 'Walnut sideboard', { finishes: { body: 'walnut', front: 'walnut', legs: 'walnut' }, styles: ['mid-century'] }),
-  v('sideboard', 'sideboard-white', 'White sideboard', { dims: d(1.6, 0.42, 0.75), finishes: { body: 'white', front: 'white', legs: 'oak' }, styles: ['scandinavian'] }),
-  v('sideboard', 'sideboard-black', 'Black sideboard', { params: { doors: 4, base: 'hairpin' }, dims: d(2.0, 0.45, 0.72), finishes: { body: 'black', front: 'black' }, styles: ['industrial'] }),
+  v('sideboard', 'sideboard-white', 'Compact sideboard', { dims: d(1.6, 0.42, 0.75), finishes: { body: 'white', front: 'white', legs: 'oak' }, styles: ['scandinavian'] }),
+  v('sideboard', 'sideboard-black', 'Four-door sideboard', { params: { doors: 4, base: 'hairpin' }, dims: d(2.0, 0.45, 0.72), finishes: { body: 'black', front: 'black' }, styles: ['industrial'] }),
   v('tv-unit', 'tv-unit-walnut', 'Walnut TV unit', { finishes: { body: 'walnut', front: 'walnut', legs: 'walnut' } }),
-  v('tv-bench', 'tv-bench-white', 'White TV bench', { dims: d(1.6, 0.4, 0.4), finishes: { body: 'white', front: 'white' } }),
+  v('tv-bench', 'tv-bench-white', 'Compact TV bench', { dims: d(1.6, 0.4, 0.4), finishes: { body: 'white', front: 'white' } }),
   v('dresser', 'dresser-oak', 'Oak chest of drawers', { finishes: { body: 'oak', front: 'oak' } }),
   v('dresser', 'dresser-tall', 'Tall chest of drawers', { dims: d(0.8, 0.45, 1.25), params: { doors: 0, drawers: 5, base: 'plinth', handles: 'bar' } }),
   v('dresser-wide', 'dresser-wide-sage', 'Sage dresser', { finishes: { body: 'sage', front: 'sage' }, colors: ['green'] }),
@@ -165,7 +204,7 @@ export const VARIANTS: Variant[] = [
   v('bed-queen', 'bed-queen-velvet', 'Velvet queen bed', { finishes: { frame: 'forest', headboard: 'forest' }, colors: ['green'], tags: ['velvet', 'upholstered bed'] }),
   v('bed-king', 'bed-king-upholstered', 'Upholstered king bed', { params: { headboard: 'upholstered' }, finishes: { frame: 'oatmeal', headboard: 'oatmeal' } }),
   v('bed-single', 'bed-single-kids', "Child's bed", { dims: d(0.98, 1.68, 0.85), rooms: ['kids'], finishes: { bedding: 'ocean' } }),
-  v('bed-single', 'bed-single-oak', 'Oak single bed', { params: { headboard: 'slats' }, finishes: { frame: 'oak' } }),
+  v('bed-single', 'bed-single-oak', 'Slatted single bed', { params: { headboard: 'slats' }, finishes: { frame: 'oak' } }),
 
   // Lighting
   v('lamp-floor-drum', 'lamp-floor-linen', 'Linen floor lamp', { finishes: { shade: 'shade-linen', base: 'brass' } }),
@@ -178,7 +217,7 @@ export const VARIANTS: Variant[] = [
   v('sconce', 'sconce-brass', 'Brass wall light', { finishes: { base: 'brass' } }),
 
   // Rugs and curtains
-  v('rug-200x300', 'rug-250x350', 'Rug 250 × 350', { dims: d(3.5, 2.5, 0.012), finishes: { rug: 'rug-grey' } }),
+  v('rug-200x300', 'rug-250x350', 'Rug 350 × 250', { dims: d(3.5, 2.5, 0.012), finishes: { rug: 'rug-grey' } }),
   v('rug-200x300', 'rug-stripe-200', 'Striped rug', { finishes: { rug: 'rug-stripe' } }),
   v('rug-160x230', 'rug-border-160', 'Bordered rug', { finishes: { rug: 'rug-border' } }),
   v('rug-160x230', 'rug-blue-160', 'Blue rug', { finishes: { rug: 'rug-blue' }, colors: ['blue'] }),
@@ -199,7 +238,7 @@ export const VARIANTS: Variant[] = [
   v('art-small', 'art-small-navy', 'Small navy print', { finishes: { art: 'navy' } }),
   v('art-small', 'art-small-sage', 'Small green print', { finishes: { art: 'sage' } }),
   v('mirror-round', 'mirror-round-small', 'Small round mirror', { dims: d(0.5, 0.03, 0.5), rooms: ['bathroom', 'hallway'] }),
-  v('mirror-tall', 'mirror-wide', 'Wide mirror', { dims: d(1.0, 0.03, 0.7), rooms: ['hallway', 'bathroom'] }),
+  v('mirror-tall', 'mirror-wide', 'Wide mirror', { dims: d(1.0, 0.03, 0.7), mountHeight: 1.15, rooms: ['hallway', 'bathroom'] }),
   v('vase', 'vase-tall', 'Tall vase', { dims: d(0.2, 0.2, 0.45), finishes: { body: 'terracotta-pot' } }),
   v('vase', 'vase-black', 'Black vase', { finishes: { body: 'black' } }),
   v('vase-stems', 'vase-stems-tall', 'Tall vase with stems', { dims: d(0.18, 0.18, 0.6) }),

@@ -4,10 +4,13 @@
  * - wall: slides along the wall face under the pointer, at its mounting height.
  * - surface: lands on the table/sideboard under the pointer (and moves with it), else the floor.
  * - ceiling: hangs from the ceiling.
- * Holding Cmd/Ctrl turns snapping off.
+ * - free: slides over a level at its own height, with no snapping at all (its arrows move it up
+ *   and down, see `dragAxis`).
+ * Holding Cmd/Ctrl turns snapping off. An item's own placement (`Item.placement`) overrides its
+ * catalog entry's.
  */
-import { itemBox, itemDims } from '../document/commands'
-import type { Item, Level } from '../document/types'
+import { itemBox, itemDims, placementOf } from '../document/commands'
+import type { Item, ItemPlacement, Level } from '../document/types'
 import { hasKneeSpace, tucksUnder, type CatalogItem } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
 import type { Dims } from '../catalog/types'
@@ -46,6 +49,8 @@ export interface PoseInput {
   /** Items that are moving, so they do not snap to themselves. */
   moving: ReadonlySet<string>
   noSnap: boolean
+  /** How the item is placed; its catalog entry's placement when not given. */
+  placement?: ItemPlacement
 }
 
 /** Height of an item's top surface, scaled with its height. */
@@ -55,24 +60,33 @@ export function surfaceTop(item: Item): number | null {
   return item.position.y + a.surfaceHeight * (itemDims(item).h / a.dims.h)
 }
 
-function inside(b: PlanBox, p: Vec2, shrink = 0.02): boolean {
+export function inside(b: PlanBox, p: Vec2, shrink = 0.02): boolean {
   const { ax, az } = axes(b.rot)
   const rel = sub(p, { x: b.x, z: b.z })
   return Math.abs(dot(rel, ax)) <= b.w / 2 - shrink && Math.abs(dot(rel, az)) <= b.d / 2 - shrink
 }
 
-/** Things that block or align furniture on the floor. */
+/** Things that block or align furniture on the floor. Free items ignore overlaps altogether. */
 export const isFloorBlocker = (item: Item) => {
   const a = getAsset(item.assetId)
-  return !!a && a.placement === 'floor' && a.category !== 'rugs' && !item.hostId
+  return !!a && placementOf(item, a) === 'floor' && a.category !== 'rugs' && !item.hostId
 }
 
 export function computePose(i: PoseInput): Pose | null {
   const { asset, dims } = i
+  const placement = i.placement ?? asset.placement
   const g = i.grab ?? { x: 0, z: 0 }
   const base = { guides: [] as AlignGuide[], measures: [] as Measure[] }
 
-  if (asset.placement === 'wall') {
+  if (placement === 'free') {
+    // Anywhere: over a level at the item's own height, on a 1 cm grid unless Cmd/Ctrl is held.
+    const p = pointOnPlane(i.clientX, i.clientY, i.y)
+    if (!p) return null
+    const snap = (v: number) => (i.noSnap ? v : Math.round(v * 100) / 100)
+    return { ...base, x: snap(p.x + g.x), z: snap(p.z + g.z), y: i.y, rot: i.rot, hostId: null }
+  }
+
+  if (placement === 'wall') {
     // The face under the cursor; the item slides along it and up and down it.
     const ray = pointerRay(i.clientX, i.clientY)
     const hit = ray && rayToWallFace(ray.o, ray.d, i.faces, (id) => visibleWallHeight(i.level, id))
@@ -85,7 +99,7 @@ export function computePose(i: PoseInput): Pose | null {
     return { ...base, x: point.x, z: point.z, y, rot, hostId: hit.face.wallId }
   }
 
-  if (asset.placement === 'surface') {
+  if (placement === 'surface') {
     const hosts = Object.values(i.level.items)
       .filter((it) => !i.moving.has(it.id) && surfaceTop(it) !== null)
       .sort((a, b) => surfaceTop(b)! - surfaceTop(a)!)
@@ -99,8 +113,8 @@ export function computePose(i: PoseInput): Pose | null {
   const p = pointOnPlane(i.clientX, i.clientY, 0)
   if (!p) return null
   let box: PlanBox = { x: p.x + g.x, z: p.z + g.z, w: dims.w, d: dims.d, rot: i.rot }
-  const y = asset.placement === 'ceiling' ? Math.max(0, (i.level.wallHeight ?? 2.6) - dims.h) : 0
-  if (i.noSnap || asset.placement === 'ceiling' || asset.placement === 'surface') return { ...base, x: box.x, z: box.z, y, rot: box.rot, hostId: null }
+  const y = placement === 'ceiling' ? Math.max(0, (i.level.wallHeight ?? 2.6) - dims.h) : 0
+  if (i.noSnap || placement === 'ceiling' || placement === 'surface') return { ...base, x: box.x, z: box.z, y, rot: box.rot, hostId: null }
 
   const tol = Math.max(0.05, pixelTolerance(p, 14))
   let snapped = false
@@ -112,7 +126,7 @@ export function computePose(i: PoseInput): Pose | null {
     }
   }
   const others = Object.values(i.level.items)
-    .filter((it) => !i.moving.has(it.id) && getAsset(it.assetId)?.placement === 'floor')
+    .filter((it) => !i.moving.has(it.id) && placementOf(it) === 'floor')
     .map(itemBox)
   const al = alignWith(box, others, tol)
   // Against a wall, only slide along it.

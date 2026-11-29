@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react'
-import { MeshStandardMaterial, Shape, ShapeGeometry, Vector2 } from 'three'
+import { memo, useEffect, useLayoutEffect, useMemo } from 'react'
+import { MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import type { Room } from '../document/types'
 import { useViewStore } from '../state/viewStore'
@@ -7,25 +7,60 @@ import { focusSphere, roomSphere } from './CameraRig'
 import { useSun } from './Lighting'
 import { materialFor } from './materials'
 import { cmdUpdateRoom } from '../document/commands'
-import { useDocStore } from '../state/documentStore'
+import { levelIn, useDocStore, useLevelScope } from '../state/documentStore'
+import { clipToConvex, insetPolygon, signedArea } from '../kernel/polygon'
+import type { Vec2 } from '../kernel/vec'
+import { stairHoles } from './stairs'
+import { releaseAction } from '../kernel/gestures'
+import { isArmed, pressFor, wasClick } from './pressing'
+import { shadowsChanged } from './sceneAccess'
+import { useTrace } from '../state/underlay'
 
-const isClick = (e: ThreeEvent<MouseEvent>) => e.delta <= 4 && useViewStore.getState().tool === 'select'
 
-function RoomFloor({ room, selected }: { room: Room; selected: boolean }) {
+const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Room; selected: boolean; holes: readonly Vec2[][] }) {
   const controls = useThree((s) => s.controls)
   const select = useViewStore((s) => s.select)
 
   const geometry = useMemo(() => {
-    const g = new ShapeGeometry(new Shape(room.polygon.map((p) => new Vector2(p.x, -p.z))))
+    const shape = new Shape(room.polygon.map((p) => new Vector2(p.x, -p.z)))
+    // Stairwells from the floor below (PLAN.md §13.5): the part of each opening in this room, a
+    // millimetre in so it never touches the room's own edge.
+    for (const piece of holes) {
+      const part = clipToConvex(room.polygon, piece)
+      if (part.length < 3 || Math.abs(signedArea(part)) < 0.01) continue
+      const inside = insetPolygon(part, part.map(() => 0.001))
+      shape.holes.push(new Path(inside.map((p) => new Vector2(p.x, -p.z))))
+    }
+    const g = new ShapeGeometry(shape)
     g.rotateX(-Math.PI / 2)
     return g
-  }, [room.polygon])
+  }, [room.polygon, holes])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useLayoutEffect(shadowsChanged)
+  // With a floor finish picked, the floor under the pointer shows it before the click.
+  const preview = useViewStore((s) => (s.brush?.target === 'floor' && s.paintPreview && 'roomKey' in s.paintPreview && s.paintPreview.roomKey === room.key ? s.brush.finish : null))
+  const floor = preview ?? room.floor
+  // A floor plan image being traced shows through the floors in Build mode (PLAN.md §13.3).
+  const building = useViewStore((s) => s.mode === 'build')
+  const overPlan = useTrace((s) => s.showing)
+  // Only the floor being edited lies over the image; the floors below are just for looking at.
+  const otherFloor = useLevelScope() !== null
+  const seeThrough = building && overPlan && !otherFloor
+  const invalidate = useThree((s) => s.invalidate)
   // Floors share materials per finish; a selected floor gets its own so the highlight stays local.
-  const material = useMemo(() => materialFor(room.floor, [], { tag: selected ? `sel-${room.key}` : undefined }), [room.floor, selected, room.key])
+  const material = useMemo(() => materialFor(floor, [], { tag: selected ? `sel-${room.key}` : seeThrough ? 'see-through' : undefined }), [floor, selected, seeThrough, room.key])
   useEffect(() => {
     material.emissive.set(selected ? '#3b82f6' : '#000000')
     material.emissiveIntensity = selected ? 0.18 : 0
   }, [material, selected])
+  useEffect(() => {
+    if (material.transparent === seeThrough) return
+    material.transparent = seeThrough
+    material.opacity = seeThrough ? 0.3 : 1
+    material.depthWrite = !seeThrough
+    material.needsUpdate = true
+    invalidate()
+  }, [material, seeThrough, invalidate])
 
   return (
     <mesh
@@ -34,21 +69,35 @@ function RoomFloor({ room, selected }: { room: Room; selected: boolean }) {
       receiveShadow
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation()
-        if (!isClick(e)) return
         const v = useViewStore.getState()
-        if (v.brush?.target === 'floor') useDocStore.getState().apply('Change floor', cmdUpdateRoom(room.key, { floor: v.brush.finish }))
-        else if (v.mode === 'build' || v.mode === 'style') select({ kind: 'room', id: room.key })
-        else select(null)
+        if (!wasClick(e) || (v.tool !== 'select' && !v.brush)) return
+        const action = releaseAction(pressFor('room', { selected: v.selection?.kind === 'room' && v.selection.id === room.key }))
+        if (action === 'apply') {
+          if (v.brush?.target === 'floor') useDocStore.getState().apply('Change floor', cmdUpdateRoom(room.key, { floor: v.brush.finish }))
+        } else if (action === 'select') select({ kind: 'room', id: room.key })
+        else if (action === 'deselect') select(null)
+      }}
+      onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+        const v = useViewStore.getState()
+        if (v.brush?.target !== 'floor' || v.tool !== 'select') return
+        e.stopPropagation()
+        document.body.style.cursor = 'crosshair'
+        v.setPaintPreview({ roomKey: room.key })
+      }}
+      onPointerOut={() => {
+        const v = useViewStore.getState()
+        if (v.brush) document.body.style.cursor = ''
+        if (v.paintPreview && 'roomKey' in v.paintPreview && v.paintPreview.roomKey === room.key) v.setPaintPreview(null)
       }}
       onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation()
-        if (useViewStore.getState().tool === 'select') focusSphere(controls, roomSphere(room.polygon))
+        if (!isArmed()) focusSphere(controls, roomSphere(room.polygon), room.name)
       }}
     >
       <primitive object={material} attach="material" />
     </mesh>
   )
-}
+})
 
 /** Ceilings, shown only in Walk view (from outside they would hide the rooms). */
 export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
@@ -66,6 +115,7 @@ export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
   // Lit from below in reality (bounced daylight); a little glow stands in for that, fading at night.
   const daylight = useSun().daylight
   const material = useMemo(() => new MeshStandardMaterial({ color: '#f4f2ee', emissive: '#f4f2ee', roughness: 1 }), [])
+  useLayoutEffect(shadowsChanged)
   material.emissiveIntensity = 0.04 + 0.46 * daylight
   useEffect(() => () => material.dispose(), [material])
   return (
@@ -79,10 +129,18 @@ export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
 
 export function Floors({ rooms }: { rooms: Room[] }) {
   const selection = useViewStore((s) => s.selection)
+  const scope = useLevelScope()
+  // The furniture of the floor below, for the stairs that come up through this one.
+  const below = useDocStore((s) => {
+    const levels = s.project.levels
+    return levels[levels.indexOf(levelIn(s.project, scope ?? s.activeLevelId)) - 1]?.items
+  })
+  const holesKey = JSON.stringify(stairHoles(below))
+  const holes = useMemo(() => JSON.parse(holesKey) as Vec2[][], [holesKey])
   return (
     <group>
       {rooms.map((r) => (
-        <RoomFloor key={r.key} room={r} selected={selection?.kind === 'room' && selection.id === r.key} />
+        <RoomFloor key={r.key} room={r} selected={!scope && selection?.kind === 'room' && selection.id === r.key} holes={holes} />
       ))}
     </group>
   )
@@ -98,7 +156,7 @@ export function Ground({ center }: { center: { x: number; z: number } }) {
       receiveShadow
       onClick={(e) => {
         e.stopPropagation()
-        if (isClick(e)) select(null)
+        if (wasClick(e) && !isArmed()) select(null)
       }}
     >
       <circleGeometry args={[300, 64]} />

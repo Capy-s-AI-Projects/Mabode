@@ -3,10 +3,12 @@
  * and resize rules, and save it to My items. Opens over the whole window.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowLeft, ChevronRight, Copy, FlipHorizontal2, FlipVertical2, Redo2, Repeat, RotateCw, Trash2, Undo2, ArrowDownToLine } from 'lucide-react'
-import { Group, Mesh } from 'three'
-import { designBounds, partBounds, partToPrimitive, type DesignPart, type Rule, type V3 } from '../catalog/design'
-import { finish } from '../catalog/finishes'
+import { formatDims, formatSize, parseLength } from '../kernel/units'
+import { currentUnits, useUnits } from '../state/documentStore'
+import { ArrowLeft, ChevronRight, Copy, FlipHorizontal2, FlipVertical2, Redo2, Repeat, RotateCw, Trash2, Undo2, ArrowDownToLine, Squircle } from 'lucide-react'
+import { Group, Mesh, type MeshStandardMaterial } from 'three'
+import { anyRounded, designBounds, edgeRadius, ORIGINAL, partBounds, partToPrimitive, type DesignPart, type Rule, type V3 } from '../catalog/design'
+import { specialTexture, texturesFor } from '../catalog/finishes'
 import { CATEGORY_LABELS } from '../catalog/manifest'
 import type { Category, Placement } from '../catalog/types'
 import {
@@ -17,19 +19,26 @@ import {
   ITEM_FINISHES,
   mirrorSelected,
   PALETTE,
+  pickAllEdges,
+  pickedEdges,
   repeatSelected,
+  roundPicked,
   saveDesign,
   setRule,
+  startRounding,
+  stopRounding,
   updateParts,
   useDesigner,
   type DesignSlot,
   type PaletteEntry,
 } from '../state/designer'
 import { materialFor } from '../scene/materials'
-import { primitiveGeometry } from '../scene/modelBuilder'
+import { pieceMaterial, primitiveGeometry } from '../scene/modelBuilder'
 import { renderObject } from '../scene/thumbnails'
+import { EDGE_IDS, edgeLimit } from '../kernel/filletBox'
+import { describeFinish, FinishEditor } from '../ui/ColourPicker'
 import { NumberField } from '../ui/fields'
-import { Swatch, SwatchDot } from '../ui/StyleDrawer'
+import { SwatchDot } from '../ui/StyleDrawer'
 import { DesignerScene, type ViewPreset } from './DesignerScene'
 
 const DEG = Math.PI / 180
@@ -123,13 +132,40 @@ const RULES: Record<'x' | 'y' | 'z', { value: Rule; label: string }[]> = {
   ],
 }
 
+/** Whether a slot holds pieces of an imported model (which can keep their own look). */
+const hasPieces = (parts: readonly DesignPart[], slot: string) => parts.some((p) => p.slot === slot && p.shape.shape === 'mesh')
+
+const finishName = (id: string) => (id === ORIGINAL ? 'Original' : describeFinish(id))
+/** Every texture furniture can have: woods, fabrics, metals, stone, paint and the patterned ones. */
+const ITEM_TEXTURES = texturesFor(ITEM_FINISHES).filter((t) => !specialTexture(t))
+
+/** A finish sample; "Original" shows the colours of the imported pieces in the slot. */
+function FinishDot({ id, slot }: { id: string; slot?: string }) {
+  const parts = useDesigner((s) => s.parts)
+  if (id !== ORIGINAL) return <SwatchDot id={id} />
+  const materials = parts.filter((p) => p.slot === slot).map((p) => pieceMaterial(p.shape) as MeshStandardMaterial | null)
+  const colours = [...new Set(materials.map((m) => m?.color?.getHexString()).filter((c): c is string => !!c))].slice(0, 4)
+  const first = `#${colours[0] ?? 'd6d1c9'}`
+  // Textured materials (their colour is often plain white) get a pattern so they read as a texture.
+  const background =
+    colours.length > 1
+      ? `conic-gradient(${colours.map((c) => `#${c}`).join(', ')}, ${first})`
+      : materials.some((m) => m?.map)
+        ? `repeating-linear-gradient(45deg, ${first} 0 3px, color-mix(in srgb, ${first} 70%, #8a8178) 3px 5px)`
+        : first
+  return <span className="inline-block h-5 w-5 shrink-0 rounded-full ring-1 ring-black/10" style={{ background }} />
+}
+
 function SlotPicker({ part }: { part: DesignPart[] }) {
   const slots = useDesigner((s) => s.slots)
   const [naming, setNaming] = useState(false)
   const [label, setLabel] = useState('')
   const ids = part.map((p) => p.id)
   const current = part.every((p) => p.slot === part[0]!.slot) ? part[0]!.slot : ''
-  const used = new Set(useDesigner.getState().parts.map((p) => p.slot))
+  const allParts = useDesigner.getState().parts
+  const used = new Set(allParts.map((p) => p.slot))
+  // Imported pieces moved to a material of their own keep their look until a finish is picked.
+  const startFinish = part.some((p) => p.shape.shape === 'mesh') ? (slots.find((x) => x.slot === current)?.finish ?? ORIGINAL) : 'white'
   if (naming)
     return (
       <div className="flex gap-1">
@@ -143,7 +179,7 @@ function SlotPicker({ part }: { part: DesignPart[] }) {
               const slot = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
               useDesigner.getState().edit((s) => ({
                 parts: s.parts.map((p) => (ids.includes(p.id) ? { ...p, slot } : p)),
-                slots: s.slots.some((x) => x.slot === slot) ? s.slots : [...s.slots, { slot, label: label.trim(), finish: 'white' }],
+                slots: s.slots.some((x) => x.slot === slot) ? s.slots : [...s.slots, { slot, label: label.trim(), finish: startFinish }],
               }))
               setNaming(false)
             }
@@ -166,9 +202,9 @@ function SlotPicker({ part }: { part: DesignPart[] }) {
               type="button"
               onClick={() => updateParts(ids, (p) => ({ ...p, slot: x.slot }))}
               className={`flex items-center gap-1.5 rounded-full py-0.5 pr-2 pl-0.5 text-xs ${x.slot === current ? 'bg-accent/10 text-accent ring-1 ring-accent' : 'bg-sunken text-ink hover:bg-line'}`}
-              title={`${x.label}: ${finish(x.finish).name}`}
+              title={`${x.label}: ${finishName(x.finish)}`}
             >
-              <SwatchDot id={x.finish} />
+              <FinishDot id={x.finish} slot={x.slot} />
               {x.label}
             </button>
           ))}
@@ -176,28 +212,56 @@ function SlotPicker({ part }: { part: DesignPart[] }) {
           + New
         </button>
       </div>
-      {slot && <FinishPicker value={slot.finish} onPick={(f) => setSlotFinish(slot.slot, f)} />}
+      {slot && <FinishPicker value={slot.finish} slot={slot.slot} pieces={hasPieces(allParts, slot.slot)} onPick={(f) => setSlotFinish(slot.slot, f)} onPreview={(f) => previewSlotFinish(slot.slot, f)} />}
     </div>
   )
 }
 
-const setSlotFinish = (slot: string, f: string) => useDesigner.getState().edit((st) => ({ ...st, slots: st.slots.map((x) => (x.slot === slot ? { ...x, finish: f } : x)) }))
+type Slots = { slots: { slot: string; finish: string }[] }
+const slotFinish = (slot: string, f: string) => <T extends Slots>(st: T): T => ({ ...st, slots: st.slots.map((x) => (x.slot === slot ? { ...x, finish: f } : x)) })
 
-/** The current finish, opening to the full list on click. */
-function FinishPicker({ value, onPick }: { value: string; onPick: (f: string) => void }) {
+/** Sets a material's finish: one undo step, also after a live preview from the any-colour picker. */
+const setSlotFinish = (slot: string, f: string) => {
+  const s = useDesigner.getState()
+  if (s.dragBase) {
+    s.preview(slotFinish(slot, f))
+    s.endDrag()
+  } else s.edit(slotFinish(slot, f))
+}
+
+/** Shows a finish while the any-colour picker moves; null puts the material back as it was. */
+const previewSlotFinish = (slot: string, f: string | null) => {
+  const s = useDesigner.getState()
+  if (f) s.preview(slotFinish(slot, f))
+  else if (s.dragBase) useDesigner.setState({ ...s.dragBase, dragBase: null })
+}
+
+/**
+ * The current finish, opening to a texture list and its colours (PLAN.md §13.4), like every other
+ * surface. A slot with pieces of an imported model can also keep their original look.
+ */
+function FinishPicker({ value, onPick, onPreview, slot, pieces }: { value: string; onPick: (f: string) => void; onPreview?: (f: string | null) => void; slot?: string; pieces?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <div>
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 rounded-md px-1 py-0.5 text-left text-xs text-ink hover:bg-sunken">
-        <SwatchDot id={value} />
-        <span className="flex-1 truncate">{finish(value).name}</span>
+        <FinishDot id={value} slot={slot} />
+        <span className="flex-1 truncate">{value === ORIGINAL ? 'Original' : describeFinish(value)}</span>
         <span className="text-muted">{open ? 'Done' : 'Change'}</span>
       </button>
       {open && (
-        <div className="mt-1.5 flex max-h-40 flex-wrap gap-1 overflow-y-auto">
-          {ITEM_FINISHES.map((f) => (
-            <Swatch key={f} id={f} size="sm" active={value === f} onClick={() => onPick(f)} />
-          ))}
+        <div className="mt-1.5 space-y-1.5">
+          {pieces && (
+            <button
+              type="button"
+              onClick={() => onPick(ORIGINAL)}
+              className={`flex items-center gap-1.5 rounded-full py-0.5 pr-2 pl-0.5 text-xs ${value === ORIGINAL ? 'bg-accent/10 text-accent ring-1 ring-accent' : 'bg-sunken text-ink hover:bg-line'}`}
+              title="The model's own colours and textures"
+            >
+              <FinishDot id={ORIGINAL} slot={slot} /> Original
+            </button>
+          )}
+          <FinishEditor value={value === ORIGINAL ? 'wood' : value} textures={ITEM_TEXTURES} onPick={onPick} onPreview={onPreview} />
         </div>
       )}
     </div>
@@ -225,22 +289,23 @@ function IconAction({ label, onClick, children, danger }: { label: string; onCli
 }
 
 function RepeatControl() {
+  const units = useUnits()
   const [count, setCount] = useState('4')
-  const [step, setStep] = useState('20')
+  const [step, setStep] = useState(units === 'imperial' ? '8' : '20')
   const [axis, setAxis] = useState<'x' | 'y' | 'z'>('x')
   const field = 'w-12 rounded-md border border-line bg-surface px-1 py-0.5 text-right text-ink outline-none tabular-nums'
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
       <input className={field} value={count} onChange={(e) => setCount(e.target.value)} onKeyDown={(e) => e.stopPropagation()} aria-label="How many" />
       copies,
-      <input className={field} value={step} onChange={(e) => setStep(e.target.value)} onKeyDown={(e) => e.stopPropagation()} aria-label="Spacing in cm" />
-      cm apart along
+      <input className={field} value={step} onChange={(e) => setStep(e.target.value)} onKeyDown={(e) => e.stopPropagation()} aria-label="Spacing" />
+      {units === 'imperial' ? 'in' : 'cm'} apart along
       <select value={axis} onChange={(e) => setAxis(e.target.value as 'x' | 'y' | 'z')} className="rounded-md border border-line bg-surface px-1 py-0.5 text-ink">
         <option value="x">width</option>
         <option value="z">depth</option>
         <option value="y">height</option>
       </select>
-      <button type="button" className={btn} onClick={() => repeatSelected(axis, Math.max(1, Math.min(50, parseInt(count) || 1)), (parseFloat(step) || 0) / 100)}>
+      <button type="button" className={btn} onClick={() => repeatSelected(axis, Math.max(1, Math.min(50, parseInt(count) || 1)), parseLength(step, units, 'cm') ?? 0)}>
         <Repeat size={14} /> Repeat
       </button>
     </div>
@@ -264,7 +329,24 @@ function PartInspector({ parts }: { parts: DesignPart[] }) {
   const setRot = (k: 0 | 1 | 2, deg: number) => set((q) => ({ ...q, rot: q.rot.map((x, i) => (i === k ? deg * DEG : x)) as V3 }))
   const turn = (deg: number) => set((q) => ({ ...q, rot: [q.rot[0], q.rot[1] + deg * DEG, q.rot[2]] }))
   const shape = p.shape
-  const kind = shape.shape === 'box' ? ((shape.radius ?? 0) > 0 ? 'Rounded box' : 'Box') : shape.shape === 'cyl' ? ((shape.r ?? 0) < 0.02 ? 'Cone' : 'Cylinder') : shape.shape === 'sphere' ? 'Sphere' : shape.shape === 'torus' ? 'Ring' : 'Turned shape'
+  const kind =
+    shape.shape === 'box'
+      ? anyRounded(shape)
+        ? 'Rounded box'
+        : 'Box'
+      : shape.shape === 'cyl'
+        ? (shape.r ?? 0) < 0.02
+          ? 'Cone'
+          : 'Cylinder'
+        : shape.shape === 'sphere'
+          ? 'Sphere'
+          : shape.shape === 'torus'
+            ? 'Ring'
+            : shape.shape === 'sector'
+              ? 'Slice'
+            : shape.shape === 'mesh'
+              ? 'Piece of the model'
+              : 'Turned shape'
 
   return (
     <div className="space-y-3">
@@ -291,22 +373,6 @@ function PartInspector({ parts }: { parts: DesignPart[] }) {
           <NumberField label="Width" value={p.size[0]} unit="cm" min={0.002} onCommit={(v) => setSize(0, v)} />
           <NumberField label="Height" value={p.size[1]} unit="cm" min={0.002} onCommit={(v) => setSize(1, v)} />
           <NumberField label="Depth" value={p.size[2]} unit="cm" min={0.002} onCommit={(v) => setSize(2, v)} />
-          {shape.shape === 'box' && (
-            <label className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-muted">Rounded corners</span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(((shape.radius ?? 0) / Math.max(0.001, Math.min(...p.size) / 2)) * 100)}
-                onChange={(e) => {
-                  const t = Number(e.target.value) / 100
-                  set((q) => (q.shape.shape === 'box' ? { ...q, shape: { ...q.shape, radius: (t * Math.min(...q.size)) / 2 } } : q))
-                }}
-                className="w-28 accent-accent"
-              />
-            </label>
-          )}
           {shape.shape === 'cyl' && (
             <label className="flex items-center justify-between gap-3 text-sm">
               <span className="text-muted">Top width</span>
@@ -323,6 +389,16 @@ function PartInspector({ parts }: { parts: DesignPart[] }) {
               />
             </label>
           )}
+        </Section>
+      )}
+      {parts.some((q) => q.shape.shape === 'box') && (
+        <Section title="Edges">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-muted">{edgeSummary(parts)}</span>
+            <button type="button" className={btn} onClick={startRounding} title="Pick edges to round, each by its own amount">
+              <Squircle size={14} /> Round edges
+            </button>
+          </div>
         </Section>
       )}
       <Section title="Material">
@@ -388,9 +464,77 @@ function PartInspector({ parts }: { parts: DesignPart[] }) {
   )
 }
 
+/** "Sharp", "All rounded 2 cm", "4 edges rounded"… for the boxes among `parts`. */
+function edgeSummary(parts: DesignPart[]): string {
+  const radii = parts.flatMap(({ shape, size }) => (shape.shape === 'box' ? EDGE_IDS.map((id) => Math.min(edgeRadius(shape, id), edgeLimit(size, id))) : []))
+  const rounded = radii.filter((r) => r > 0)
+  if (!rounded.length) return 'All sharp'
+  if (rounded.length === radii.length && rounded.every((r) => Math.abs(r - rounded[0]!) < 1e-6)) return `All rounded ${cmText(rounded[0]!)}`
+  return `${rounded.length} of ${radii.length} edges rounded`
+}
+
+const cmText = (m: number) => (currentUnits() === 'imperial' ? formatSize(m, 'imperial') : `${Math.round(m * 1000) / 10} cm`)
+
+/** Round edges mode: pick edges in the view, then set how much they are rounded. */
+function RoundPanel() {
+  const parts = useDesigner((s) => s.parts)
+  const selected = useDesigner((s) => s.selected)
+  const edgePicks = useDesigner((s) => s.edgePicks)
+  const boxes = parts.filter((p) => selected.includes(p.id) && p.shape.shape === 'box')
+  const picked = [...pickedEdges({ parts, edgePicks })].filter(([p]) => selected.includes(p.id))
+  const count = picked.reduce((n, [, edges]) => n + edges.length, 0)
+  // The most every picked edge can take, and how much they are rounded now.
+  const limits = picked.flatMap(([p, edges]) => edges.map((e) => edgeLimit(p.size, e)))
+  const limit = limits.length ? Math.min(...limits) : 0
+  const now = picked.flatMap(([p, edges]) => edges.map((e) => Math.min(p.shape.shape === 'box' ? edgeRadius(p.shape, e) : 0, edgeLimit(p.size, e))))
+  const value = now.length ? Math.max(...now) : 0
+  const mixed = now.some((r) => Math.abs(r - value) > 1e-6)
+  const end = () => useDesigner.getState().endDrag()
+  return (
+    <div className="space-y-3">
+      <h2 className="font-medium text-ink">Round edges</h2>
+      <p className="text-xs text-muted">Click the edges you want to round, then choose how much. Click another box to round its edges too.</p>
+      <div className="flex items-center gap-1.5">
+        <span className="mr-auto text-xs text-muted">{count ? `${count} edge${count === 1 ? '' : 's'} picked` : boxes.length ? 'No edges picked' : 'Click a box'}</span>
+        <button type="button" className={btn} disabled={!boxes.length} onClick={() => pickAllEdges(true)}>
+          All edges
+        </button>
+        <button type="button" className={btn} disabled={!count} onClick={() => pickAllEdges(false)}>
+          None
+        </button>
+      </div>
+      <Section title={mixed ? 'How much (now mixed)' : 'How much'}>
+        <input
+          type="range"
+          min={0}
+          max={Math.max(limit, 0.001)}
+          step={0.0005}
+          value={Math.min(value, limit)}
+          disabled={!count}
+          onChange={(e) => roundPicked(Number(e.target.value), true)}
+          onPointerUp={end}
+          onKeyUp={end}
+          onBlur={end}
+          className="w-full accent-accent disabled:opacity-40"
+          aria-label="How much to round the picked edges"
+        />
+        <NumberField label="Radius" value={value} unit="cm" min={0} max={limit} onCommit={(v) => roundPicked(v)} />
+        {count > 0 && <p className="text-[11px] text-muted">Up to {cmText(limit)}: half the narrowest side next to a picked edge.</p>}
+        <button type="button" className={`${btn} w-full`} disabled={!count || value === 0} onClick={() => roundPicked(0)}>
+          Make sharp
+        </button>
+      </Section>
+      <button type="button" onClick={stopRounding} className="w-full rounded-lg bg-accent px-3 py-1.5 text-sm text-white hover:brightness-110">
+        Done
+      </button>
+    </div>
+  )
+}
+
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[]
 
 function ItemSettings() {
+  const units = useUnits()
   const s = useDesigner()
   const b = designBounds(s.parts)
   const usedSlots = new Set(s.parts.map((p) => p.slot))
@@ -400,7 +544,7 @@ function ItemSettings() {
       <div>
         <h2 className="font-medium text-ink">Item</h2>
         <p className="text-xs text-muted tabular-nums">
-          {s.parts.length ? `${Math.round((b.max[0] - b.min[0]) * 100)} × ${Math.round((b.max[2] - b.min[2]) * 100)} × ${Math.round((b.max[1] - Math.min(0, b.min[1])) * 100)} cm` : 'Add parts from the left'}
+          {s.parts.length ? formatDims({ w: b.max[0] - b.min[0], d: b.max[2] - b.min[2], h: b.max[1] - Math.min(0, b.min[1]) }, units) : 'Add parts from the left'}
         </p>
       </div>
       <Section title="About">
@@ -430,7 +574,7 @@ function ItemSettings() {
         </div>
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={s.surface} onChange={(e) => s.set({ surface: e.target.checked })} className="accent-accent" />
-          Things can stand on its top
+          Lamps and other things can stand on top of it
         </label>
       </Section>
       <Section title="Materials">
@@ -445,7 +589,7 @@ function ItemSettings() {
                 title="Rename"
                 className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-xs font-medium text-muted outline-none hover:border-line focus:border-accent focus:text-ink"
               />
-              <FinishPicker value={x.finish} onPick={(f) => setSlot(x.slot, { finish: f })} />
+              <FinishPicker value={x.finish} slot={x.slot} pieces={hasPieces(s.parts, x.slot)} onPick={(f) => setSlotFinish(x.slot, f)} onPreview={(f) => previewSlotFinish(x.slot, f)} />
             </div>
           ))}
         {!usedSlots.size && <p className="text-xs text-muted">Materials appear here as you add parts.</p>}
@@ -459,10 +603,30 @@ function useDesignerKeys() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target
+      // Esc leaves Round edges even straight after using its slider or field.
+      if (e.key === 'Escape' && useDesigner.getState().rounding && t instanceof HTMLInputElement) {
+        t.blur()
+        stopRounding()
+        e.preventDefault()
+        e.stopPropagation()
+        return
+      }
       if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return
       const s = useDesigner.getState()
       const cmd = e.metaKey || e.ctrlKey
       const k = e.key.toLowerCase()
+      if (s.rounding) {
+        // Only undo, redo, picking every edge and leaving the mode: nothing moves or disappears by accident.
+        if (cmd && k === 'z' && !e.shiftKey) s.undo()
+        else if (cmd && (k === 'y' || (k === 'z' && e.shiftKey))) s.redo()
+        else if (cmd && k === 'a') pickAllEdges(true)
+        else if (e.key === 'Escape') stopRounding()
+        else if (cmd) return
+        else if (!['Delete', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key) && !['[', ']', 'r', 'd'].includes(k)) return
+        e.preventDefault()
+        e.stopPropagation()
+        return
+      }
       const nudge = (k: 0 | 1 | 2, d: number) => updateParts(s.selected, (p) => ({ ...p, at: p.at.map((x, i) => (i === k ? x + d : x)) as V3 }))
       const step = e.shiftKey ? 0.1 : 0.01
       if (cmd && k === 'z' && !e.shiftKey) s.undo()
@@ -490,6 +654,34 @@ function useDesignerKeys() {
   }, [])
 }
 
+/**
+ * Closing without saving. With nothing changed it closes at once; otherwise the first click asks
+ * ("Discard changes?") and a second click within a few seconds throws the work away.
+ */
+function DiscardButton() {
+  const changed = useDesigner((s) => s.past.length > 0)
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    if (!asking) return
+    const t = setTimeout(() => setAsking(false), 4000)
+    return () => clearTimeout(t)
+  }, [asking])
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!changed || asking) useDesigner.getState().close()
+        else setAsking(true)
+      }}
+      onBlur={() => setAsking(false)}
+      className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-sm whitespace-nowrap ${asking ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : 'text-muted hover:bg-sunken hover:text-ink'}`}
+      title={changed ? 'Close without saving your changes' : 'Close'}
+    >
+      <ArrowLeft size={16} /> {asking ? 'Click again to discard' : changed ? 'Discard' : 'Close'}
+    </button>
+  )
+}
+
 export function Designer() {
   const s = useDesigner()
   const [preset, setPreset] = useState<ViewPreset>('3d')
@@ -505,9 +697,7 @@ export function Designer() {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-canvas">
       <header className="flex items-center gap-3 border-b border-line bg-surface/80 px-4 py-2 backdrop-blur">
-        <button type="button" onClick={s.close} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted hover:bg-sunken hover:text-ink" title="Close without saving">
-          <ArrowLeft size={16} /> Discard
-        </button>
+        <DiscardButton />
         <input
           value={s.name}
           onChange={(e) => s.set({ name: e.target.value })}
@@ -544,10 +734,10 @@ export function Designer() {
         <div className="relative min-w-0 flex-1 overflow-hidden rounded-xl ring-1 ring-line">
           <DesignerScene preset={preset} nonce={nonce} />
           <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md bg-surface/85 px-2 py-1 text-[11px] whitespace-nowrap text-muted shadow-sm">
-            Drag to move · white handles resize · cone lifts · Shift-click selects more
+            {s.rounding ? 'Click the edges you want to round, then choose how much · Esc or Done to finish' : 'Drag to move · handles resize · the cone raises · Shift-click selects more'}
           </p>
         </div>
-        <aside className="panel w-72 overflow-y-auto p-4 text-sm">{selected.length ? <PartInspector parts={selected} /> : <ItemSettings />}</aside>
+        <aside className="panel w-72 overflow-y-auto p-4 text-sm">{s.rounding ? <RoundPanel /> : selected.length ? <PartInspector parts={selected} /> : <ItemSettings />}</aside>
       </div>
     </div>
   )

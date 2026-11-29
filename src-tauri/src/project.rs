@@ -3,7 +3,8 @@
 //! A project file is a zip: `project.json` (the document) and `thumbnail.png`. Saves are atomic:
 //! the new file is written next to the old one and renamed over it, so a crash can never leave a
 //! half-written project. Imported models the project uses travel inside it as `models/<hash>.glb`,
-//! so a project opened on another computer brings them along.
+//! and floor plan images traced over as `underlay/<hash>.jpg`, so a project opened on another
+//! computer brings them along.
 
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -59,20 +60,51 @@ pub fn check_hash(hash: &str) -> Result<()> {
     }
 }
 
-pub const MODELS_DIR: &str = "models/";
+/// A kind of file a project carries inside it, named by the SHA-256 of its contents: imported
+/// models (`models/<hash>.glb`) and floor plan images to trace over (`underlay/<hash>.jpg`).
+#[derive(Clone, Copy, Debug)]
+pub struct Embedded {
+    pub folder: &'static str,
+    pub ext: &'static str,
+    /// What it is called in error messages.
+    pub what: &'static str,
+}
 
-pub fn model_entry(hash: &str) -> String {
-    format!("{MODELS_DIR}{hash}.glb")
+pub const MODELS: Embedded = Embedded { folder: "models/", ext: "glb", what: "model" };
+pub const UNDERLAYS: Embedded = Embedded { folder: "underlay/", ext: "jpg", what: "plan image" };
+
+impl Embedded {
+    /// Its name inside the project file.
+    pub fn entry(&self, hash: &str) -> String {
+        format!("{}{hash}.{}", self.folder, self.ext)
+    }
+    /// Its name in the library folder.
+    pub fn file(&self, hash: &str) -> String {
+        format!("{hash}.{}", self.ext)
+    }
+}
+
+/// Embedded files to write into a project: their kind, their hashes, and the library folder they
+/// are read from.
+pub struct Carry<'a> {
+    pub kind: Embedded,
+    pub hashes: &'a [String],
+    pub dir: &'a Path,
 }
 
 #[cfg(test)]
 pub fn write_project(path: &Path, json: &str, thumbnail_png: Option<&[u8]>) -> Result<()> {
-    write_project_with_models(path, json, thumbnail_png, &[], Path::new(""))
+    write_project_with(path, json, thumbnail_png, &[])
 }
 
-/// Writes a project. `models` are the hashes of imported models it uses, read from `model_dir`
-/// (or, failing that, carried over from the file being replaced).
+#[cfg(test)]
 pub fn write_project_with_models(path: &Path, json: &str, thumbnail_png: Option<&[u8]>, models: &[String], model_dir: &Path) -> Result<()> {
+    write_project_with(path, json, thumbnail_png, &[Carry { kind: MODELS, hashes: models, dir: model_dir }])
+}
+
+/// Writes a project with the files it carries. Each is read from its library folder or, failing
+/// that, carried over from the file being replaced.
+pub fn write_project_with(path: &Path, json: &str, thumbnail_png: Option<&[u8]>, carry: &[Carry]) -> Result<()> {
     check_project_path(path)?;
     let dir = path.parent().ok_or("invalid path")?;
     fs::create_dir_all(dir).map_err(err("creating folder"))?;
@@ -92,15 +124,25 @@ pub fn write_project_with_models(path: &Path, json: &str, thumbnail_png: Option<
             zip.write_all(png).map_err(err("writing thumbnail"))?;
         }
         let mut old = fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok());
-        for hash in models {
-            check_hash(hash)?;
-            let name = model_entry(hash);
-            if let Ok(mut src) = fs::File::open(model_dir.join(format!("{hash}.glb"))) {
-                zip.start_file(&name, deflated).map_err(err("writing model"))?;
-                std::io::copy(&mut src, &mut zip).map_err(err("writing model"))?;
-            } else if let Some(mut entry) = old.as_mut().and_then(|z| z.by_name(&name).ok()) {
-                zip.start_file(&name, deflated).map_err(err("writing model"))?;
-                std::io::copy(&mut entry, &mut zip).map_err(err("writing model"))?;
+        // GLBs (meshopt) and JPEGs are already compressed, so they are stored as they are:
+        // compressing them again on every autosave only made saves slow.
+        let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        let mut written = std::collections::HashSet::new();
+        for c in carry {
+            let what = format!("writing {}", c.kind.what);
+            for hash in c.hashes {
+                check_hash(hash)?;
+                let name = c.kind.entry(hash);
+                if !written.insert(name.clone()) {
+                    continue;
+                }
+                if let Ok(mut src) = fs::File::open(c.dir.join(c.kind.file(hash))) {
+                    zip.start_file(&name, stored).map_err(err(&what))?;
+                    std::io::copy(&mut src, &mut zip).map_err(err(&what))?;
+                } else if let Some(mut entry) = old.as_mut().and_then(|z| z.by_name(&name).ok()) {
+                    zip.start_file(&name, stored).map_err(err(&what))?;
+                    std::io::copy(&mut entry, &mut zip).map_err(err(&what))?;
+                }
             }
         }
         let file = zip.finish().map_err(err("finishing file"))?;
@@ -127,28 +169,38 @@ pub fn read_project(path: &Path) -> Result<String> {
 /// Copies the models inside a project file into the library, skipping ones already there.
 /// Returns how many were added.
 pub fn extract_models(path: &Path, model_dir: &Path) -> Result<usize> {
+    extract_embedded(path, MODELS, model_dir)
+}
+
+/// Copies the floor plan images inside a project file into the library, as for models.
+pub fn extract_underlays(path: &Path, dir: &Path) -> Result<usize> {
+    extract_embedded(path, UNDERLAYS, dir)
+}
+
+fn extract_embedded(path: &Path, kind: Embedded, dest_dir: &Path) -> Result<usize> {
     check_project_path(path)?;
     let file = fs::File::open(path).map_err(err("opening file"))?;
     let mut zip = zip::ZipArchive::new(file).map_err(|_| "this file is not a Mabode project".to_string())?;
-    let names: Vec<String> = zip.file_names().filter_map(|n| n.ok()).filter(|n| n.starts_with(MODELS_DIR)).map(|n| n.into_owned()).collect();
+    let names: Vec<String> = zip.file_names().filter_map(|n| n.ok()).filter(|n| n.starts_with(kind.folder)).map(|n| n.into_owned()).collect();
+    let what = format!("writing {}", kind.what);
     let mut added = 0;
     for name in names {
-        let Some(hash) = name.strip_prefix(MODELS_DIR).and_then(|n| n.strip_suffix(".glb")) else { continue };
+        let Some(hash) = name.strip_prefix(kind.folder).and_then(|n| n.strip_suffix(&format!(".{}", kind.ext))) else { continue };
         if check_hash(hash).is_err() {
             continue;
         }
-        let dest = model_dir.join(format!("{hash}.glb"));
+        let dest = dest_dir.join(kind.file(hash));
         if dest.exists() {
             continue;
         }
-        fs::create_dir_all(model_dir).map_err(err("creating model folder"))?;
-        let tmp = model_dir.join(format!(".{hash}.{}.tmp", now_ms()));
-        let mut entry = zip.by_name(&name).map_err(err("reading model"))?;
+        fs::create_dir_all(dest_dir).map_err(err("creating library folder"))?;
+        let tmp = dest_dir.join(format!(".{hash}.{}.tmp", now_ms()));
+        let mut entry = zip.by_name(&name).map_err(err(&what))?;
         let copy = (|| -> Result<()> {
-            let mut out = fs::File::create(&tmp).map_err(err("writing model"))?;
-            std::io::copy(&mut entry, &mut out).map_err(err("writing model"))?;
-            out.sync_all().map_err(err("writing model"))?;
-            fs::rename(&tmp, &dest).map_err(err("writing model"))
+            let mut out = fs::File::create(&tmp).map_err(err(&what))?;
+            std::io::copy(&mut entry, &mut out).map_err(err(&what))?;
+            out.sync_all().map_err(err(&what))?;
+            fs::rename(&tmp, &dest).map_err(err(&what))
         })();
         if let Err(e) = copy {
             let _ = fs::remove_file(&tmp);
@@ -161,19 +213,31 @@ pub fn extract_models(path: &Path, model_dir: &Path) -> Result<usize> {
 
 /// Stores a model file in the library under its hash (atomically; an existing file is kept).
 pub fn put_model(model_dir: &Path, hash: &str, bytes: &[u8]) -> Result<()> {
-    check_hash(hash)?;
     if bytes.len() < 12 || &bytes[0..4] != b"glTF" {
         return Err("not a GLB file".into());
     }
-    let dest = model_dir.join(format!("{hash}.glb"));
+    put_embedded(MODELS, model_dir, hash, bytes)
+}
+
+/// Stores a floor plan image (a JPEG, prepared by the front end) in the library under its hash.
+pub fn put_underlay(dir: &Path, hash: &str, bytes: &[u8]) -> Result<()> {
+    if bytes.len() < 4 || bytes[0..3] != [0xFF, 0xD8, 0xFF] {
+        return Err("not a JPEG image".into());
+    }
+    put_embedded(UNDERLAYS, dir, hash, bytes)
+}
+
+fn put_embedded(kind: Embedded, dir: &Path, hash: &str, bytes: &[u8]) -> Result<()> {
+    check_hash(hash)?;
+    let dest = dir.join(kind.file(hash));
     if dest.exists() {
         return Ok(());
     }
-    fs::create_dir_all(model_dir).map_err(err("creating model folder"))?;
-    let tmp = model_dir.join(format!(".{hash}.{}.tmp", now_ms()));
+    fs::create_dir_all(dir).map_err(err("creating library folder"))?;
+    let tmp = dir.join(format!(".{hash}.{}.tmp", now_ms()));
     if let Err(e) = fs::write(&tmp, bytes).and_then(|_| fs::rename(&tmp, &dest)) {
         let _ = fs::remove_file(&tmp);
-        return Err(format!("saving model: {e}"));
+        return Err(format!("saving {}: {e}", kind.what));
     }
     Ok(())
 }
@@ -196,7 +260,12 @@ pub fn write_export(path: &Path, bytes: &[u8]) -> Result<()> {
 
 pub fn get_model(model_dir: &Path, hash: &str) -> Result<Vec<u8>> {
     check_hash(hash)?;
-    fs::read(model_dir.join(format!("{hash}.glb"))).map_err(err("reading model"))
+    fs::read(model_dir.join(MODELS.file(hash))).map_err(err("reading model"))
+}
+
+pub fn get_underlay(dir: &Path, hash: &str) -> Result<Vec<u8>> {
+    check_hash(hash)?;
+    fs::read(dir.join(UNDERLAYS.file(hash))).map_err(err("reading plan image"))
 }
 
 // History -----------------------------------------------------------------------------------------
@@ -273,6 +342,119 @@ pub fn recent_add(file: &Path, path: &str, name: &str, now: u128) -> Result<()> 
     fs::write(file, json).map_err(err("saving recent projects"))
 }
 
+/// Takes a project off the recent list (the file itself stays where it is).
+pub fn recent_forget(file: &Path, path: &str) -> Result<()> {
+    let mut list = recent_read(file);
+    let before = list.len();
+    list.retain(|r| r.path != path);
+    if list.len() == before {
+        return Ok(());
+    }
+    let json = serde_json::to_string_pretty(&list).map_err(err("saving recent projects"))?;
+    fs::write(file, json).map_err(err("saving recent projects"))
+}
+
+// The home page ---------------------------------------------------------------------------------
+
+/// One home on the home page: a draft (saved by itself in app data) or a named file.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct HomeEntry {
+    pub path: String,
+    pub name: String,
+    pub modified_at: u64,
+    pub draft: bool,
+    /// The home's picture as a `data:image/png;base64,…` URL, when it has one.
+    pub thumbnail: Option<String>,
+}
+
+/// A project's name and picture, read without its models or the rest of the document.
+pub fn peek_project(path: &Path) -> Result<(String, Option<Vec<u8>>)> {
+    let json = read_project(path)?;
+    let name = serde_json::from_str::<serde_json::Value>(&json)
+        .ok()
+        .and_then(|v| v.get("name").and_then(|n| n.as_str()).map(|n| n.trim().to_string()))
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| "Untitled home".into());
+    let file = fs::File::open(path).map_err(err("opening file"))?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|_| "this file is not a Mabode project".to_string())?;
+    let thumb = match zip.by_name(THUMBNAIL) {
+        Ok(mut entry) => {
+            let mut png = Vec::new();
+            entry.read_to_end(&mut png).ok().map(|_| png)
+        }
+        Err(_) => None,
+    };
+    Ok((name, thumb))
+}
+
+/// Every home: the drafts, then the named files on the recent list that still exist; newest first.
+/// Files that cannot be read are left out.
+pub fn homes_list(drafts: &Path, recent: &[RecentEntry]) -> Vec<HomeEntry> {
+    use base64::Engine;
+    let mut paths: Vec<(PathBuf, bool)> = Vec::new();
+    if let Ok(dir) = fs::read_dir(drafts) {
+        for e in dir.flatten() {
+            let p = e.path();
+            if p.extension().is_some_and(|x| x == "mabode") {
+                paths.push((p, true));
+            }
+        }
+    }
+    for r in recent {
+        let p = PathBuf::from(&r.path);
+        if p.exists() && !paths.iter().any(|(q, _)| q == &p) {
+            let draft = is_inside(&p, drafts);
+            paths.push((p, draft));
+        }
+    }
+    let mut out: Vec<HomeEntry> = paths
+        .into_iter()
+        .filter_map(|(p, draft)| {
+            let modified = fs::metadata(&p).ok()?.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64;
+            let (name, png) = peek_project(&p).ok()?;
+            let thumbnail = png.map(|b| format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(b)));
+            Some(HomeEntry { path: p.to_string_lossy().into_owned(), name, modified_at: modified, draft, thumbnail })
+        })
+        .collect();
+    out.sort_by(|a, b| b.modified_at.cmp(&a.modified_at));
+    out
+}
+
+/// How many deleted drafts are kept (so a delete can be undone); older ones go for good.
+pub const DELETED_KEEP: usize = 20;
+
+/// Moves a draft out of the drafts folder into `deleted`, so it can be put back. Returns its new path.
+pub fn draft_delete(path: &Path, drafts: &Path, deleted: &Path) -> Result<PathBuf> {
+    check_project_path(path)?;
+    if !is_inside(path, drafts) {
+        return Err("not a draft".into());
+    }
+    fs::create_dir_all(deleted).map_err(err("creating folder"))?;
+    let dest = deleted.join(path.file_name().ok_or("no file name")?);
+    fs::rename(path, &dest).map_err(err("deleting"))?;
+    // Keep the newest few.
+    let mut old: Vec<(SystemTime, PathBuf)> = fs::read_dir(deleted)
+        .map(|d| d.flatten().filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect())
+        .unwrap_or_default();
+    old.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, p) in old.into_iter().skip(DELETED_KEEP) {
+        let _ = fs::remove_file(p);
+    }
+    Ok(dest)
+}
+
+/// Puts a deleted draft back where it was.
+pub fn draft_restore(from: &Path, to: &Path, drafts: &Path, deleted: &Path) -> Result<()> {
+    check_project_path(from)?;
+    check_project_path(to)?;
+    if !is_inside(from, deleted) || !is_inside(to, drafts) {
+        return Err("not a deleted draft".into());
+    }
+    fs::create_dir_all(drafts).map_err(err("creating folder"))?;
+    fs::rename(from, to).map_err(err("putting back"))
+}
+
 /// Is `path` inside `dir`? Compared after resolving `..` and links where the files exist.
 pub fn is_inside(path: &Path, dir: &Path) -> bool {
     let canon = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
@@ -294,6 +476,46 @@ mod tests {
         // No temporary files left behind.
         let names: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().map(|e| e.file_name()).collect();
         assert_eq!(names.len(), 1);
+    }
+
+    #[test]
+    fn lists_homes_newest_first_with_their_names_and_pictures() {
+        let dir = tempfile::tempdir().unwrap();
+        let drafts = dir.path().join("drafts");
+        fs::create_dir_all(&drafts).unwrap();
+        write_project(&drafts.join("a.mabode"), r#"{"name":"Flat"}"#, Some(&[137, 80])).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let named = dir.path().join("Cottage.mabode");
+        write_project(&named, r#"{"name":"Cottage"}"#, None).unwrap();
+        // Not a project: left out.
+        fs::write(drafts.join("broken.mabode"), "nope").unwrap();
+        let recent = vec![
+            RecentEntry { path: named.to_string_lossy().into(), name: "Old name".into(), opened_at: 1 },
+            RecentEntry { path: dir.path().join("gone.mabode").to_string_lossy().into(), name: "Gone".into(), opened_at: 2 },
+        ];
+        let homes = homes_list(&drafts, &recent);
+        assert_eq!(homes.iter().map(|h| h.name.as_str()).collect::<Vec<_>>(), ["Cottage", "Flat"]);
+        assert!(!homes[0].draft && homes[1].draft);
+        assert!(homes[1].thumbnail.as_deref().unwrap().starts_with("data:image/png;base64,"));
+        assert!(homes[0].thumbnail.is_none());
+    }
+
+    #[test]
+    fn deleting_a_draft_can_be_undone_and_never_touches_other_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let drafts = dir.path().join("drafts");
+        let deleted = dir.path().join("deleted");
+        fs::create_dir_all(&drafts).unwrap();
+        let home = drafts.join("a.mabode");
+        write_project(&home, r#"{"name":"Flat"}"#, None).unwrap();
+        let moved = draft_delete(&home, &drafts, &deleted).unwrap();
+        assert!(!home.exists() && moved.exists());
+        draft_restore(&moved, &home, &drafts, &deleted).unwrap();
+        assert!(home.exists());
+        let elsewhere = dir.path().join("mine.mabode");
+        write_project(&elsewhere, "{}", None).unwrap();
+        assert!(draft_delete(&elsewhere, &drafts, &deleted).is_err());
+        assert!(elsewhere.exists());
     }
 
     #[test]
@@ -356,6 +578,50 @@ mod tests {
         write_project_with_models(&path, "{\"v\":2}", None, &[hash.clone()], &dir.path().join("empty")).unwrap();
         assert_eq!(extract_models(&path, &dir.path().join("third")).unwrap(), 1);
         assert_eq!(read_project(&path).unwrap(), "{\"v\":2}");
+    }
+
+    #[test]
+    fn plan_images_travel_inside_the_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let lib = dir.path().join("lib");
+        let models = dir.path().join("models");
+        let other = dir.path().join("other-machine");
+        let hash = "c".repeat(64);
+        let jpg = b"\xFF\xD8\xFF\xE0 some jpeg bytes".to_vec();
+        put_underlay(&lib, &hash, &jpg).unwrap();
+        assert!(put_underlay(&lib, "../evil", &jpg).is_err());
+        assert!(put_underlay(&lib, &"d".repeat(64), b"\x89PNG not a jpeg").is_err());
+
+        // Saved next to a model, each in its own folder inside the file.
+        let model = "a".repeat(64);
+        put_model(&models, &model, b"glTF\x02\0\0\0 some model bytes").unwrap();
+        let path = dir.path().join("home.mabode");
+        let carry = |u: &[String], from: &Path| {
+            write_project_with(&path, "{}", None, &[Carry { kind: MODELS, hashes: &[model.clone()], dir: &models }, Carry { kind: UNDERLAYS, hashes: u, dir: from }])
+        };
+        carry(&[hash.clone(), hash.clone()], &lib).unwrap();
+        let zip = zip::ZipArchive::new(fs::File::open(&path).unwrap()).unwrap();
+        let mut names: Vec<String> = zip.file_names().filter_map(|n| n.ok()).map(|n| n.into_owned()).collect();
+        names.sort();
+        assert_eq!(names, [format!("models/{model}.glb"), "project.json".to_string(), format!("underlay/{hash}.jpg")]);
+
+        // Another computer: the image comes out of the project into its library, once.
+        assert_eq!(extract_underlays(&path, &other).unwrap(), 1);
+        assert_eq!(get_underlay(&other, &hash).unwrap(), jpg);
+        assert_eq!(extract_underlays(&path, &other).unwrap(), 0);
+        assert_eq!(extract_models(&path, &other).unwrap(), 1);
+        assert!(get_underlay(&other, "../x").is_err());
+
+        // Saving again without the image in the library keeps the copy already in the file.
+        carry(&[hash.clone()], &dir.path().join("empty")).unwrap();
+        assert_eq!(extract_underlays(&path, &dir.path().join("third")).unwrap(), 1);
+        // Removed from the plan: it is no longer carried.
+        carry(&[], &lib).unwrap();
+        assert_eq!(extract_underlays(&path, &dir.path().join("fourth")).unwrap(), 0);
+        // Files from before plan images open as before.
+        let older = dir.path().join("older.mabode");
+        write_project(&older, "{}", None).unwrap();
+        assert_eq!(extract_underlays(&older, &other).unwrap(), 0);
     }
 
     #[test]

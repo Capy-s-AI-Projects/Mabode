@@ -1,14 +1,17 @@
 /**
- * Dragging an item in from the catalog (PLAN.md §5.4): a ghost follows the cursor over the scene
- * with the same snapping as moving, and the camera stays still. Releasing over the scene places it;
- * releasing over a panel cancels. Clicking a catalog item instead drops it in the middle of the view.
+ * Bringing an item in from the catalog (PLAN.md §5.4, §5.6 rule 7): a ghost follows the cursor
+ * over the scene with the same snapping as moving.
+ * - Dragged from a card: letting go over the scene places it; over a panel cancels.
+ * - Clicked on a card: it is picked up. The next click in the room puts it down (Shift keeps
+ *   another one in hand), a drag still turns the camera, a click on a panel or Esc puts it back.
+ *   R turns it a quarter.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { type CatalogItem } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
 import { cmdAddItem, cmdPutAsset } from '../document/commands'
-import type { Item } from '../document/types'
+import type { Item, ItemPlacement } from '../document/types'
 import { newId } from '../kernel/ids'
 import { wallFaces } from '../kernel/placement'
 import { activeLevel, useDocStore } from '../state/documentStore'
@@ -18,9 +21,15 @@ import { derivedFor } from './derived'
 import { modelGroup } from './modelBuilder'
 import { useGlb } from './glbModels'
 import { computePose, type Pose } from './placement'
-import { overCanvas, scene } from './sceneAccess'
+import { overCanvas, scene, shadowsChanged } from './sceneAccess'
+import { isClick } from '../kernel/gestures'
+import { swallowNextClick } from './pressing'
 
-const defaultY = (a: CatalogItem) => (a.placement === 'wall' ? (a.mountHeight ?? 1.2) : 0)
+const defaultY = (a: CatalogItem, p?: Placing) => ((p?.placement ?? a.placement) === 'wall' ? (a.mountHeight ?? 1.2) : 0)
+
+/** P while carrying: the next way to place it. */
+export const PLACEMENT_CYCLE: ItemPlacement[] = ['floor', 'surface', 'wall', 'ceiling', 'free']
+export const PLACEMENT_NAMES: Record<ItemPlacement, string> = { floor: 'on the floor', surface: 'on top of furniture', wall: 'on a wall', ceiling: 'from the ceiling', free: 'freely' }
 const dimsOf = (a: CatalogItem, p?: Placing) => ({ w: p?.params?.w ?? a.dims.w, d: p?.params?.d ?? a.dims.d, h: p?.params?.h ?? a.dims.h })
 
 function poseAt(asset: CatalogItem, clientX: number, clientY: number, noSnap: boolean, placing?: Placing): Pose | null {
@@ -30,8 +39,9 @@ function poseAt(asset: CatalogItem, clientX: number, clientY: number, noSnap: bo
     dims: dimsOf(asset, placing),
     clientX,
     clientY,
-    rot: 0,
-    y: defaultY(asset),
+    rot: placing?.rot ?? 0,
+    y: defaultY(asset, placing),
+    placement: placing?.placement,
     level,
     faces: wallFaces(derivedFor(level).footprints),
     moving: new Set(),
@@ -45,6 +55,7 @@ export function placeItem(asset: CatalogItem, pose: Pose, placing?: Placing) {
   if (placing?.params) item.params = { ...placing.params }
   if (placing?.label) item.label = placing.label
   if (placing?.materialOverrides) item.materialOverrides = { ...placing.materialOverrides }
+  if (placing?.placement && placing.placement !== asset.placement) item.placement = placing.placement
   const doc = useDocStore.getState()
   // One of the user's own items travels inside the project, so the file opens anywhere.
   const needsAsset = asset.source === 'user' && doc.project.assets?.[asset.id] !== asset
@@ -67,7 +78,7 @@ export function placeAtCentre(placing: Placing) {
   const r = s.gl.domElement.getBoundingClientRect()
   const pose = poseAt(asset, r.left + r.width / 2, r.top + r.height / 2, false, placing)
   if (pose) placeItem(asset, pose, placing)
-  else useViewStore.getState().setPlacing(placing)
+  else useViewStore.getState().setPlacing({ ...placing, via: 'click' })
 }
 
 export function Placer() {
@@ -75,27 +86,29 @@ export function Placer() {
   const invalidate = useThree((s) => s.invalidate)
   const [pose, setPose] = useState<Pose | null>(null)
   const poseRef = useRef<Pose | null>(null)
+  /** The last pointer position, so turning the ghost (R) shows at once. */
+  const lastRef = useRef<PointerEvent | null>(null)
   const asset = placing ? getAsset(placing.assetId) : undefined
   const glb = useGlb(asset?.glb?.hash)
-  const ghost = useMemo(() => (asset ? modelGroup(asset, dimsOf(asset, placing ?? undefined), placing?.materialOverrides) : null), [asset, placing, glb])
+  const params = placing?.params
+  const overrides = placing?.materialOverrides
+  const ghost = useMemo(
+    () => (asset ? modelGroup(asset, dimsOf(asset, params ? { assetId: asset.id, params } : undefined), overrides) : null),
+    [asset, params, overrides, glb], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   useEffect(() => {
-    if (!asset) return
+    if (!asset || !placing) return
+    const byClick = placing.via === 'click'
     const update = (e: PointerEvent) => {
-      const p = overCanvas(e.clientX, e.clientY) ? poseAt(asset, e.clientX, e.clientY, e.metaKey || e.ctrlKey, placing ?? undefined) : null
+      lastRef.current = e
+      const p = overCanvas(e.clientX, e.clientY) ? poseAt(asset, e.clientX, e.clientY, e.metaKey || e.ctrlKey, placing) : null
       poseRef.current = p
       setPose(p)
       useViewStore.getState().setActiveWalls(p?.hostId && activeLevel(useDocStore.getState().project).walls[p.hostId] ? [p.hostId] : [])
       useViewStore.getState().setItemOverlay({ dragging: true, guides: p?.guides ?? [], measures: p?.measures ?? [] })
       invalidate()
     }
-    const done = (e: PointerEvent) => {
-      update(e)
-      const p = poseRef.current
-      if (p) placeItem(asset, p, placing ?? undefined)
-      stop()
-    }
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && stop()
     const stop = () => {
       useViewStore.getState().setPlacing(null)
       useViewStore.getState().setItemOverlay({ dragging: false })
@@ -103,18 +116,71 @@ export function Placer() {
       poseRef.current = null
       setPose(null)
     }
+    let down: { x: number; y: number; type: string; overScene: boolean } | null = null
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0) return
+      down = { x: e.clientX, y: e.clientY, type: e.pointerType, overScene: overCanvas(e.clientX, e.clientY) }
+    }
+    const onUp = (e: PointerEvent) => {
+      if (!byClick) {
+        // Dragged in from a card: let go over the scene to place, anywhere else to cancel.
+        update(e)
+        const p = poseRef.current
+        if (p) placeItem(asset, p, placing)
+        stop()
+        return
+      }
+      if (e.button !== 0 || !down) return
+      const wasClick = isClick(Math.hypot(e.clientX - down.x, e.clientY - down.y), down.type)
+      const overScene = down.overScene
+      down = null
+      if (!wasClick) return // a drag turned the camera
+      if (!overScene) return stop() // a click on a panel puts it back
+      update(e)
+      const p = poseRef.current
+      if (!p) return
+      swallowNextClick()
+      placeItem(asset, p, placing)
+      if (!e.shiftKey) stop()
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        stop()
+      } else if (e.key.toLowerCase() === 'p' && !e.metaKey && !e.ctrlKey) {
+        e.stopPropagation()
+        e.preventDefault()
+        const now = placing.placement ?? asset.placement
+        const next = PLACEMENT_CYCLE[(PLACEMENT_CYCLE.indexOf(now) + (e.shiftKey ? PLACEMENT_CYCLE.length - 1 : 1)) % PLACEMENT_CYCLE.length]!
+        useViewStore.getState().setPlacing({ ...placing, placement: next })
+      } else if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey) {
+        e.stopPropagation()
+        e.preventDefault()
+        useViewStore.getState().setPlacing({ ...placing, rot: ((placing.rot ?? 0) + (e.shiftKey ? -1 : 1) * (Math.PI / 2)) % (Math.PI * 2) })
+      }
+    }
     window.addEventListener('pointermove', update)
-    window.addEventListener('pointerup', done)
-    window.addEventListener('keydown', key)
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('keydown', key, true)
     document.body.style.cursor = 'copy'
+    // A new rotation re-runs this effect: show the ghost turned straight away.
+    if (lastRef.current) update(lastRef.current)
     return () => {
       window.removeEventListener('pointermove', update)
-      window.removeEventListener('pointerup', done)
-      window.removeEventListener('keydown', key)
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('keydown', key, true)
       document.body.style.cursor = ''
     }
   }, [asset, placing, invalidate])
+  useEffect(() => {
+    if (!placing) lastRef.current = null
+  }, [placing])
 
+  // The ghost casts a shadow where it would stand.
+  useLayoutEffect(shadowsChanged)
   if (!ghost || !pose) return null
   return <primitive object={ghost} position={[pose.x, pose.y, pose.z]} rotation-y={pose.rot} />
 }

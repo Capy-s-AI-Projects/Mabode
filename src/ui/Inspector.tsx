@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { PencilRuler, Copy, FlipHorizontal2, FlipVertical2, Group, Lock, RotateCw, Scissors, Trash2, Ungroup, Unlock, Upload, X } from 'lucide-react'
-import { pickModelFiles } from '../import/ImportDialog'
+import { ChevronDown, PencilRuler, Copy, DoorClosed, DoorOpen, FlipHorizontal2, FlipVertical2, Group, Lock, RotateCw, Scissors, Trash2, Ungroup, Unlock, Upload, X } from 'lucide-react'
+import { pickModelFiles } from '../state/importer'
 import type { ReactNode } from 'react'
 import {
   cmdDeleteItems,
@@ -17,30 +17,97 @@ import {
   cmdUpdateItem,
   cmdTransformRoom,
   itemDims,
+  placementOf,
   roomParts,
 } from '../document/commands'
-import type { Item, Room } from '../document/types'
+import type { Item, ItemPlacement, Room } from '../document/types'
 import { slotFinish } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
-import { FLOOR_FINISHES, PAINTS, finish } from '../catalog/finishes'
-import { Swatch } from './StyleDrawer'
-import { duplicate, group, rotateQuarter, toggleLock, ungroup } from './itemActions'
-import { designFromItem } from '../state/designer'
+import { DEFAULT_WALL_FINISH, FLOOR_TEXTURES, specialTexture, texturesFor, WALL_TEXTURES } from '../catalog/finishes'
+import { finishPreview } from '../scene/materials'
+import { describeFinish, FinishEditor } from './ColourPicker'
+import { duplicate, group, rotateQuarter, setPlacement, toggleLock, ungroup } from './itemActions'
+import { canOpenInDesigner, designFromItem } from '../state/designer'
 import { wallLength, wallsAt } from '../kernel/graph'
 import { add, scale } from '../kernel/vec'
+import { pointInPolygon } from '../kernel/polygon'
 import { formatArea, formatLength } from '../scene/BuildOverlays'
 import { useDerived } from '../scene/derived'
-import { useDocStore, useLevel, type Recipe } from '../state/documentStore'
+import { activeLevel, currentUnits, useDocStore, useLevel, useUnits, type Recipe } from '../state/documentStore'
+import { formatDims, formatSize } from '../kernel/units'
+import { describeItems } from '../document/labels'
 import { useViewStore, type Selection } from '../state/viewStore'
 import { NumberField } from './fields'
 
 const apply = (label: string, recipe: Recipe) => useDocStore.getState().apply(label, recipe)
-const cm = (m: number) => Math.round(m * 100)
+
+/**
+ * One surface's finish, collapsed to a line ("Upholstery · Woven fabric · Oatmeal" with a picture)
+ * and opened to the texture list and colours.
+ */
+function FinishSection({
+  label,
+  value,
+  textures,
+  startOpen = false,
+  onPick,
+  onPreview,
+}: {
+  label: string
+  value: string
+  textures: readonly string[]
+  startOpen?: boolean
+  onPick: (value: string) => void
+  onPreview?: (value: string | null) => void
+}) {
+  const [open, setOpen] = useState(startOpen)
+  return (
+    <div className="rounded-lg ring-1 ring-line">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-sunken" aria-expanded={open}>
+        <img src={finishPreview(value, 56)} alt="" className="h-8 w-8 shrink-0 rounded-md ring-1 ring-black/10" draggable={false} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs text-muted">{label}</span>
+          <span className="block truncate text-ink">{describeFinish(value)}</span>
+        </span>
+        <ChevronDown size={14} className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="px-2 pt-1 pb-2.5">
+          <FinishEditor value={value} textures={textures} onPick={onPick} onPreview={onPreview} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** All the walls of a room at once (their sides facing into it). */
+function RoomWalls({ room }: { room: Room }) {
+  const [value, setValue] = useState(DEFAULT_WALL_FINISH)
+  const paint = (f: string) => {
+    setValue(f)
+    finishLive('Change the walls', cmdPaintRoomWalls(room.polygon, f))
+  }
+  return <FinishSection label="All its walls" value={value} textures={WALL_TEXTURES} onPick={paint} onPreview={(f) => previewLive(f ? cmdPaintRoomWalls(room.polygon, f) : null)} />
+}
+
+/** Shows a colour live while the colour picker moves; one undo step when it closes. */
+function previewLive(recipe: Recipe | null) {
+  const doc = useDocStore.getState()
+  if (!recipe) return void (doc.txBase && doc.cancel())
+  if (!doc.txBase) doc.begin()
+  doc.preview(recipe)
+}
+function finishLive(label: string, recipe: Recipe) {
+  const doc = useDocStore.getState()
+  if (!doc.txBase) return apply(label, recipe)
+  doc.preview(recipe)
+  doc.commit(label)
+}
 
 function Panel({ title, subtitle, children, onDelete }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode; onDelete?: () => void }) {
   const select = useViewStore((s) => s.select)
   return (
-    <aside className="panel pointer-events-auto absolute top-16 right-4 w-64 p-4 text-sm">
+    <aside data-covers="right" className="panel pointer-events-auto absolute top-[4.25rem] right-4 max-h-[calc(100vh-9.5rem)] w-64 overflow-y-auto p-4 text-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="truncate font-medium text-ink">{title}</h2>
@@ -96,10 +163,26 @@ function OpeningInspector({ id }: { id: string }) {
   const door = o.kind === 'door'
   const update = (patch: Parameters<typeof cmdUpdateOpening>[1], label: string) => apply(label, cmdUpdateOpening(id, patch))
   return (
-    <Panel title={door ? 'Door' : 'Window'} subtitle={`${cm(o.width)} × ${cm(o.height)} cm`} onDelete={() => deleteSelection({ kind: 'opening', id })}>
+    <Panel title={door ? 'Door' : 'Window'} subtitle={`${formatSize(o.width, currentUnits())} × ${formatSize(o.height, currentUnits())}`} onDelete={() => deleteSelection({ kind: 'opening', id })}>
       <NumberField label="Width" value={o.width} unit="cm" min={0.3} onCommit={(v) => update({ width: v }, 'Resize')} />
       <NumberField label="Height" value={o.height} unit="cm" min={0.2} onCommit={(v) => update({ height: v }, 'Resize')} />
       {!door && <NumberField label="Sill height" value={o.sill} unit="cm" min={0} onCommit={(v) => update({ sill: v }, 'Set sill height')} />}
+      {door && (
+        <div className="flex rounded-lg bg-sunken p-0.5 text-xs" role="radiogroup" aria-label="Door open or closed">
+          {[false, true].map((closed) => (
+            <button
+              key={String(closed)}
+              type="button"
+              role="radio"
+              aria-checked={!!o.closed === closed}
+              onClick={() => !!o.closed !== closed && update({ closed }, closed ? 'Close door' : 'Open door')}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 ${!!o.closed === closed ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+            >
+              {closed ? <DoorClosed size={14} /> : <DoorOpen size={14} />} {closed ? 'Closed' : 'Open'}
+            </button>
+          ))}
+        </div>
+      )}
       {door && (
         <div className="flex gap-2 pt-1">
           <ActionButton icon={<FlipVertical2 size={15} />} onClick={() => update({ flipSide: !o.flipSide }, 'Flip door')}>
@@ -137,8 +220,31 @@ function RoomSize({ room }: { room: Room }) {
   )
 }
 
+/** Locks or unlocks all the furniture standing in a room (PLAN.md §5.6 rule 5). */
+function RoomLock({ room }: { room: Room }) {
+  const level = useLevel()
+  const ids = Object.values(level.items)
+    .filter((i) => pointInPolygon({ x: i.position.x, z: i.position.z }, room.polygon))
+    .map((i) => i.id)
+  if (!ids.length) return null
+  const allLocked = ids.every((id) => level.items[id]?.locked)
+  return (
+    <ActionButton
+      icon={allLocked ? <Unlock size={15} /> : <Lock size={15} />}
+      onClick={() =>
+        apply(`${allLocked ? 'Unlock' : 'Lock'} the furniture in ${room.name.toLowerCase()}`, (p) => {
+          for (const id of ids) cmdUpdateItem(id, { locked: !allLocked })(p)
+        })
+      }
+    >
+      {allLocked ? 'Unlock' : 'Lock'} its furniture ({ids.length})
+    </ActionButton>
+  )
+}
+
 function RoomInspector({ roomKey }: { roomKey: string }) {
   const room = useDerived().rooms.find((r) => r.key === roomKey)
+  const level = useLevel()
   const building = useViewStore((s) => s.mode === 'build')
   const [name, setName] = useState(room?.name ?? '')
   useEffect(() => setName(room?.name ?? ''), [room?.name])
@@ -159,23 +265,17 @@ function RoomInspector({ roomKey }: { roomKey: string }) {
         />
       </label>
       {building && <RoomSize room={room} />}
-      {building && <p className="text-xs text-muted">Drag the blue handles to stretch or move the room. Furniture inside comes along.</p>}
-      <div>
-        <span className="text-muted">Floor · {finish(room.floor).name}</span>
-        <div className="mt-1.5 grid grid-cols-8 gap-1.5">
-          {FLOOR_FINISHES.map((c) => (
-            <Swatch key={c} id={c} size="sm" active={room.floor === c} onClick={() => apply('Change floor', cmdUpdateRoom(roomKey, { floor: c }))} />
-          ))}
-        </div>
-      </div>
-      <div>
-        <span className="text-muted">Paint all walls</span>
-        <div className="mt-1.5 grid grid-cols-8 gap-1.5">
-          {PAINTS.slice(0, 16).map((p) => (
-            <Swatch key={p.color} id={p.color} title={p.name} size="sm" active={false} onClick={() => apply('Paint room', cmdPaintRoomWalls(room.polygon, p.color))} />
-          ))}
-        </div>
-      </div>
+      {building && <p className="text-xs text-muted">{level.wallsLocked ? 'Walls are locked (Build drawer), so the room keeps its shape.' : 'Drag the blue handles to stretch or move the room. Furniture inside comes along.'}</p>}
+      <RoomLock room={room} />
+      <FinishSection
+        label="Floor"
+        value={room.floor}
+        textures={FLOOR_TEXTURES}
+        startOpen
+        onPick={(f) => finishLive('Change floor', cmdUpdateRoom(roomKey, { floor: f }))}
+        onPreview={(f) => previewLive(f ? cmdUpdateRoom(roomKey, { floor: f }) : null)}
+      />
+      <RoomWalls room={room} />
     </Panel>
   )
 }
@@ -209,6 +309,38 @@ function LabelField({ value, onCommit }: { value: string; onCommit: (v: string) 
         className="w-36 rounded-md border border-line bg-surface px-1.5 py-0.5 text-ink outline-none placeholder:text-muted/70 focus:border-accent"
       />
     </label>
+  )
+}
+
+const PLACEMENTS: { value: ItemPlacement; label: string; hint: string }[] = [
+  { value: 'floor', label: 'Floor', hint: 'Stands on the floor, backs onto walls and lines up with other furniture' },
+  { value: 'surface', label: 'On top', hint: 'Stands on the furniture under it and moves with it (a lamp on a table, a chair on a table)' },
+  { value: 'wall', label: 'Wall', hint: 'Hangs on a wall at a height and moves with the wall' },
+  { value: 'ceiling', label: 'Ceiling', hint: 'Hangs from the ceiling' },
+  { value: 'free', label: 'Free', hint: 'Anywhere, even in mid-air: no snapping or overlap warnings; drag the arrows to move along one direction' },
+]
+
+/** How the selected items are placed (PLAN.md §13.9): one segmented control for all five ways. */
+function PlacementControl({ ids, value }: { ids: string[]; value: ItemPlacement | null }) {
+  return (
+    <div>
+      <span className="text-muted">Placement</span>
+      <div className="mt-1.5 flex rounded-lg bg-sunken p-0.5 text-xs" role="radiogroup" aria-label="Placement">
+        {PLACEMENTS.map((p) => (
+          <button
+            key={p.value}
+            type="button"
+            role="radio"
+            aria-checked={value === p.value}
+            title={p.hint}
+            onClick={() => value !== p.value && setPlacement(p.value, ids)}
+            className={`flex-1 rounded-md px-1 py-1 whitespace-nowrap ${value === p.value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -249,40 +381,46 @@ function ItemInspector({ ids }: { ids: string[] }) {
       </ActionRow>
     </>
   )
-  if (items.length > 1)
+  if (items.length > 1) {
+    const kinds = new Set(items.map((i) => placementOf(i)))
     return (
       <Panel title={`${items.length} items`} subtitle={grouped ? 'Grouped' : 'Shift-click to add or remove'} onDelete={() => deleteSelection({ kind: 'items', ids })}>
+        <PlacementControl ids={ids} value={kinds.size === 1 ? [...kinds][0]! : null} />
         {actions}
       </Panel>
     )
+  }
 
   const item = items[0]!
   const asset = getAsset(item.assetId)
   const dims = itemDims(item)
   const size = (k: 'w' | 'd' | 'h', label: string) =>
     asset?.resizable?.[k] ? (
-      <NumberField key={k} label={label} value={dims[k]} unit="cm" min={asset.resizable[k]![0]} max={asset.resizable[k]![1]} onCommit={(v) => apply('Resize', cmdUpdateItem(item.id, { params: { [k]: v } }))} />
+      <NumberField key={k} label={label} value={dims[k]} unit="cm" min={asset.resizable[k]![0]} max={asset.resizable[k]![1]} onCommit={(v) => apply(`Resize ${(item.label ?? asset.name).toLowerCase()}`, cmdUpdateItem(item.id, { params: { [k]: v } }))} />
     ) : null
   return (
-    <Panel title={item.label ?? asset?.name ?? 'Item'} subtitle={`${item.label && asset ? `${asset.name} · ` : ''}${cm(dims.w)} × ${cm(dims.d)} × ${cm(dims.h)} cm${locked ? ' · locked' : ''}`} onDelete={() => deleteSelection({ kind: 'items', ids })}>
+    <Panel title={item.label ?? asset?.name ?? 'Item'} subtitle={`${item.label && asset ? `${asset.name} · ` : ''}${formatDims(dims, currentUnits())}${locked ? ' · locked' : ''}`} onDelete={() => deleteSelection({ kind: 'items', ids })}>
       <LabelField key={item.id} value={item.label ?? ''} onCommit={(v) => apply(v ? 'Label item' : 'Remove label', cmdUpdateItem(item.id, { label: v }))} />
       {size('w', 'Width')}
       {size('d', 'Depth')}
       {size('h', 'Height')}
-      {asset?.placement === 'wall' && <NumberField label="Height above floor" value={item.position.y} unit="cm" min={0} max={3} onCommit={(v) => apply('Move', cmdUpdateItem(item.id, { y: v }))} />}
-      {asset?.materialSlots.map((slot) => {
-        const current = slotFinish(asset, slot.slot, item.materialOverrides)
+      <PlacementControl ids={ids} value={placementOf(item, asset)} />
+      {['wall', 'free', 'ceiling'].includes(placementOf(item, asset)) && (
+        <NumberField label="Height above floor" value={item.position.y} unit="cm" min={0} max={10} onCommit={(v) => apply(`Raise ${(item.label ?? asset?.name ?? 'item').toLowerCase()}`, cmdUpdateItem(item.id, { y: v }))} />
+      )}
+      {placementOf(item, asset) === 'free' && <p className="text-xs text-muted">Drag the coloured arrows to move it along one direction, up and down too. Snapping and overlaps are off.</p>}
+      {asset?.materialSlots.map((slot, i) => {
+        const set = (f: string) => cmdSetItemMaterial([item.id], slot.slot, f)
         return (
-          <div key={slot.slot}>
-            <span className="text-muted">
-              {slot.label} · <span className="text-ink">{finish(current).name}</span>
-            </span>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {slot.allowed.map((f) => (
-                <Swatch key={f} id={f} size="sm" active={current === f} onClick={() => apply('Change finish', cmdSetItemMaterial([item.id], slot.slot, f))} />
-              ))}
-            </div>
-          </div>
+          <FinishSection
+            key={slot.slot}
+            label={slot.label}
+            value={slotFinish(asset, slot.slot, item.materialOverrides)}
+            textures={asset.design ? texturesFor(slot.allowed).filter((t) => !specialTexture(t)) : texturesFor(slot.allowed)}
+            startOpen={i === 0}
+            onPick={(f) => finishLive(`Change ${slot.label.toLowerCase()}`, set(f))}
+            onPreview={(f) => previewLive(f ? set(f) : null)}
+          />
         )
       })}
       <DesignButton item={item} />
@@ -305,11 +443,19 @@ function DesignButton({ item }: { item: Item }) {
       <Upload size={15} /> {asset.glb ? 'Replace with another file' : 'Use a model file'}
     </button>
   )
-  // Imported models cannot be opened in the designer; offer another file instead.
-  if (asset.glb) return importButton
-  const label = asset.model.generator === 'placeholder' ? 'Design it' : asset.source === 'user' && asset.design ? 'Edit design' : 'Make my own version'
-  const hint =
-    asset.model.generator === 'placeholder'
+  if (!canOpenInDesigner(asset)) return importButton
+  // An imported model opens in the designer piece by piece (and can still be swapped for a file).
+  const imported = !!asset.glb && !asset.design
+  const label = imported
+    ? 'Edit in designer'
+    : asset.model.generator === 'placeholder'
+      ? 'Design it'
+      : asset.source === 'user' && asset.design
+        ? 'Edit design'
+        : 'Make my own version'
+  const hint = imported
+    ? 'Move, resize and recolour each piece of this model, and add shapes to it; every copy updates'
+    : asset.model.generator === 'placeholder'
       ? 'Build this placeholder from parts at its size; it is replaced when you save'
       : asset.source === 'user'
         ? 'Change this design; every copy updates'
@@ -319,7 +465,7 @@ function DesignButton({ item }: { item: Item }) {
       <PencilRuler size={15} /> {label}
     </button>
   )
-  if (asset.model.generator !== 'placeholder') return design
+  if (asset.model.generator !== 'placeholder' && !imported) return design
   return (
     <div className="space-y-1.5">
       {design}
@@ -331,27 +477,36 @@ function DesignButton({ item }: { item: Item }) {
 export function deleteSelection(sel: Selection | null = useViewStore.getState().selection) {
   if (!sel) return
   if (sel.kind === 'room') return
-  if (sel.kind === 'items') apply(sel.ids.length > 1 ? 'Delete items' : 'Delete item', cmdDeleteItems(sel.ids))
+  if (sel.kind === 'items') {
+    const level = activeLevel(useDocStore.getState().project)
+    apply(`Delete ${describeItems(level, sel.ids, (a) => getAsset(a)?.name)}`, cmdDeleteItems(sel.ids))
+  }
   else if (sel.kind === 'wall') apply('Delete wall', cmdDeleteWall(sel.id))
   else if (sel.kind === 'vertex') apply('Delete corner', cmdDeleteVertex(sel.id))
-  else apply('Delete opening', cmdDeleteOpening(sel.id))
+  else {
+    const o = activeLevel(useDocStore.getState().project).openings[sel.id]
+    apply(o?.kind === 'window' ? 'Delete window' : 'Delete door', cmdDeleteOpening(sel.id))
+  }
   useViewStore.getState().select(null)
 }
 
 /** Right-hand inspector: exists only while something is selected (PLAN.md §5.1). */
 export function Inspector() {
   const sel = useViewStore((s) => s.selection)
+  // Sizes redraw when the project's units change.
+  useUnits()
   if (!sel) return null
   switch (sel.kind) {
+    // Keyed by what is selected, so a field never carries a half-typed value over to another thing.
     case 'wall':
-      return <WallInspector id={sel.id} />
+      return <WallInspector key={sel.id} id={sel.id} />
     case 'opening':
-      return <OpeningInspector id={sel.id} />
+      return <OpeningInspector key={sel.id} id={sel.id} />
     case 'room':
-      return <RoomInspector roomKey={sel.id} />
+      return <RoomInspector key={sel.id} roomKey={sel.id} />
     case 'vertex':
-      return <VertexInspector id={sel.id} />
+      return <VertexInspector key={sel.id} id={sel.id} />
     case 'items':
-      return <ItemInspector ids={sel.ids} />
+      return <ItemInspector key={sel.ids.join()} ids={sel.ids} />
   }
 }

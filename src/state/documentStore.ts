@@ -3,9 +3,13 @@
  * command that produces Immer patches, undo/redo replays them, and a drag is one transaction so a
  * single undo reverts the whole drag.
  */
+import { createContext, useContext } from 'react'
 import { create } from 'zustand'
 import { enablePatches, produce, produceWithPatches, applyPatches, type Draft, type Patch } from 'immer'
 import type { Level, Project } from '../document/types'
+import { openingEnds } from '../kernel/graph'
+import { groundIndex } from '../kernel/levels'
+import type { Units } from '../kernel/units'
 
 enablePatches()
 
@@ -28,9 +32,16 @@ interface DocState {
   /** While a transaction (e.g. a drag) is open: the project as it was when it began. */
   txBase: Project | null
   txRecipe: Recipe | null
+  /**
+   * The floor being edited (PLAN.md §13.5). View state, not part of the project or the history:
+   * every command edits this floor. Projects open on the ground floor.
+   */
+  activeLevelId: string | null
 
   /** Replace the whole document (open, new). Clears history. */
   load: (project: Project) => void
+  /** Switch the floor being edited (not an undo step). */
+  setActiveLevel: (id: string) => void
   /** Apply one undoable edit. */
   apply: (label: string, recipe: Recipe) => void
   /** Start a transaction; `preview` then shows edits live without recording them. */
@@ -52,8 +63,16 @@ export const useDocStore = create<DocState>((set, get) => ({
   revision: 0,
   txBase: null,
   txRecipe: null,
+  activeLevelId: null,
 
-  load: (project) => set((s) => ({ project, past: [], future: [], txBase: null, txRecipe: null, revision: s.revision + 1 })),
+  load: (project) => set((s) => ({ project, past: [], future: [], txBase: null, txRecipe: null, revision: s.revision + 1, activeLevelId: project?.levels[groundIndex(project.levels)]?.id ?? null })),
+
+  setActiveLevel: (id) => {
+    const s = get()
+    if (s.activeLevelId === id || !s.project.levels.some((l) => l.id === id)) return
+    if (s.txBase) s.commit('Edit')
+    set({ activeLevelId: id })
+  },
 
   apply: (label, recipe) => {
     const s = get()
@@ -127,7 +146,41 @@ export const useDocStore = create<DocState>((set, get) => ({
   },
 }))
 
-/** Milestone 1 has one level; the data model already allows more. */
-export const activeLevel = (p: Project | Draft<Project>): Level => p.levels[0] as Level
+/** A level by id; the ground floor when that floor is gone (undo can take a floor away). */
+export function levelIn(p: Project | Draft<Project>, id: string | null): Level {
+  const levels = p.levels as Level[]
+  return (id ? levels.find((l) => l.id === id) : undefined) ?? levels[groundIndex(levels)]!
+}
 
-export const useLevel = () => useDocStore((s) => activeLevel(s.project))
+/** The floor being edited. */
+export const activeLevel = (p: Project | Draft<Project>): Level => levelIn(p, useDocStore.getState().activeLevelId)
+
+/** The floor under the one being edited, if there is one. */
+export const levelBelow = (p: Project): Level | undefined => p.levels[p.levels.indexOf(activeLevel(p)) - 1]
+
+/** Corners of the walls on the floor below, to draw walls straight above them. */
+export const cornersBelow = (): Level['vertices'][string][] => Object.values(levelBelow(useDocStore.getState().project)?.vertices ?? {})
+
+/** Extra points to snap and line up to when drawing walls or rooms: the floor below's corners and the ends of doors and windows. */
+export const snapReferences = (): Level['vertices'][string][] => [...cornersBelow(), ...openingEnds(activeLevel(useDocStore.getState().project))]
+
+/** Index of the floor being edited in `project.levels` (bottom to top). */
+export const activeLevelIndex = (p: Project): number => p.levels.indexOf(activeLevel(p))
+
+/**
+ * Scene layers draw the floor being edited, unless they sit inside a `LevelScope` naming another
+ * floor (the floors below it, drawn for context and not editable).
+ */
+export const LevelScope = createContext<string | null>(null)
+export const useLevelScope = () => useContext(LevelScope)
+
+/** The level this component shows: its `LevelScope`, else the floor being edited. */
+export const useLevel = () => {
+  const scope = useLevelScope()
+  return useDocStore((s) => (scope ? levelIn(s.project, scope) : activeLevel(s.project)))
+}
+
+/** The project's units (metric or feet and inches); components re-render when they change. */
+export const useUnits = (): Units => useDocStore((s) => s.project?.units ?? 'metric')
+/** The project's units, for code outside components. */
+export const currentUnits = (): Units => useDocStore.getState().project?.units ?? 'metric'

@@ -51,20 +51,20 @@ const TIPS: Tip[] = [
   {
     icon: Move3d,
     title: 'Look around',
-    text: 'Drag to turn the view, right-drag to slide it, scroll to zoom. Double-click a room to go to it. Walls in the way lower themselves.',
+    text: 'Drag to turn the view, right-drag to slide it, scroll or pinch to zoom. Double-click a room to go there. Walls in the way lower themselves. Press ? for every control.',
     place: 'centre',
   },
   {
     icon: Sofa,
     title: 'Add furniture',
-    text: 'Open Furnish (or press C) and search for anything: "sofa", "lamp", "desk". Drag an item into a room.',
+    text: 'Open Furnish (or press C) and search for anything: "sofa", "lamp", "desk". Click an item to pick it up, then click in a room to put it down.',
     place: 'rail',
     doneWhen: () => useViewStore.getState().mode === 'furnish',
   },
   {
     icon: MousePointerClick,
     title: 'Move things',
-    text: 'Drag furniture to move it: it backs onto walls and lines up with its neighbours. Click it to change its size and materials.',
+    text: 'Click furniture to select it, then drag it to move it: it backs onto walls and lines up with its neighbours. Dragging anything not selected just turns the view.',
     place: 'centre',
     doneWhen: () => useViewStore.getState().selection?.kind === 'items',
   },

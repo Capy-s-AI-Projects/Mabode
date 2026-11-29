@@ -16,8 +16,17 @@ function change(patch: Partial<LightSettings>) {
   if (doc.txBase) doc.preview(cmdSetLight(patch))
   else doc.apply('Change light', cmdSetLight(patch))
 }
-const begin = () => useDocStore.getState().begin()
-const end = (label: string) => () => useDocStore.getState().txBase && useDocStore.getState().commit(label)
+/** A slider drag is one undo step. It ends wherever the pointer is let go, even outside the slider. */
+const slide = (label: string) => () => {
+  useDocStore.getState().begin()
+  const done = () => {
+    window.removeEventListener('pointerup', done)
+    window.removeEventListener('pointercancel', done)
+    if (useDocStore.getState().txBase) useDocStore.getState().commit(label)
+  }
+  window.addEventListener('pointerup', done)
+  window.addEventListener('pointercancel', done)
+}
 
 const PRESETS = [
   { label: 'Morning', time: 8, icon: Sunrise },
@@ -40,7 +49,7 @@ export function LightDrawer() {
   const on = lampsOn(light.lamps, sun)
   const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`
   return (
-    <div className="panel pointer-events-auto absolute top-0 left-[4.5rem] w-72 space-y-4 p-3 text-sm">
+    <div data-covers="left" className="panel pointer-events-auto absolute top-0 left-[4.5rem] w-72 space-y-4 p-3 text-sm">
       <div className="flex items-center justify-between">
         <h2 className="font-medium text-ink">Light</h2>
         <button type="button" className="rounded-md p-1 text-muted hover:bg-sunken hover:text-ink" aria-label="Close" onClick={() => useViewStore.getState().setMode(null)}>
@@ -61,8 +70,7 @@ export function LightDrawer() {
           max={24}
           step={0.25}
           value={light.time}
-          onPointerDown={begin}
-          onPointerUp={end('Change time of day')}
+          onPointerDown={slide('Change time of day')}
           onChange={(e) => change({ time: Number(e.target.value) })}
           onKeyDown={(e) => e.stopPropagation()}
           aria-label="Time of day"
@@ -73,7 +81,7 @@ export function LightDrawer() {
             <button
               key={p.label}
               type="button"
-              onClick={() => useDocStore.getState().apply(p.label, cmdSetLight({ time: p.time }))}
+              onClick={() => useDocStore.getState().apply(`Set the time to ${p.label.toLowerCase()}`, cmdSetLight({ time: p.time }))}
               className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] ${Math.abs(light.time - p.time) < 0.3 ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-sunken hover:text-ink'}`}
             >
               <p.icon size={16} />
@@ -118,8 +126,7 @@ export function LightDrawer() {
           max={359}
           step={1}
           value={light.north}
-          onPointerDown={begin}
-          onPointerUp={end('Turn north')}
+          onPointerDown={slide('Turn north')}
           onChange={(e) => change({ north: Number(e.target.value) })}
           onKeyDown={(e) => e.stopPropagation()}
           aria-label="Which way north points"

@@ -11,13 +11,16 @@ import { clampOpenings, nearestWall, wallLength } from '../kernel/graph'
 import { newId } from '../kernel/ids'
 import { snapPoint, type SnapResult } from '../kernel/snap'
 import { add, length, normalize, scale, sub, type Vec2 } from '../kernel/vec'
-import { activeLevel, useDocStore, useLevel } from '../state/documentStore'
+import { activeLevel, currentUnits, snapReferences, useDocStore, useLevel } from '../state/documentStore'
+import { gridStep } from '../kernel/units'
 import { useViewStore } from '../state/viewStore'
 import { formatLength, parseLength } from './BuildOverlays'
 import { controls, floorPoint, pixelTolerance } from './sceneAccess'
 
 const ACCENT = '#3b82f6'
 const CLICK_SLOP = 4
+/** Keys that carry on a typed length: digits, marks, spaces and the letters of m, cm, mm, metres, ft, feet, foot, in, inches. */
+const LENGTH_KEYS = /^[0-9.,'"′″½ cmetrsfoinh]$/i
 
 const level = () => activeLevel(useDocStore.getState().project)
 export const useWallThickness = () => useViewStore((s) => s.wallThickness)
@@ -127,7 +130,7 @@ function WallTool() {
   const [typed, setTyped] = useState('')
   const invalidate = useThree((s) => s.invalidate)
 
-  const snap = (p: Vec2, e: { altKey: boolean }) => snapPoint(level(), p, { tol: pixelTolerance(p, 12), from: chain?.last, disabled: e.altKey })
+  const snap = (p: Vec2, e: { altKey: boolean }) => snapPoint(level(), p, { tol: pixelTolerance(p, 12), from: chain?.last, disabled: e.altKey, grid: gridStep(currentUnits()), reference: snapReferences() })
 
   const place = (target: Vec2) => {
     if (!chain) {
@@ -161,8 +164,10 @@ function WallTool() {
       setTyped('')
       return
     }
-    if (!chain) return
-    if (/^[0-9.,]$/.test(e.key) || (typed && /^[cm ]$/.test(e.key))) {
+    if (!chain || e.metaKey || e.ctrlKey || e.altKey) return
+    // A length starts with a number; then feet and inch marks, spaces and unit letters may follow
+    // (12'6", 12ft 6in, 3.5 m, 350cm), so those keys type rather than switch tools meanwhile.
+    if (/^[0-9.,]$/.test(e.key) || (typed && LENGTH_KEYS.test(e.key))) {
       e.preventDefault()
       e.stopPropagation()
       setTyped((t) => t + e.key)
@@ -173,11 +178,12 @@ function WallTool() {
     } else if (e.key === 'Enter') {
       e.preventDefault()
       e.stopPropagation()
+      if (!typed) return setChain(null)
       const len = parseLength(typed)
-      if (len) {
-        const toward = cursor && length(sub(cursor.point, chain.last)) > 1e-6 ? normalize(sub(cursor.point, chain.last)) : { x: 1, z: 0 }
-        place(add(chain.last, scale(toward, len)))
-      } else setChain(null)
+      // Something that is not a length yet stays, to be put right with Backspace.
+      if (!len) return
+      const toward = cursor && length(sub(cursor.point, chain.last)) > 1e-6 ? normalize(sub(cursor.point, chain.last)) : { x: 1, z: 0 }
+      place(add(chain.last, scale(toward, len)))
     }
   })
 
@@ -214,7 +220,7 @@ function RoomTool() {
   const [start, setStart] = useState<Vec2 | null>(null)
   const [cursor, setCursor] = useState<Vec2 | null>(null)
   const invalidate = useThree((s) => s.invalidate)
-  const snap = (p: Vec2, alt: boolean) => snapPoint(level(), p, { tol: pixelTolerance(p, 12), disabled: alt })
+  const snap = (p: Vec2, alt: boolean) => snapPoint(level(), p, { tol: pixelTolerance(p, 12), disabled: alt, grid: gridStep(currentUnits()), reference: snapReferences() })
 
   // Left-drag draws the room here, so it must not orbit; right-drag still pans.
   useEffect(() => {
@@ -239,6 +245,8 @@ function RoomTool() {
       if (!start) return
       const q = snap(p, e.altKey).point
       setStart(null)
+      // The lines it lined up with while dragging are done with (the next move shows new ones).
+      useViewStore.getState().setGuides([])
       if (Math.abs(q.x - start.x) >= 0.5 && Math.abs(q.z - start.z) >= 0.5) useDocStore.getState().apply('Draw room', cmdAddRectangle(start, q, thickness))
     },
   })
@@ -248,6 +256,12 @@ function RoomTool() {
     if (start) setStart(null)
     else useViewStore.getState().setTool('select')
   })
+  useEffect(
+    () => () => {
+      useViewStore.getState().setGuides([])
+    },
+    [],
+  )
 
   if (!cursor) return null
   if (!start) return <Marker p={cursor} strong={false} />

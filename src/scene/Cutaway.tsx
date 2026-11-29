@@ -47,14 +47,19 @@ export function CutawayController({ runtime, derived }: { runtime: CutRuntime; d
     view.setFocusedRoom(focusedRoomId)
 
     const plan = view.view === 'plan'
+    // While the floors above or the roof show, the walls under them stand whole.
+    const wallMode = view.roofShown || view.showAbove ? 'up' : view.wallMode
     // Walk view never cuts walls.
     const walking = view.view === 'walk'
-    const occluding = !plan && !walking && view.wallMode === 'auto' ? findOccludingWalls(runtime.specs, camera.position, points) : NONE
+    const occluding = !plan && !walking && wallMode === 'auto' ? findOccludingWalls(runtime.specs, camera.position, points) : NONE
+
+    // A wall holding a selected picture, curtain or shelf stays up in 3D, so what you work on shows.
+    const holding = new Set(sel?.kind === 'items' ? sel.ids.map((id) => level.items[id]?.hostId).filter((h): h is string => !!h && !!level.walls[h]) : [])
 
     let busy = false
     for (const w of runtime.walls.values()) {
       w.occluding = occluding.has(w.spec.id)
-      const mode = walking || view.activeWalls.has(w.spec.id) ? 'up' : plan ? 'down' : view.wallMode
+      const mode = walking || view.activeWalls.has(w.spec.id) || (!plan && holding.has(w.spec.id)) ? 'up' : plan ? 'down' : wallMode
       busy = runtime.step(w, w.occluding, mode, now, plan ? SECTION_HEIGHT : undefined) || busy
     }
     if (busy) invalidate()

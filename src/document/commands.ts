@@ -15,6 +15,7 @@ import {
   nearestWall,
   setWallLength,
   splitWall,
+  stretchCorners,
   wallLength,
 } from '../kernel/graph'
 import { fromWallFrame, toWallFrame, wallAngle, type PlanBox } from '../kernel/placement'
@@ -23,8 +24,9 @@ import { add, normalize, perp, scale, sub, type Vec2 } from '../kernel/vec'
 import { getAsset } from '../catalog/assets'
 import type { AssetDef, Dims } from '../catalog/types'
 import { detectRooms, reconcileRoomMeta } from '../kernel/rooms'
-import { activeLevel, type Recipe } from '../state/documentStore'
-import { DEFAULT_FLOOR, DEFAULT_LIGHT, type Item, type LightSettings, type Level, type Opening, type OpeningKind, type Project, type RoomMeta, type Wall, type WallSide } from './types'
+import { floorToFloor, restack } from '../kernel/levels'
+import { activeLevel, useDocStore, type Recipe } from '../state/documentStore'
+import { DEFAULT_FLOOR, DEFAULT_LIGHT, type Item, type ItemPlacement, type LightSettings, type Level, type Opening, type OpeningKind, type Project, type RoomMeta, type SavedView, type Wall, type WallSide } from './types'
 import { newId } from '../kernel/ids'
 
 export const EXTERIOR_THICKNESS = 0.2
@@ -37,6 +39,7 @@ export const OPENING_DEFAULTS: Record<OpeningKind, Pick<Opening, 'width' | 'heig
 }
 
 const plain = <T,>(x: T): T => (isDraft(x) ? (current(x as Draft<T>) as T) : x)
+const currentProject = () => useDocStore.getState().project as Project | null
 
 /** Recompute rooms and carry their names/floors over. Exported for loading old files. */
 export function syncRooms(level: Draft<Level> | Level) {
@@ -61,6 +64,8 @@ const onLevel =
       restoreHosted(level, hosted!)
       syncRooms(level)
     }
+    // A taller or lower ceiling moves the floors above (PLAN.md §13.5).
+    restack(p.levels)
   }
 
 // Wall-hosted items follow their wall -----------------------------------------------------------
@@ -147,6 +152,12 @@ export const cmdUpdateWall = (wallId: string, patch: Partial<Pick<Wall, 'thickne
     for (const o of Object.values(l.openings)) if (o.wallId === wallId) fitOpeningHeight(l, o)
   })
 
+export const cmdLockWalls = (locked: boolean) =>
+  onLevel((l) => {
+    if (locked) l.wallsLocked = true
+    else delete l.wallsLocked
+  }, false)
+
 export const cmdSetLevelWallHeight = (height: number) =>
   onLevel((l) => {
     l.wallHeight = Math.min(10, Math.max(1, height))
@@ -178,7 +189,7 @@ export const cmdMoveOpening = (id: string, offset: number) =>
     clampOpenings(l, o.wallId)
   }, false)
 
-export const cmdUpdateOpening = (id: string, patch: Partial<Pick<Opening, 'width' | 'height' | 'sill' | 'flipSide' | 'flipHinge'>>) =>
+export const cmdUpdateOpening = (id: string, patch: Partial<Pick<Opening, 'width' | 'height' | 'sill' | 'flipSide' | 'flipHinge' | 'closed'>>) =>
   onLevel((l) => {
     const o = l.openings[id]
     if (!o) return
@@ -202,6 +213,13 @@ export const cmdUpdateRoom = (key: string, patch: Partial<Pick<RoomMeta, 'name' 
     if (m) Object.assign(m, patch)
   }, false)
 
+
+/** Metric or feet and inches; the document keeps metres either way. */
+export const cmdSetUnits =
+  (units: Project['units']): Recipe =>
+  (p: Draft<Project>) => {
+    p.units = units
+  }
 
 export const cmdRenameProject =
   (name: string): Recipe =>
@@ -279,6 +297,13 @@ export function moveItemsDraft(l: Draft<Level>, poses: readonly ItemPose[]) {
 
 export const cmdAddItem = (item: Item) =>
   onLevel((l) => {
+    // Stairs climb to the floor above (PLAN.md §13.5): their height follows it unless set.
+    const asset = getAsset(item.assetId)
+    if (asset?.category === 'stairs' && item.params?.h === undefined) {
+      const p = currentProject()
+      const h = p ? floorToFloor(p.levels, p.levels.findIndex((x) => x.id === l.id)) : undefined
+      if (h && Math.abs(h - asset.dims.h) > 0.005) item = { ...item, params: { ...item.params, h } }
+    }
     l.items[item.id] = item
   }, false)
 
@@ -336,6 +361,23 @@ export const cmdUpdateItem = (id: string, patch: { params?: Item['params']; lock
     if (patch.y !== undefined) moveItemsDraft(l, [{ id, x: item.position.x, z: item.position.z, y: Math.max(0, patch.y) }])
   }, false)
 
+/** How an item is placed: its own choice, or its catalog entry's. */
+export function placementOf(item: Pick<Item, 'assetId' | 'placement'>, asset = getAsset(item.assetId)): ItemPlacement {
+  return item.placement ?? asset?.placement ?? 'floor'
+}
+
+/** Changes how items are placed, moving each to `poses` (worked out by the caller from the scene). */
+export const cmdSetPlacement = (ids: readonly string[], placement: ItemPlacement, poses: readonly ItemPose[]) =>
+  onLevel((l) => {
+    moveItemsDraft(l, poses)
+    for (const id of ids) {
+      const item = l.items[id]
+      if (!item) continue
+      if (getAsset(item.assetId)?.placement === placement) delete item.placement
+      else item.placement = placement
+    }
+  }, false)
+
 export const cmdSetItemMaterial = (ids: readonly string[], slot: string, finishId: string) =>
   onLevel((l) => {
     for (const id of ids) {
@@ -391,7 +433,8 @@ export const cmdPaintRoomWalls = (polygon: Vec2[], finishId: string) =>
 
 /**
  * Changing a whole room: stretch one side (only the corners on that side move, so the other walls
- * stay square and neighbours only stretch along that side), or move it all.
+ * stay square; a neighbour sharing that side stretches along with it, and any other neighbour keeps
+ * its shape, see `stretchCorners`), or move it all.
  */
 export type RoomTransform =
   | { kind: 'stretch'; axis: 'x' | 'z'; anchor: number; from: number; to: number }
@@ -406,13 +449,6 @@ function mapItem(p: Vec2, t: RoomTransform): Vec2 {
   return t.axis === 'x' ? { x: t.anchor + (p.x - t.anchor) * k, z: p.z } : { x: p.x, z: t.anchor + (p.z - t.anchor) * k }
 }
 
-function mapCorner(p: Vec2, t: RoomTransform): Vec2 {
-  if (t.kind === 'move') return { x: p.x + t.dx, z: p.z + t.dz }
-  const v = t.axis === 'x' ? p.x : p.z
-  if (Math.abs(v - t.from) > EDGE_TOLERANCE) return p
-  return t.axis === 'x' ? { x: t.to, z: p.z } : { x: p.x, z: t.to }
-}
-
 /** A room's corners plus any corners of walls standing inside it. */
 export function roomParts(l: Level, room: { polygon: Vec2[]; vertexIds: string[] }) {
   const vertexIds = new Set(room.vertexIds)
@@ -425,13 +461,15 @@ export function roomParts(l: Level, room: { polygon: Vec2[]; vertexIds: string[]
   return { vertexIds: [...vertexIds], itemIds }
 }
 
-/** Scales and/or moves a room: its corners, so neighbouring rooms stretch to match, and its furniture. */
+/** Stretches or moves a room: its corners (see `RoomTransform`) and its furniture. */
 export const cmdTransformRoom = (vertexIds: readonly string[], itemIds: readonly string[], t: RoomTransform) =>
   onLevel((l) => {
-    for (const id of vertexIds) {
-      const v = l.vertices[id]
-      if (v) moveVertex(l, id, mapCorner(v, t))
-    }
+    if (t.kind === 'stretch') stretchCorners(l, vertexIds, t.axis, t.from, t.to, { tol: EDGE_TOLERANCE })
+    else
+      for (const id of vertexIds) {
+        const v = l.vertices[id]
+        if (v) moveVertex(l, id, { x: v.x + t.dx, z: v.z + t.dz })
+      }
     moveItemsDraft(
       l,
       itemIds.flatMap((id) => {
@@ -468,4 +506,115 @@ export const cmdSetLight =
   (patch: Partial<LightSettings>): Recipe =>
   (p) => {
     p.light = { ...DEFAULT_LIGHT, ...p.light, ...patch }
+  }
+
+/** Saved viewpoints (PLAN.md §13.2): added at the end, removed or renamed by id. */
+export const cmdSaveView = (view: SavedView): Recipe => (p) => {
+  p.views = [...(p.views ?? []), view]
+}
+export const cmdDeleteView = (id: string): Recipe => (p) => {
+  p.views = (p.views ?? []).filter((v) => v.id !== id)
+  if (!p.views.length) delete p.views
+}
+
+// A plan image to trace over (PLAN.md §13.3) ----------------------------------------------------
+
+type Underlay = NonNullable<Level['underlay']>
+type UnderlayPlacement = Pick<Underlay, 'metresPerPixel' | 'origin' | 'rotation'>
+
+/** Where image pixel (x, y) lies on the plan. */
+export function imageToPlan(u: UnderlayPlacement, px: { x: number; y: number }): Vec2 {
+  const c = Math.cos(u.rotation)
+  const s = Math.sin(u.rotation)
+  const x = px.x * u.metresPerPixel
+  const y = px.y * u.metresPerPixel
+  return { x: u.origin.x + x * c - y * s, z: u.origin.z + x * s + y * c }
+}
+
+/** The image pixel under a point on the plan. */
+export function planToImage(u: UnderlayPlacement, p: Vec2): { x: number; y: number } {
+  const c = Math.cos(u.rotation)
+  const s = Math.sin(u.rotation)
+  const dx = p.x - u.origin.x
+  const dz = p.z - u.origin.z
+  return { x: (dx * c + dz * s) / u.metresPerPixel, y: (dz * c - dx * s) / u.metresPerPixel }
+}
+
+const turnAbout = (p: Vec2, pivot: Vec2, angle: number): Vec2 => {
+  const c = Math.cos(angle)
+  const s = Math.sin(angle)
+  const dx = p.x - pivot.x
+  const dz = p.z - pivot.z
+  return { x: pivot.x + dx * c - dz * s, z: pivot.z + dx * s + dz * c }
+}
+
+/**
+ * Setting the scale: `a` and `b` were clicked on the image where it lies now, and are really
+ * `metres` apart. The image grows or shrinks about `a`, so the first point stays where it was
+ * clicked. Null when the points are the same or the distance makes no sense.
+ */
+export function scaleUnderlay(u: UnderlayPlacement, a: Vec2, b: Vec2, metres: number): Pick<Underlay, 'metresPerPixel' | 'origin'> | null {
+  const d = Math.hypot(b.x - a.x, b.z - a.z)
+  if (!(d > 1e-6) || !(metres > 0) || !Number.isFinite(metres)) return null
+  const k = metres / d
+  return { metresPerPixel: u.metresPerPixel * k, origin: { x: a.x + (u.origin.x - a.x) * k, z: a.z + (u.origin.z - a.z) * k } }
+}
+
+/** The turn (radians, at most 45° either way) that makes the line a → b run straight across or straight down the plan. */
+export function straightenAngle(a: Vec2, b: Vec2): number {
+  const angle = Math.atan2(b.z - a.z, b.x - a.x)
+  const quarter = Math.PI / 2
+  return Math.round(angle / quarter) * quarter - angle
+}
+
+/** Straightening: turns the image about the middle of a → b (clicked along a wall) so that wall is level. */
+export function straightenUnderlay(u: UnderlayPlacement, a: Vec2, b: Vec2): Pick<Underlay, 'rotation' | 'origin'> | null {
+  if (!(Math.hypot(b.x - a.x, b.z - a.z) > 1e-6)) return null
+  const turn = straightenAngle(a, b)
+  const r = u.rotation + turn
+  return { rotation: Math.atan2(Math.sin(r), Math.cos(r)), origin: turnAbout(u.origin, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, turn) }
+}
+
+const onUnderlay = (edit: (u: Draft<Underlay>) => void) =>
+  onLevel((l) => {
+    if (l.underlay) edit(l.underlay)
+  }, false)
+
+/** Puts a plan image under the active level, or takes it away (null). */
+export const cmdSetUnderlay = (underlay: Underlay | null) =>
+  onLevel((l) => {
+    if (underlay) l.underlay = underlay
+    else delete l.underlay
+  }, false)
+
+/** Opacity, showing or hiding, locking, or moving it. */
+export const cmdUpdateUnderlay = (patch: Partial<Omit<Underlay, 'image'>>) => onUnderlay((u) => void Object.assign(u, patch))
+
+/** Sets the scale from two points clicked on the image and the real distance between them, and locks it. */
+export const cmdScaleUnderlay = (a: Vec2, b: Vec2, metres: number) =>
+  onUnderlay((u) => {
+    const next = scaleUnderlay(u, a, b, metres)
+    if (next) Object.assign(u, next, { locked: true })
+  })
+
+/** Turns the image so the wall clicked along (a → b) runs level. */
+export const cmdStraightenUnderlay = (a: Vec2, b: Vec2) =>
+  onUnderlay((u) => {
+    const next = straightenUnderlay(u, a, b)
+    if (next) Object.assign(u, next)
+  })
+
+// Hints ------------------------------------------------------------------------------------------
+
+/** "That's fine" on hints (PLAN.md §13.3): sets them aside for good, or brings them back. */
+export const cmdSetHintsAside =
+  (keys: readonly string[], aside = true): Recipe =>
+  (p) => {
+    const now = new Set(p.dismissedHints ?? [])
+    for (const k of keys) {
+      if (aside) now.add(k)
+      else now.delete(k)
+    }
+    if (now.size) p.dismissedHints = [...now]
+    else delete p.dismissedHints
   }

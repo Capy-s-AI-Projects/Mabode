@@ -138,3 +138,31 @@ export function labelPoint(poly: readonly Vec2[]): Vec2 {
   }
   return best
 }
+
+/**
+ * The part of `subject` inside the convex polygon `clip` (Sutherland–Hodgman). Either winding.
+ * Empty when they do not overlap.
+ */
+export function clipToConvex(subject: readonly Vec2[], clip: readonly Vec2[]): Vec2[] {
+  const sign = signedArea(clip) >= 0 ? 1 : -1
+  let out: Vec2[] = [...subject]
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const a = clip[i]!
+    const b = clip[(i + 1) % clip.length]!
+    const side = (p: Vec2) => sign * ((b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x))
+    const input = out
+    out = []
+    for (let k = 0; k < input.length; k++) {
+      const p = input[k]!
+      const q = input[(k + 1) % input.length]!
+      const sp = side(p)
+      const sq = side(q)
+      if (sp >= 0) out.push(p)
+      if ((sp >= 0) !== (sq >= 0)) {
+        const t = sp / (sp - sq)
+        out.push({ x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t })
+      }
+    }
+  }
+  return out
+}

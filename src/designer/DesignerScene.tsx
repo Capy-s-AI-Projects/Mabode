@@ -4,15 +4,19 @@
  * the top handle to change height, the cone to lift it.
  */
 import { useEffect, useMemo, useRef } from 'react'
+import { formatSize } from '../kernel/units'
+import { currentUnits } from '../state/documentStore'
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
-import { CameraControls, CameraControlsImpl, Grid } from '@react-three/drei'
+import { CameraControls, CameraControlsImpl, Grid, Line } from '@react-three/drei'
 import { TextSprite } from '../scene/TextSprite'
-import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, Plane, PMREMGenerator, Raycaster, Vector2, Vector3 } from 'three'
+import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, Plane, PMREMGenerator, Raycaster, Vector2, Vector3, type Object3D } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { designBounds, partBounds, partToPrimitive, type DesignPart, type V3 } from '../catalog/design'
-import { useDesigner, updateParts } from '../state/designer'
+import { designBounds, edgeRadius, ORIGINAL, partBounds, partToPrimitive, rotate, type DesignPart, type EdgeId, type V3 } from '../catalog/design'
+import { EDGE_IDS, edgeEnds, edgeLimit, parseEdge } from '../kernel/filletBox'
+import { edgeKey, toggleEdgePick, useDesigner, updateParts } from '../state/designer'
+import { useGlb } from '../scene/glbModels'
 import { materialFor } from '../scene/materials'
-import { primitiveGeometry } from '../scene/modelBuilder'
+import { pieceMaterial, primitiveGeometry } from '../scene/modelBuilder'
 
 const ACCENT = '#3b82f6'
 const GRID = 0.01
@@ -98,9 +102,15 @@ function faceSnap(lo: number, hi: number, others: { min: V3; max: V3 }[], k: num
 function PartMesh({ part, selected }: { part: DesignPart; selected: boolean }) {
   const slots = useDesigner((s) => s.slots)
   const finishId = slots.find((x) => x.slot === part.slot)?.finish ?? 'white'
-  const geometry = useMemo(() => primitiveGeometry(partToPrimitive(part)), [part])
+  // Pieces of an imported model show as boxes until the model has loaded.
+  const model = useGlb(part.shape.shape === 'mesh' ? part.shape.hash : undefined)
+  const original = useMemo(() => (finishId === ORIGINAL ? pieceMaterial(part.shape) : null), [finishId, part.shape, model]) // eslint-disable-line react-hooks/exhaustive-deps
+  const geometry = useMemo(() => primitiveGeometry(partToPrimitive(part), { own: !!original }), [part, original, model]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => geometry.dispose(), [geometry])
-  const material = useMemo(() => materialFor(finishId, [], { doubleSide: part.shape.shape === 'lathe' }), [finishId, part.shape.shape])
+  const material = useMemo(
+    () => original ?? materialFor(finishId === ORIGINAL ? '#d6d1c9' : finishId, [], { doubleSide: part.shape.shape === 'lathe' || part.shape.shape === 'mesh' }),
+    [original, finishId, part.shape.shape],
+  )
   const pick = usePlanePick()
   const drag = useDrag()
 
@@ -108,6 +118,11 @@ function PartMesh({ part, selected }: { part: DesignPart; selected: boolean }) {
     if (e.button !== 0) return
     e.stopPropagation()
     const d = useDesigner.getState()
+    // Round edges mode: nothing moves; clicking another box shows its edges too.
+    if (d.rounding) {
+      if (!d.edgeHover && part.shape.shape === 'box' && !d.selected.includes(part.id)) d.select([...d.selected, part.id])
+      return
+    }
     if (e.shiftKey) return d.select([part.id], true)
     const ids = d.selected.includes(part.id) ? d.selected : [part.id]
     if (!d.selected.includes(part.id)) d.select(ids)
@@ -143,7 +158,8 @@ function PartMesh({ part, selected }: { part: DesignPart; selected: boolean }) {
       onPointerDown={onPointerDown}
       onPointerOver={(e) => {
         e.stopPropagation()
-        document.body.style.cursor = selected ? 'move' : 'pointer'
+        const rounding = useDesigner.getState().rounding
+        document.body.style.cursor = rounding ? (selected || part.shape.shape !== 'box' ? '' : 'pointer') : selected ? 'move' : 'pointer'
       }}
       onPointerOut={() => (document.body.style.cursor = '')}
       userData={{ partId: part.id }}
@@ -162,7 +178,8 @@ function Outline({ min, max, color = ACCENT, opacity = 0.9 }: { min: V3; max: V3
   return <primitive object={obj} position={[(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]} />
 }
 
-const cm = (m: number) => `${Math.round(m * 1000) / 10} cm`
+/** A size label in the project's units: "40.5 cm" or "1′ 4″". */
+const cm = (m: number) => (currentUnits() === 'imperial' ? formatSize(m, 'imperial') : `${Math.round(m * 1000) / 10} cm`)
 
 function Tag({ at, text }: { at: V3; text: string }) {
   return <TextSprite position={at} text={text} />
@@ -178,7 +195,8 @@ function SizeBox() {
       <Outline min={b.min} max={b.max} color="#9aa3ad" opacity={0.6} />
       <Tag at={[(b.min[0] + b.max[0]) / 2, 0.005, b.max[2] + 0.06]} text={cm(b.max[0] - b.min[0])} />
       <Tag at={[b.max[0] + 0.06, 0.005, (b.min[2] + b.max[2]) / 2]} text={cm(b.max[2] - b.min[2])} />
-      <Tag at={[b.max[0] + 0.06, (b.min[1] + b.max[1]) / 2, b.max[2]]} text={cm(b.max[1] - Math.min(0, b.min[1]))} />
+      {/* High up the front corner, clear of the depth label on the floor beside it. */}
+      <Tag at={[b.max[0] + 0.06, Math.min(0, b.min[1]) + (b.max[1] - Math.min(0, b.min[1])) * 0.72, b.max[2]]} text={cm(b.max[1] - Math.min(0, b.min[1]))} />
     </group>
   )
 }
@@ -318,7 +336,9 @@ function Handles({ part }: { part: DesignPart }) {
 function Selection() {
   const parts = useDesigner((s) => s.parts)
   const selected = useDesigner((s) => s.selected)
+  const rounding = useDesigner((s) => s.rounding)
   const sel = parts.filter((p) => selected.includes(p.id))
+  if (rounding) return <RoundEdges />
   return (
     <group>
       {sel.map((p) => {
@@ -326,6 +346,180 @@ function Selection() {
         return <Outline key={p.id} min={b.min} max={b.max} />
       })}
       {sel.length === 1 && <Handles part={sel[0]!} />}
+    </group>
+  )
+}
+
+// Round edges --------------------------------------------------------------------------------------
+
+/** Edge lines sit this far outside the box, so they never sink into its faces. */
+const EDGE_PAD = 0.002
+
+/** Where an edge's line runs, in the part's own frame (just outside the box). */
+function edgeLine(p: DesignPart, id: EdgeId): [V3, V3] {
+  const { across: [l, m], signs } = parseEdge(id)
+  const ends = edgeEnds(p.size, id)
+  for (const e of ends) {
+    e[l] += signs[0] * EDGE_PAD
+    e[m] += signs[1] * EDGE_PAD
+  }
+  return ends
+}
+
+const toWorld = (p: DesignPart, v: V3): Vector3 => {
+  const r = rotate(v, p.rot)
+  return new Vector3(p.at[0] + r[0], p.at[1] + r[1], p.at[2] + r[2])
+}
+
+/** The point of segment a–b nearest a ray. */
+function nearestOnSegment(a: Vector3, b: Vector3, origin: Vector3, dir: Vector3): Vector3 {
+  const u = b.clone().sub(a)
+  const w = a.clone().sub(origin)
+  const uu = u.dot(u)
+  const ud = u.dot(dir)
+  const dd = dir.dot(dir)
+  const den = uu * dd - ud * ud
+  const t = den > 1e-12 ? Math.min(1, Math.max(0, (ud * dir.dot(w) - dd * u.dot(w)) / den)) : 0
+  return a.clone().addScaledVector(u, t)
+}
+
+/** How close the pointer must come to an edge, in pixels. */
+const PICK_PX = 9
+
+/**
+ * Round edges mode: the 12 edges of each selected box, drawn round it whatever its angle. Hovering
+ * lights an edge up (hidden edges cannot be picked); clicking picks it or lets it go. Picked edges
+ * are blue, rounded ones amber.
+ */
+function RoundEdges() {
+  const parts = useDesigner((s) => s.parts)
+  const selected = useDesigner((s) => s.selected)
+  const picks = useDesigner((s) => s.edgePicks)
+  const hover = useDesigner((s) => s.edgeHover)
+  const get = useThree((s) => s.get)
+  const boxes = parts.filter((p) => selected.includes(p.id) && p.shape.shape === 'box')
+
+  useEffect(() => {
+    const el = get().gl.domElement
+    const ray = new Raycaster()
+    const ndc = new Vector2()
+    const look = new Vector3()
+
+    /** The edge under the pointer, if it is in view and not hidden behind a part. */
+    const edgeAt = (clientX: number, clientY: number): string | null => {
+      const { camera, scene, size } = get()
+      const s = useDesigner.getState()
+      const rect = el.getBoundingClientRect()
+      const mx = clientX - rect.left
+      const my = clientY - rect.top
+      ndc.set((mx / rect.width) * 2 - 1, -(my / rect.height) * 2 + 1)
+      ray.setFromCamera(ndc, camera)
+      camera.getWorldDirection(look)
+      const meshes: Object3D[] = []
+      scene.traverse((o) => {
+        if (o.userData.partId) meshes.push(o)
+      })
+      const screen = (v: Vector3) => {
+        const q = v.clone().project(camera)
+        return [((q.x + 1) / 2) * size.width, ((1 - q.y) / 2) * size.height] as const
+      }
+      let best: { key: string; px: number; depth: number } | null = null
+      for (const p of s.parts) {
+        if (!s.selected.includes(p.id) || p.shape.shape !== 'box') continue
+        for (const id of EDGE_IDS) {
+          const [a, b] = edgeLine(p, id).map((v) => toWorld(p, v)) as [Vector3, Vector3]
+          if (a.clone().sub(camera.position).dot(look) <= 0 || b.clone().sub(camera.position).dot(look) <= 0) continue
+          const [ax, ay] = screen(a)
+          const [bx, by] = screen(b)
+          const len2 = (bx - ax) ** 2 + (by - ay) ** 2
+          const t = len2 > 0 ? Math.min(1, Math.max(0, ((mx - ax) * (bx - ax) + (my - ay) * (by - ay)) / len2)) : 0
+          const px = Math.hypot(mx - (ax + t * (bx - ax)), my - (ay + t * (by - ay)))
+          if (px > PICK_PX) continue
+          // Hidden behind a part (its own far side included)?
+          const at = nearestOnSegment(a, b, ray.ray.origin, ray.ray.direction)
+          const depth = at.distanceTo(camera.position)
+          const towards = new Raycaster(camera.position, at.clone().sub(camera.position).normalize(), camera.near, depth)
+          const hit = towards.intersectObjects(meshes, false)[0]
+          if (hit && hit.distance < depth - Math.max(0.003, depth * 0.004)) continue
+          if (!best || px < best.px - 2 || (px < best.px + 2 && depth < best.depth)) best = { key: edgeKey(p.id, id), px, depth }
+        }
+      }
+      return best?.key ?? null
+    }
+
+    const setHover = (key: string | null) => {
+      if (useDesigner.getState().edgeHover === key) return
+      useDesigner.setState({ edgeHover: key })
+      document.body.style.cursor = key ? 'pointer' : ''
+    }
+    let down: { x: number; y: number; key: string | null } | null = null
+    const onMove = (e: PointerEvent) => {
+      if (e.buttons) return
+      setHover(edgeAt(e.clientX, e.clientY))
+    }
+    // Capture, so the hover is known before the parts hear about the press.
+    const onDown = (e: PointerEvent) => {
+      if (e.target !== el || e.button !== 0) return
+      const key = edgeAt(e.clientX, e.clientY)
+      setHover(key)
+      down = { x: e.clientX, y: e.clientY, key }
+    }
+    const onUp = (e: PointerEvent) => {
+      const d0 = down
+      down = null
+      if (!d0?.key || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 5) return
+      toggleEdgePick(d0.key)
+    }
+    const onLeave = () => setHover(null)
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerleave', onLeave)
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('pointerup', onUp)
+    return () => {
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerleave', onLeave)
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('pointerup', onUp)
+      if (useDesigner.getState().edgeHover) useDesigner.setState({ edgeHover: null })
+      document.body.style.cursor = ''
+    }
+  }, [get])
+
+  const hovered = hover ? boxes.find((p) => hover.startsWith(`${p.id}:`)) : undefined
+  const hoverEdge = hovered && hover ? (hover.slice(hovered.id.length + 1) as EdgeId) : undefined
+  return (
+    <group>
+      {boxes.map((p) => (
+        <group key={p.id} position={p.at} rotation={p.rot}>
+          {EDGE_IDS.map((id) => {
+            const key = edgeKey(p.id, id)
+            const line = edgeLine(p, id)
+            const rounded = p.shape.shape === 'box' && Math.min(edgeRadius(p.shape, id), edgeLimit(p.size, id)) > 0
+            const picked = picks.includes(key)
+            const color = hover === key ? (picked ? '#1d4ed8' : '#60a5fa') : picked ? ACCENT : rounded ? '#d97706' : '#475569'
+            const width = hover === key || picked ? 4.5 : rounded ? 3 : 2
+            return (
+              <group key={id}>
+                <Line points={line} color={color} lineWidth={width} raycast={() => null} renderOrder={31} />
+                {/* Faintly through the part, so edges round the back can be found (turn the view to pick them). */}
+                <Line points={line} color={color} lineWidth={1.5} transparent opacity={0.22} depthTest={false} depthWrite={false} raycast={() => null} renderOrder={30} />
+              </group>
+            )
+          })}
+        </group>
+      ))}
+      {hovered && hoverEdge && hovered.shape.shape === 'box' && (
+        <Tag
+          at={(() => {
+            const [a, b] = edgeLine(hovered, hoverEdge).map((v) => toWorld(hovered, v))
+            return [(a!.x + b!.x) / 2, (a!.y + b!.y) / 2 + 0.05, (a!.z + b!.z) / 2] as V3
+          })()}
+          text={(() => {
+            const r = Math.min(edgeRadius(hovered.shape, hoverEdge), edgeLimit(hovered.size, hoverEdge))
+            return r > 0 ? `Rounded ${cm(r)}` : 'Sharp'
+          })()}
+        />
+      )}
     </group>
   )
 }
@@ -352,7 +546,8 @@ function FrontMarker() {
   const parts = useDesigner((s) => s.parts)
   const b = designBounds(parts)
   return (
-    <group position={[0, 0.002, b.max[2] + 0.18]}>
+    // At the front left, clear of the width label in the middle.
+    <group position={[b.min[0] + 0.06, 0.002, b.max[2] + 0.18]}>
       <mesh rotation-x={-Math.PI / 2} raycast={() => null}>
         <circleGeometry args={[0.035, 3]} />
         <meshBasicMaterial color="#9aa3ad" />
@@ -371,7 +566,7 @@ export function DesignerScene({ preset, nonce }: { preset: ViewPreset; nonce: nu
       dpr={[1, 2]}
       camera={{ position: [1.4, 1.1, 1.7], fov: 35, near: 0.01, far: 100 }}
       onPointerMissed={(e) => {
-        if (e.button === 0 && !e.shiftKey) useDesigner.getState().select([])
+        if (e.button === 0 && !e.shiftKey && !useDesigner.getState().rounding) useDesigner.getState().select([])
       }}
     >
       <color attach="background" args={['#eeece8']} />

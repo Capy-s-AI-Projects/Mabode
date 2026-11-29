@@ -8,12 +8,25 @@ use base64::Engine;
 use project::{RecentEntry, VersionEntry};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Files the OS asked us to open before the front end was listening.
 #[derive(Default)]
 struct StartupFiles(Mutex<Vec<String>>);
+
+/// Set once the front end has saved and asked to quit, so that exit goes through.
+#[derive(Default)]
+struct Quitting(AtomicBool);
+
+/// The front end has saved the open project: quit now.
+#[tauri::command]
+fn quit(app: AppHandle, quitting: State<'_, Quitting>) {
+    quitting.0.store(true, Ordering::SeqCst);
+    app.exit(0);
+}
 
 fn data_dir(app: &AppHandle, sub: &str) -> Result<PathBuf, String> {
     Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join(sub))
@@ -33,14 +46,26 @@ fn model_dir(app: &AppHandle) -> Result<PathBuf, String> {
     data_dir(app, "library/mine/models")
 }
 
+/// Floor plan images to trace over, by content hash.
+fn underlay_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    data_dir(app, "library/mine/underlays")
+}
+
 #[tauri::command]
-async fn project_save(app: AppHandle, path: String, project_id: String, json: String, thumbnail: Option<String>, models: Option<Vec<String>>) -> Result<(), String> {
+async fn project_save(app: AppHandle, path: String, project_id: String, json: String, thumbnail: Option<String>, models: Option<Vec<String>>, underlays: Option<Vec<String>>) -> Result<(), String> {
     project::check_id(&project_id)?;
     let png = thumbnail
         .as_deref()
         .and_then(|t| t.strip_prefix("data:image/png;base64,"))
-        .and_then(|b64| base64::engine::general_purpose::STANDARD.decode(b64).ok());
-    project::write_project_with_models(Path::new(&path), &json, png.as_deref(), &models.unwrap_or_default(), &model_dir(&app)?)?;
+        .and_then(|b64| base64::engine::general_purpose::STANDARD.decode(b64).ok())
+        // No new picture (the view was not drawn yet): keep the one the home already has.
+        .or_else(|| project::peek_project(Path::new(&path)).ok().and_then(|(_, png)| png));
+    let (models, underlays) = (models.unwrap_or_default(), underlays.unwrap_or_default());
+    let carry = [
+        project::Carry { kind: project::MODELS, hashes: &models, dir: &model_dir(&app)? },
+        project::Carry { kind: project::UNDERLAYS, hashes: &underlays, dir: &underlay_dir(&app)? },
+    ];
+    project::write_project_with(Path::new(&path), &json, png.as_deref(), &carry)?;
     // History is best effort: a failure here must not fail the save.
     let _ = project::history_record(&data_dir(&app, "history")?.join(&project_id), &json, project::now_ms());
     Ok(())
@@ -52,6 +77,10 @@ async fn project_read(app: AppHandle, path: String) -> Result<String, String> {
     // Models are best effort: the project still opens (with boxes) if they cannot be copied.
     if let Err(e) = project::extract_models(Path::new(&path), &model_dir(&app)?) {
         eprintln!("Copying models from {path}: {e}");
+    }
+    // So is the plan image: without it the project opens without the image.
+    if let Err(e) = project::extract_underlays(Path::new(&path), &underlay_dir(&app)?) {
+        eprintln!("Copying plan images from {path}: {e}");
     }
     Ok(json)
 }
@@ -95,6 +124,21 @@ fn percent_decode(s: &str) -> Result<String, String> {
     String::from_utf8(out).map_err(|e| e.to_string())
 }
 
+/// Stores a floor plan image (a JPEG). The bytes arrive as the raw request body, the hash in a header.
+#[tauri::command]
+async fn underlay_put(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the image as raw bytes".into());
+    };
+    let hash = request.headers().get("x-underlay-hash").and_then(|h| h.to_str().ok()).ok_or("missing image hash")?;
+    project::put_underlay(&underlay_dir(&app)?, hash, bytes)
+}
+
+#[tauri::command]
+async fn underlay_get(app: AppHandle, hash: String) -> Result<tauri::ipc::Response, String> {
+    Ok(tauri::ipc::Response::new(project::get_underlay(&underlay_dir(&app)?, &hash)?))
+}
+
 #[tauri::command]
 async fn model_get(app: AppHandle, hash: String) -> Result<tauri::ipc::Response, String> {
     Ok(tauri::ipc::Response::new(project::get_model(&model_dir(&app)?, &hash)?))
@@ -128,6 +172,32 @@ async fn draft_discard(app: AppHandle, path: String) -> Result<(), String> {
 async fn recent_list(app: AppHandle) -> Result<Vec<RecentEntry>, String> {
     let list = project::recent_read(&recent_file(&app)?);
     Ok(list.into_iter().filter(|r| Path::new(&r.path).exists()).collect())
+}
+
+/// The home page: every draft and named project, with names and pictures.
+#[tauri::command]
+async fn homes_list(app: AppHandle) -> Result<Vec<project::HomeEntry>, String> {
+    let recent = project::recent_read(&recent_file(&app)?);
+    Ok(project::homes_list(&data_dir(&app, "drafts")?, &recent))
+}
+
+/// Deletes a draft from the home page: it is moved aside, so Undo can put it back. Returns where it went.
+#[tauri::command]
+async fn home_delete(app: AppHandle, path: String) -> Result<String, String> {
+    let dest = project::draft_delete(Path::new(&path), &data_dir(&app, "drafts")?, &data_dir(&app, "deleted")?)?;
+    let _ = project::recent_forget(&recent_file(&app)?, &path);
+    Ok(dest.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn home_restore(app: AppHandle, from: String, to: String) -> Result<(), String> {
+    project::draft_restore(Path::new(&from), Path::new(&to), &data_dir(&app, "drafts")?, &data_dir(&app, "deleted")?)
+}
+
+/// Takes a named project off the home page (and the recent list). The file stays where it is.
+#[tauri::command]
+async fn home_forget(app: AppHandle, path: String) -> Result<(), String> {
+    project::recent_forget(&recent_file(&app)?, &path)
 }
 
 #[tauri::command]
@@ -213,10 +283,11 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         // Windows and Linux pass double-clicked files as arguments.
         .manage(StartupFiles(Mutex::new(project_args())))
+        .manage(Quitting::default())
         .setup(|app| {
-            // library/ holds the index plus downloaded catalog models, the user's models and thumbnails.
+            // library/ holds the index plus downloaded catalog models, the user's models and plan images, and thumbnails.
             let dir = app.path().app_data_dir()?.join("library");
-            for sub in ["catalog", "mine", "mine/models", "thumbs"] {
+            for sub in ["catalog", "mine", "mine/models", "mine/underlays", "thumbs"] {
                 std::fs::create_dir_all(dir.join(sub))?;
             }
             let conn = library::open(&dir.join("index.sqlite"))?;
@@ -225,6 +296,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             take_startup_files,
+            quit,
             project_save,
             project_read,
             draft_path,
@@ -232,6 +304,10 @@ pub fn run() {
             draft_discard,
             recent_list,
             recent_add,
+            homes_list,
+            home_delete,
+            home_restore,
+            home_forget,
             history_list,
             history_read,
             library_sync,
@@ -245,11 +321,27 @@ pub fn run() {
             library_mine_delete,
             model_put,
             model_get,
+            underlay_put,
+            underlay_get,
             export_write
         ])
         .build(tauri::generate_context!())
         .expect("error while building Mabode")
         .run(|_app, _event| {
+            // Quitting (menu, Dock, last window): hold the exit until the front end has saved the
+            // last second of work and calls `quit`. If it does not answer, quit anyway.
+            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = &_event {
+                if !_app.state::<Quitting>().0.load(Ordering::SeqCst) && _app.get_webview_window("main").is_some() {
+                    api.prevent_exit();
+                    let _ = _app.emit("quit-requested", ());
+                    let handle = _app.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_secs(5));
+                        handle.state::<Quitting>().0.store(true, Ordering::SeqCst);
+                        handle.exit(0);
+                    });
+                }
+            }
             // macOS delivers double-clicked files as an event instead.
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             if let tauri::RunEvent::Opened { urls } = _event {

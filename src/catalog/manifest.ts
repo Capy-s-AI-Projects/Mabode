@@ -5,7 +5,7 @@
 import { ART, FABRICS, LACQUERS, METALS, POTS, WOODS } from './finishes'
 import type { AssetDef, Category, Dims, Placement, RoomTag } from './types'
 import { d, def, S, slot } from './defs'
-import { MORE_ITEMS, VARIANTS, type Variant } from './catalogMore'
+import { COLOUR_COPIES, MORE_ITEMS, VARIANTS, type Variant } from './catalogMore'
 
 /** Defaults for slots a model uses but does not offer for editing. */
 export const FIXED_SLOT_DEFAULTS: Record<string, string> = {
@@ -53,7 +53,7 @@ const BASE: CatalogItem[] = [
   def('sofa-4', 'Four-seat sofa', 'seating', d(2.8, 1.0, 0.82), 'sofa', { seats: 4, legs: 'metal' }, { rooms: LIVING, tags: [...SOFA_TAGS, 'large'], styles: ['industrial', 'modern'], colors: ['grey', 'black'], slots: [S.upholstery('charcoal'), S.legs('black-metal')], resizable: { w: [2.4, 3.4] } }),
   def('sofa-chaise-right', 'Sofa with chaise (right)', 'seating', d(2.6, 1.6, 0.82), 'sofa', { seats: 3, chaise: 'right' }, { rooms: LIVING, tags: [...SOFA_TAGS, 'corner', 'chaise longue', 'l-shaped'], colors: ['beige'], slots: [S.upholstery('linen'), S.legs('oak')] }),
   def('sofa-chaise-left', 'Sofa with chaise (left)', 'seating', d(2.6, 1.6, 0.82), 'sofa', { seats: 3, chaise: 'left' }, { rooms: LIVING, tags: [...SOFA_TAGS, 'corner', 'chaise longue', 'l-shaped'], colors: ['blue'], slots: [S.upholstery('ocean'), S.legs('oak')] }),
-  def('loveseat', 'Velvet loveseat', 'seating', d(1.5, 0.85, 0.8), 'sofa', { seats: 2, arm: 'slim', legs: 'metal' }, { rooms: ['living', 'bedroom'], tags: [...SOFA_TAGS, 'loveseat', 'velvet'], styles: ['mid-century'], colors: ['green'], slots: [S.upholstery('forest'), S.legs('brass')] }),
+  def('loveseat', 'Loveseat', 'seating', d(1.5, 0.85, 0.8), 'sofa', { seats: 2, arm: 'slim', legs: 'metal' }, { rooms: ['living', 'bedroom'], tags: [...SOFA_TAGS, 'loveseat', 'velvet'], styles: ['mid-century'], colors: ['green'], slots: [S.upholstery('forest'), S.legs('brass')] }),
   def('armchair-lounge', 'Lounge armchair', 'seating', d(0.85, 0.88, 0.8), 'sofa', { seats: 1 }, { rooms: ['living', 'bedroom'], tags: ['armchair', 'chair', 'easy chair'], styles: ['scandinavian'], colors: ['orange'], slots: [S.upholstery('terracotta'), S.legs('oak')] }),
   def('armchair-club', 'Club armchair', 'seating', d(0.9, 0.9, 0.75), 'sofa', { seats: 1, arm: 'round', legs: 'plinth' }, { rooms: ['living', 'office'], tags: ['armchair', 'chair', 'leather'], styles: ['traditional', 'mid-century'], colors: ['brown'], slots: [S.upholstery('cognac')] }),
   def('armchair-accent', 'Accent chair', 'seating', d(0.7, 0.78, 0.82), 'sofa', { seats: 1, arm: 'slim' }, { rooms: ['living', 'bedroom'], tags: ['armchair', 'chair', 'reading'], styles: ['mid-century'], colors: ['yellow'], slots: [S.upholstery('mustard'), S.legs('walnut')] }),
@@ -121,9 +121,9 @@ const BASE: CatalogItem[] = [
   def('sconce', 'Wall light', 'lighting', d(0.18, 0.22, 0.3), 'sconce', {}, { rooms: ['living', 'bedroom', 'hallway', 'bathroom'], tags: ['wall light', 'sconce', 'lamp'], placement: 'wall', mountHeight: 1.55, slots: [slot('shade', 'Shade', 'shade-linen', ['shade-linen', 'shade-white']), S.metal('base', 'Fitting', 'brass')] }),
 
   // Rugs
-  def('rug-200x300', 'Rug 200 × 300', 'rugs', d(3.0, 2.0, 0.012), 'rug', {}, { rooms: ['living', 'dining'], tags: ['rug', 'carpet', 'large'], slots: [S.rug('rug-wool')], resizable: { w: [1.0, 4.0], d: [0.6, 4.0] } }),
-  def('rug-160x230', 'Rug 160 × 230', 'rugs', d(2.3, 1.6, 0.012), 'rug', {}, { rooms: ['living', 'bedroom'], tags: ['rug', 'carpet'], slots: [S.rug('rug-stripe')], resizable: { w: [1.0, 4.0], d: [0.6, 4.0] } }),
-  def('rug-120x170', 'Rug 120 × 170', 'rugs', d(1.7, 1.2, 0.012), 'rug', {}, { rooms: ['bedroom', 'kids', 'office'], tags: ['rug', 'carpet', 'small'], slots: [S.rug('rug-blue')], resizable: { w: [1.0, 4.0], d: [0.6, 4.0] } }),
+  def('rug-200x300', 'Rug 300 × 200', 'rugs', d(3.0, 2.0, 0.012), 'rug', {}, { rooms: ['living', 'dining'], tags: ['rug', 'carpet', 'large'], slots: [S.rug('rug-wool')], resizable: { w: [1.0, 4.0], d: [0.6, 4.0] } }),
+  def('rug-160x230', 'Rug 230 × 160', 'rugs', d(2.3, 1.6, 0.012), 'rug', {}, { rooms: ['living', 'bedroom'], tags: ['rug', 'carpet'], slots: [S.rug('rug-stripe')], resizable: { w: [1.0, 4.0], d: [0.6, 4.0] } }),
+  def('rug-120x170', 'Rug 170 × 120', 'rugs', d(1.7, 1.2, 0.012), 'rug', {}, { rooms: ['bedroom', 'kids', 'office'], tags: ['rug', 'carpet', 'small'], slots: [S.rug('rug-blue')], resizable: { w: [1.0, 4.0], d: [0.6, 4.0] } }),
   def('rug-round', 'Round rug', 'rugs', d(2.0, 2.0, 0.012), 'rug', { shape: 'round' }, { rooms: ['living', 'dining', 'kids'], tags: ['rug', 'carpet', 'round', 'circle'], slots: [S.rug('rug-rust')], resizable: { w: [1.0, 3.0] } }),
   def('runner', 'Runner', 'rugs', d(2.5, 0.8, 0.012), 'rug', {}, { rooms: ['hallway', 'kitchen'], tags: ['rug', 'runner', 'hall rug'], slots: [S.rug('rug-border')], resizable: { w: [1.5, 4.0] } }),
   def('bath-mat', 'Bath mat', 'rugs', d(0.8, 0.5, 0.01), 'rug', {}, { rooms: ['bathroom'], tags: ['rug', 'bath mat', 'mat'], slots: [S.rug('rug-grey')] }),
@@ -196,7 +196,7 @@ const BASE: CatalogItem[] = [
   // Desk
   def('laptop', 'Laptop', 'electronics', d(0.32, 0.22, 0.22), 'laptop', {}, { rooms: ['office', 'living', 'bedroom'], tags: ['laptop', 'computer', 'notebook', 'macbook'], placement: 'surface', slots: [slot('body', 'Finish', 'space-grey', ['space-grey', 'steel', 'plastic-black', 'plastic-white'])], fixed: { keys: 'keys-black' } }),
   def('keyboard', 'Keyboard', 'electronics', d(0.44, 0.14, 0.03), 'keyboard', {}, { rooms: ['office'], tags: ['keyboard', 'computer', 'typing'], placement: 'surface', slots: [slot('body', 'Case', 'plastic-black', ['plastic-black', 'plastic-white', 'steel']), slot('keys', 'Keys', 'keys-black', ['keys-black', 'keys-white'])] }),
-  def('mouse', 'Mouse', 'electronics', d(0.065, 0.11, 0.035), 'mouse', {}, { rooms: ['office'], tags: ['mouse', 'computer'], placement: 'surface', slots: [slot('body', 'Finish', 'plastic-black', ['plastic-black', 'plastic-white', 'space-grey'])] }),
+  def('mouse', 'Mouse', 'electronics', d(0.065, 0.11, 0.035), 'mouse', {}, { rooms: ['office'], tags: ['mouse', 'computer'], placement: 'surface', slots: [slot('body', 'Finish', 'plastic-white', ['plastic-white', 'space-grey', 'plastic-black'])], fixed: { trim: 'plastic-black', wheel: 'space-grey' } }),
   def('pc-tower', 'Desktop computer', 'electronics', d(0.2, 0.45, 0.45), 'pcTower', {}, { rooms: ['office', 'kids'], tags: ['computer', 'pc', 'tower', 'desktop'], slots: [slot('body', 'Finish', 'plastic-black', ['plastic-black', 'plastic-white', 'steel'])], fixed: { front: 'screen', button: 'steel' } }),
   // Soft seating
   def('pouf', 'Pouf', 'seating', d(0.5, 0.5, 0.4), 'pouf', {}, { rooms: ['living', 'bedroom', 'kids'], tags: ['pouf', 'pouffe', 'ottoman', 'footstool'], slots: [S.fabric('body', 'Fabric', 'mustard')] }),
@@ -212,9 +212,26 @@ const BASE: CatalogItem[] = [
   def('ceiling-fan', 'Ceiling fan', 'lighting', d(1.2, 1.2, 0.35), 'ceilingFan', {}, { rooms: ['living', 'bedroom'], tags: ['fan', 'ceiling fan'], placement: 'ceiling', slots: [S.metal('body', 'Motor', 'white-metal'), S.wood('blades', 'Blades', 'oak')] }),
 ]
 
+const mm = (x: number) => Math.round(x * 1000) / 1000
+
+/**
+ * Where a wall variant of another height hangs: by its middle, like the base item (pictures,
+ * mirrors, clocks, TVs). Things that stand on or near the floor (curtains, radiators, full-length
+ * mirrors, fireplaces) keep their bottom where it was.
+ */
+function variantMount(v: Variant, base: CatalogItem, h: number): number | undefined {
+  if (v.mountHeight !== undefined) return v.mountHeight
+  const m = base.mountHeight
+  if (m === undefined || m < 0.3 || h === base.dims.h) return m
+  return mm(Math.max(0, m + (base.dims.h - h) / 2))
+}
+
 /** A variant: the base item with its own id and name, and the settings it changes. */
 function expand(v: Variant, base: CatalogItem): CatalogItem {
   const dims = v.dims ?? base.dims
+  // The models put their tops at the same share of their height, so a taller or lower variant
+  // (a standing desk, a low coffee table) has its top surface that much higher or lower.
+  const surfaceHeight = v.surfaceHeight ?? (base.surfaceHeight === undefined ? undefined : mm((base.surfaceHeight * dims.h) / base.dims.h))
   // Resize ranges stretch to include the variant's own size.
   const resizable = base.resizable
     ? Object.fromEntries(Object.entries(base.resizable).map(([k, r]) => [k, [Math.min(r[0], dims[k as keyof Dims]), Math.max(r[1], dims[k as keyof Dims])]]))
@@ -231,6 +248,8 @@ function expand(v: Variant, base: CatalogItem): CatalogItem {
     id: v.id,
     name: v.name,
     dims,
+    surfaceHeight,
+    mountHeight: variantMount(v, base, dims.h),
     category: v.category ?? base.category,
     rooms: v.rooms ?? base.rooms,
     styles: v.styles ?? base.styles,
@@ -245,8 +264,8 @@ function expand(v: Variant, base: CatalogItem): CatalogItem {
 
 const BASE_BY_ID = new Map(BASE.map((a) => [a.id, a]))
 
-/** The starter pack: the original items, the newer kinds, and variants of both. */
-export const CATALOG: CatalogItem[] = [
+/** Every starter-pack item: the original items, the newer kinds, and variants of both. */
+const EVERY: CatalogItem[] = [
   ...BASE,
   ...MORE_ITEMS,
   ...VARIANTS.flatMap((v) => {
@@ -255,6 +274,11 @@ export const CATALOG: CatalogItem[] = [
     return [expand(v, base)]
   }),
 ]
+
+/** The starter pack as listed: everything but the colour copies (`COLOUR_COPIES`). */
+export const CATALOG: CatalogItem[] = EVERY.filter((a) => !COLOUR_COPIES.has(a.id))
+/** Colour copies, still known so older homes that use them open as they were. */
+const RETIRED: CatalogItem[] = EVERY.filter((a) => COLOUR_COPIES.has(a.id)).map((a) => ({ ...a, hidden: true }))
 
 /** Stand-in blocks of any size and colour (made with "Create" in the catalog), one per placement. */
 export const PLACEHOLDER_COLOURS = ['#c9d3dd', '#d9c7b8', '#cfd8c4', '#e4d6a7', '#d6c2d8', '#bfc3c7', '#f1efea', '#6d7178']
@@ -274,7 +298,7 @@ export const PLACEHOLDERS: CatalogItem[] = (['floor', 'wall', 'surface', 'ceilin
 export const placeholderId = (shape: 'box' | 'cylinder', placement: Placement) => `placeholder-${shape}-${placement}`
 
 /** Every asset, listed or not. */
-export const ALL_ASSETS: CatalogItem[] = [...CATALOG, ...PLACEHOLDERS]
+export const ALL_ASSETS: CatalogItem[] = [...CATALOG, ...RETIRED, ...PLACEHOLDERS]
 export const CATALOG_BY_ID = new Map(ALL_ASSETS.map((a) => [a.id, a]))
 
 /** Tables and desks have room underneath… */
@@ -317,6 +341,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   kitchen: 'Kitchen',
   outdoor: 'Outdoor',
   leisure: 'Gym and music',
+  stairs: 'Stairs',
 }
 
 export const ROOM_LABELS: Record<RoomTag, string> = {

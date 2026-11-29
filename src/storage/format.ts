@@ -5,9 +5,11 @@
 import { syncRooms } from '../document/commands'
 import { LEGACY_ASSETS } from '../document/sampleHome'
 import { getAsset } from '../catalog/assets'
-import { DEFAULT_LIGHT, FORMAT, FORMAT_VERSION, type Level, type LightSettings, type Project } from '../document/types'
+import { DEFAULT_LIGHT, FORMAT, FORMAT_VERSION, type Level, type LightSettings, type Project, type Roof, type SavedView, type Underlay } from '../document/types'
 import type { AssetDef } from '../catalog/types'
 import { newId } from '../kernel/ids'
+import { restack } from '../kernel/levels'
+import { DEFAULT_ROOF } from '../kernel/roof'
 
 export class ProjectFormatError extends Error {}
 
@@ -17,6 +19,23 @@ export function serializeProject(p: Project): string {
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const num = (x: unknown, fallback: number) => (typeof x === 'number' && Number.isFinite(x) ? x : fallback)
+
+/** A level's plan image (PLAN.md §13.3), if it makes sense; anything damaged is left out. */
+function readUnderlay(u: unknown): Underlay | null {
+  if (!isObj(u) || typeof u.image !== 'string' || !/^[0-9a-f]{64}$/.test(u.image)) return null
+  const mpp = num(u.metresPerPixel, 0)
+  const o = u.origin
+  if (!(mpp > 0) || !isObj(o) || typeof o.x !== 'number' || typeof o.z !== 'number' || !Number.isFinite(o.x) || !Number.isFinite(o.z)) return null
+  return {
+    image: u.image,
+    metresPerPixel: mpp,
+    origin: { x: o.x, z: o.z },
+    rotation: num(u.rotation, 0),
+    opacity: Math.min(1, Math.max(0.05, num(u.opacity, 0.8))),
+    visible: u.visible !== false,
+    ...(u.locked === true ? { locked: true } : {}),
+  }
+}
 
 export function parseProject(json: string): Project {
   let raw: unknown
@@ -42,7 +61,11 @@ export function parseProject(json: string): Project {
       openings: isObj(l.openings) ? (l.openings as Level['openings']) : {},
       items: isObj(l.items) ? (l.items as Level['items']) : {},
       roomMeta: isObj(l.roomMeta) ? (l.roomMeta as Level['roomMeta']) : {},
+      ...(l.wallsLocked === true ? { wallsLocked: true } : {}),
+      ...(typeof l.slab === 'number' && l.slab > 0.02 && l.slab < 2 ? { slab: l.slab } : {}),
     }
+    const underlay = readUnderlay(l.underlay)
+    if (underlay) level.underlay = underlay
     // Drop anything that references missing parts rather than failing later in the renderer.
     for (const [id, v] of Object.entries(level.vertices)) {
       if (!isObj(v) || !Number.isFinite(v.x) || !Number.isFinite(v.z)) delete level.vertices[id]
@@ -75,6 +98,24 @@ export function parseProject(json: string): Project {
     return level
   })
 
+  // Floors bottom to top, each sitting on the one below (PLAN.md §13.5).
+  levels.sort((a, b) => a.elevation - b.elevation)
+  restack(levels)
+  // Homes from before floors called their only floor "Level 1".
+  if (levels.length === 1 && levels[0]!.name === 'Level 1') levels[0]!.name = 'Ground floor'
+
+  // The roof: a known shape with sensible numbers.
+  const r = isObj(raw.roof) ? raw.roof : null
+  const roof: Roof | null =
+    r && ['flat', 'gable', 'hip', 'shed', 'none'].includes(r.type as string)
+      ? {
+          type: r.type as Roof['type'],
+          pitch: Math.min(60, Math.max(5, num(r.pitch, DEFAULT_ROOF.pitch))),
+          overhang: Math.min(2, Math.max(0, num(r.overhang, DEFAULT_ROOF.overhang))),
+          ...(typeof r.finish === 'string' ? { finish: r.finish } : {}),
+        }
+      : null
+
   // The project's own assets: keep the ones that look complete enough to draw.
   const assets: Record<string, AssetDef> = {}
   if (isObj(raw.assets)) {
@@ -87,11 +128,28 @@ export function parseProject(json: string): Project {
   const l = isObj(raw.light) ? raw.light : null
   const light: LightSettings | null = l ? { time: Math.min(24, Math.max(0, num(l.time, DEFAULT_LIGHT.time))), north: num(l.north, 0) % 360, lamps: l.lamps === 'on' ? 'on' : l.lamps === 'off' ? 'off' : 'auto' } : null
 
+  // Saved viewpoints: keep the ones with real numbers.
+  const point = (x: unknown) => (isObj(x) && [x.x, x.y, x.z].every((v) => typeof v === 'number' && Number.isFinite(v)) ? { x: x.x as number, y: x.y as number, z: x.z as number } : null)
+  const views: SavedView[] = Array.isArray(raw.views)
+    ? raw.views.flatMap((v: unknown) => {
+        if (!isObj(v) || typeof v.id !== 'string') return []
+        const position = point(v.position)
+        const target = point(v.target)
+        return position && target ? [{ id: v.id, name: typeof v.name === 'string' && v.name.trim() ? v.name : 'View', position, target }] : []
+      })
+    : []
+
+  // Hints set aside ("That's fine"): their keys.
+  const dismissedHints = Array.isArray(raw.dismissedHints) ? [...new Set(raw.dismissedHints.filter((k: unknown): k is string => typeof k === 'string'))] : []
+
   return {
     format: FORMAT,
     version: FORMAT_VERSION,
     ...(Object.keys(assets).length ? { assets } : {}),
     ...(light ? { light } : {}),
+    ...(views.length ? { views } : {}),
+    ...(roof ? { roof } : {}),
+    ...(dismissedHints.length ? { dismissedHints } : {}),
     id: typeof raw.id === 'string' ? raw.id : newId('p'),
     name: typeof raw.name === 'string' && raw.name.trim() ? raw.name : 'Untitled home',
     units: raw.units === 'imperial' ? 'imperial' : 'metric',

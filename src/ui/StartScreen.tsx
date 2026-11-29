@@ -1,23 +1,24 @@
 /**
- * Starting a new home (PLAN.md §6 step 1): an empty room typed as width × depth, a ready-made
- * layout, the furnished sample, or drawing from scratch. Opens with ⌘N and from the project menu.
+ * The home page (PLAN.md §13.10): your homes, and starting a new one (PLAN.md §6 step 1) from an
+ * empty room typed as width × depth, a ready-made layout, the furnished sample, drawing from
+ * scratch or tracing a plan picture.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { FolderOpen, PenLine, X } from 'lucide-react'
-import { create } from 'zustand'
+import { ArrowLeft, FolderOpen, House, ImagePlus, PenLine, Trash2, X } from 'lucide-react'
+import { useHome } from '../state/home'
 import { finish } from '../catalog/finishes'
 import { sampleProject } from '../document/sampleHome'
 import { emptyRoom, TEMPLATES } from '../document/templates'
 import type { Project } from '../document/types'
 import { detectRooms } from '../kernel/rooms'
 import { useSession } from '../state/session'
-import { projectStore } from '../storage/projectStore'
+import { addPlanImage, pickPlanImage, useTrace } from '../state/underlay'
+import { useViewStore } from '../state/viewStore'
+import { projectStore, type HomeEntry } from '../storage/projectStore'
+import { useDocStore } from '../state/documentStore'
 
-export const useStartScreen = create<{ open: boolean; show: () => void; hide: () => void }>((set) => ({
-  open: false,
-  show: () => set({ open: true }),
-  hide: () => set({ open: false }),
-}))
+/** The home page's open state lives in `src/state/home.ts`; this name is kept for older callers. */
+export const useStartScreen = useHome
 
 /** A small floor plan: rooms filled with their floor colour, walls in ink, openings as gaps. */
 function PlanPreview({ project }: { project: Project }) {
@@ -78,28 +79,107 @@ function Card({ title, subtitle, onClick, children }: { title: string; subtitle:
   )
 }
 
+/** "just now", "5 minutes ago", "yesterday", "12 Nov". */
+function ago(ms: number): string {
+  const s = (Date.now() - ms) / 1000
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.round(s / 60)} minute${Math.round(s / 60) === 1 ? '' : 's'} ago`
+  if (s < 86400) return `${Math.round(s / 3600)} hour${Math.round(s / 3600) === 1 ? '' : 's'} ago`
+  if (s < 2 * 86400) return 'yesterday'
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} days ago`
+  return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+}
+
+/**
+ * One of your homes: its picture, name and when it last changed. Click to open it. A home that was
+ * never saved under a name can be deleted (Undo puts it back); a named file can be taken off the
+ * list (the file stays). The open home says so and has neither.
+ */
+function HomeCard({ home, current, onOpen }: { home: HomeEntry; current: boolean; onOpen: () => void }) {
+  // The open home without a picture yet shows its plan, drawn from the home itself.
+  const project = useDocStore((s) => (current ? s.project : null))
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    if (!asking) return
+    const t = setTimeout(() => setAsking(false), 4000)
+    return () => clearTimeout(t)
+  }, [asking])
+  const desktop = projectStore.kind === 'desktop'
+  return (
+    <div className="group relative">
+      <button type="button" onClick={onOpen} className={`flex w-full flex-col overflow-hidden rounded-xl bg-surface text-left ring-1 hover:ring-2 hover:ring-accent ${current ? 'ring-accent/60' : 'ring-line'}`}>
+        <div className="flex h-36 items-center justify-center overflow-hidden bg-sunken">
+          {home.thumbnail ? (
+            <img src={home.thumbnail} alt="" className="h-full w-full object-cover" />
+          ) : project && Object.keys(project.levels[0]?.vertices ?? {}).length ? (
+            <div className="h-full w-full p-3">
+              <PlanPreview project={project} />
+            </div>
+          ) : (
+            <House size={30} className="text-muted" />
+          )}
+        </div>
+        <div className="px-3 py-2">
+          <div className="truncate text-sm font-medium text-ink">{home.name}</div>
+          <div className="text-xs text-muted">{current ? 'Open now' : `Changed ${ago(home.modifiedAt)}`}</div>
+        </div>
+      </button>
+      {!current && desktop && (
+        <button
+          type="button"
+          onClick={() => {
+            if (!asking) return setAsking(true)
+            setAsking(false)
+            void (home.draft ? useSession.getState().deleteHome(home) : useSession.getState().forgetHome(home))
+          }}
+          onBlur={() => setAsking(false)}
+          title={home.draft ? 'Delete this home' : 'Take it off this list (the file stays where it is)'}
+          aria-label={home.draft ? `Delete ${home.name}` : `Take ${home.name} off the list`}
+          className={`absolute top-2 right-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs shadow-sm transition-opacity ${asking ? 'bg-rose-600 text-white opacity-100' : 'bg-surface/90 text-muted opacity-0 group-hover:opacity-100 hover:text-rose-700 focus:opacity-100'}`}
+        >
+          {home.draft ? <Trash2 size={13} /> : <X size={13} />}
+          {asking ? (home.draft ? 'Delete?' : 'Remove?') : null}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The home page (PLAN.md §13.10): every home you have made, newest first, each saved by itself as
+ * you work; and ways to start a new one. Opens when the app starts, from the app's name in the top
+ * bar and with ⌘N.
+ */
 export function StartScreen() {
   const open = useStartScreen((s) => s.open)
   const hide = useStartScreen((s) => s.hide)
-  const recent = useSession((s) => s.recent)
+  const homes = useSession((s) => s.homes)
+  const current = useSession((s) => s.handle?.path ?? null)
+  const currentName = useDocStore((s) => s.project?.name ?? '')
   const [w, setW] = useState('4.5')
   const [d, setD] = useState('3.8')
+  const reading = useTrace((s) => s.busy)
+  const [traceError, setTraceError] = useState(false)
   const previews = useMemo(() => (open ? { templates: TEMPLATES.map((t) => ({ t, p: t.make() })), sample: sampleProject() } : null), [open])
 
   useEffect(() => {
     if (!open) return
-    void useSession.getState().refreshLists()
+    void useSession.getState().refreshHomes()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') hide()
+      if (e.key === 'Escape' && current) hide()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, hide])
+  }, [open, hide, current])
 
   if (!open || !previews) return null
   const start = (kind: Parameters<ReturnType<typeof useSession.getState>['newProject']>[0]) => {
     hide()
     void useSession.getState().newProject(kind)
+  }
+  const openHome = (h: HomeEntry) => {
+    hide()
+    if (h.path !== current) void useSession.getState().openPath(h.path)
   }
   const metres = (v: string, fallback: number) => {
     const n = parseFloat(v.replace(',', '.'))
@@ -107,22 +187,61 @@ export function StartScreen() {
   }
   const field = 'w-14 rounded-md border border-line bg-surface px-1.5 py-1 text-right text-sm text-ink tabular-nums outline-none focus:border-accent'
   const desktop = projectStore.kind === 'desktop'
+  // The open home first, then the rest newest first.
+  const list = homes ? [...homes.filter((h) => h.path === current), ...homes.filter((h) => h.path !== current)] : null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-6" role="dialog" aria-modal="true" aria-label="New home">
-      <div className="panel flex max-h-full w-[min(920px,100%)] flex-col overflow-hidden !bg-canvas">
-        <header className="flex items-center justify-between px-5 pt-4 pb-2">
-          <div>
-            <h2 className="text-base font-medium text-ink">Start a new home</h2>
-            <p className="text-xs text-muted">Everything can be changed later: walls, rooms, doors and windows.</p>
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-canvas" role="dialog" aria-modal="true" aria-label="Home">
+      <div className="mx-auto w-[min(1040px,100%)] px-6 pt-6 pb-10">
+        <header className="mb-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <img src="/icon.svg" alt="" className="h-9 w-9" />
+            <div>
+              <h1 className="text-lg font-semibold text-ink">Mabode</h1>
+              <p className="text-xs text-muted">Your homes save themselves as you work.</p>
+            </div>
           </div>
-          <button type="button" aria-label="Close" onClick={hide} className="rounded-md p-1 text-muted hover:bg-sunken hover:text-ink">
-            <X size={16} />
-          </button>
+          {current && (
+            <button type="button" onClick={hide} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-ink ring-1 ring-line hover:bg-surface" title="Back to the open home (Esc)">
+              <ArrowLeft size={15} /> Back to {currentName || 'your home'}
+            </button>
+          )}
         </header>
 
-        <div className="overflow-y-auto px-5 pt-2 pb-5">
-          <div className="grid grid-cols-4 gap-3">
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-medium text-ink">Your homes</h2>
+            {desktop && (
+              <button
+                type="button"
+                onClick={() => {
+                  hide()
+                  void useSession.getState().openWithDialog()
+                }}
+                className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted hover:bg-surface hover:text-ink"
+                title="Open a .mabode file from anywhere on this computer"
+              >
+                <FolderOpen size={14} /> Open a file…
+              </button>
+            )}
+          </div>
+          {!list ? (
+            <p className="py-6 text-sm text-muted">Finding your homes…</p>
+          ) : list.length === 0 ? (
+            <p className="py-6 text-sm text-muted">Nothing here yet. Start a new home below; it will appear here and save itself as you work.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {list.map((h) => (
+                <HomeCard key={h.path} home={h} current={h.path === current} onOpen={() => openHome(h)} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-sm font-medium text-ink">Start a new home</h2>
+          <p className="mb-2 text-xs text-muted">Everything can be changed later: walls, rooms, doors and windows.</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             <div className="flex flex-col overflow-hidden rounded-xl bg-surface ring-1 ring-line">
               <div className="flex h-36 flex-col items-center justify-center gap-2 bg-sunken p-3">
                 <div className="flex items-center gap-1 text-xs text-muted">
@@ -148,46 +267,35 @@ export function StartScreen() {
             <Card title="Sample flat" subtitle="Furnished, to look around" onClick={() => start('sample')}>
               <PlanPreview project={previews.sample} />
             </Card>
-            <Card title="Draw it yourself" subtitle="Start from an empty plan" onClick={() => start('empty')}>
+            <Card
+              title="Draw it yourself"
+              subtitle="Start from an empty plan"
+              onClick={() => {
+                // Opens on the plan in Build mode with the Wall tool ready to draw.
+                hide()
+                void useSession
+                  .getState()
+                  .newProject('empty')
+                  .then(() => useViewStore.getState().setTool('wall'))
+              }}
+            >
               <PenLine size={28} className="text-muted group-hover:text-accent" />
             </Card>
-            {desktop && (
-              <Card
-                title="Open a file…"
-                subtitle="A .mabode project"
-                onClick={() => {
-                  hide()
-                  void useSession.getState().openWithDialog()
-                }}
-              >
-                <FolderOpen size={28} className="text-muted group-hover:text-accent" />
-              </Card>
-            )}
+            <Card
+              title="Trace a floor plan"
+              subtitle={reading ? 'Reading the image…' : traceError ? 'That picture could not be read' : 'Draw walls over a plan picture'}
+              onClick={() => {
+                if (reading) return
+                setTraceError(false)
+                pickPlanImage(async (file) => {
+                  if (!(await addPlanImage(file, { newProject: true, onRead: hide }))) setTraceError(true)
+                })
+              }}
+            >
+              <ImagePlus size={28} className="text-muted group-hover:text-accent" />
+            </Card>
           </div>
-
-          {desktop && recent.length > 0 && (
-            <section className="mt-5">
-              <h3 className="mb-1.5 text-xs font-medium text-muted">Recent</h3>
-              <div className="grid grid-cols-2 gap-x-4">
-                {recent.slice(0, 8).map((r) => (
-                  <button
-                    key={r.path}
-                    type="button"
-                    title={r.path}
-                    onClick={() => {
-                      hide()
-                      void useSession.getState().openPath(r.path)
-                    }}
-                    className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-sm text-ink hover:bg-sunken"
-                  >
-                    <span className="truncate">{r.name}</span>
-                    <span className="shrink-0 text-xs text-muted">{new Date(r.openedAt).toLocaleDateString()}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+        </section>
       </div>
     </div>
   )

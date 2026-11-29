@@ -4,6 +4,7 @@
  */
 import type { Vec2 } from '../kernel/vec'
 import type { AssetDef } from '../catalog/types'
+import type { RoofSpec } from '../kernel/roof'
 
 export type Id = string
 
@@ -25,6 +26,27 @@ export interface Project {
   assets?: Record<Id, AssetDef>
   /** Time of day and lamps (Light mode); defaults when absent. */
   light?: LightSettings
+  /** Camera positions saved by name, to come back to and to export from. */
+  views?: SavedView[]
+  /** The roof on the top floor (PLAN.md §13.5); none when absent. */
+  roof?: Roof
+  /**
+   * Hints the user said were fine (PLAN.md §13.3), by key ("swing:door-1:item-3"), so they stay
+   * set aside wherever the file goes.
+   */
+  dismissedHints?: string[]
+}
+
+/** A roof over the top floor's outline: its shape and its finish (a texture and colours). */
+export interface Roof extends RoofSpec {
+  finish?: string
+}
+
+export interface SavedView {
+  id: Id
+  name: string
+  position: { x: number; y: number; z: number }
+  target: { x: number; y: number; z: number }
 }
 
 export interface LightSettings {
@@ -41,14 +63,41 @@ export const DEFAULT_LIGHT: LightSettings = { time: 14, north: 0, lamps: 'auto' 
 export interface Level {
   id: Id
   name: string
+  /** Height of this floor's surface above the ground floor's, kept by `restack` (kernel/levels.ts). */
   elevation: number
   wallHeight: number
+  /** Thickness of the floor under this level (above the ground floor); 0.2 m when absent. */
+  slab?: number
   vertices: Record<Id, Vec2>
   walls: Record<Id, Wall>
   openings: Record<Id, Opening>
   items: Record<Id, Item>
   /** Names and finishes of rooms. Rooms themselves are detected from the wall graph. */
   roomMeta: Record<RoomKey, RoomMeta>
+  /** "Lock walls" in Build: walls, corners, doors, windows and rooms can be selected but not dragged. */
+  wallsLocked?: boolean
+  /** A floor plan image to trace over (PLAN.md §13.3). */
+  underlay?: Underlay
+}
+
+/**
+ * A floor plan image lying flat just under the floors. Image pixel (x, y) (x to the right, y down)
+ * lies on the plan at `origin + metresPerPixel · turn(rotation) · (x, y)`.
+ */
+export interface Underlay {
+  /** SHA-256 of the image, a JPEG kept as `underlay/<hash>.jpg` inside the project file. */
+  image: string
+  /** The size of one image pixel on the plan, in metres. */
+  metresPerPixel: number
+  /** Where the image's top-left corner lies on the plan. */
+  origin: Vec2
+  /** Radians about that corner; at 0 the image's top edge runs along +x, and positive turns +x toward +z. */
+  rotation: number
+  /** 0–1. */
+  opacity: number
+  visible: boolean
+  /** Locked as soon as the scale is set, so it cannot be dragged by accident. */
+  locked?: boolean
 }
 
 export interface Wall {
@@ -79,6 +128,8 @@ export interface Opening {
   flipSide: boolean
   /** Door hinges on the other jamb. */
   flipHinge: boolean
+  /** A door shown shut (and, in Walk view, in the way until opened); doors stand open otherwise. */
+  closed?: boolean
 }
 
 export interface Item {
@@ -101,7 +152,15 @@ export interface Item {
   groupId?: Id
   /** A name shown above the item in the scene (e.g. "Mini fridge" on a placeholder block). */
   label?: string
+  /**
+   * How this item is placed, when it differs from its catalog entry: a chair on a table
+   * ('surface'), or 'free': anywhere at all, even in mid-air, with no snapping or overlap warnings.
+   */
+  placement?: ItemPlacement
 }
+
+/** Floor, on top of furniture, on a wall, from the ceiling, or anywhere (free). */
+export type ItemPlacement = 'floor' | 'surface' | 'wall' | 'ceiling' | 'free'
 
 /** Canonical cycle of vertex ids around a room. */
 export type RoomKey = string

@@ -6,19 +6,20 @@ describe('templates', () => {
   for (const t of TEMPLATES) {
     it(`${t.name}: every room is detected and named, every opening fits its wall`, () => {
       const p = t.make()
-      const l = p.levels[0]!
-      const rooms = detectRooms(l.vertices, Object.values(l.walls))
-      const names = Object.values(l.roomMeta).map((m) => m.name)
-      expect(rooms.length).toBe(names.length)
-      expect(names.every((n) => !/^Room \d+$/.test(n))).toBe(true)
-      for (const o of Object.values(l.openings)) {
-        const w = l.walls[o.wallId]!
-        expect(w, o.wallId).toBeDefined()
-        const a = l.vertices[w.a]!
-        const b = l.vertices[w.b]!
-        const len = Math.hypot(b.x - a.x, b.z - a.z)
-        expect(o.offset - o.width / 2, `${o.wallId} start`).toBeGreaterThan(0.05)
-        expect(o.offset + o.width / 2, `${o.wallId} end`).toBeLessThan(len - 0.05)
+      for (const l of p.levels) {
+        const rooms = detectRooms(l.vertices, Object.values(l.walls))
+        const names = Object.values(l.roomMeta).map((m) => m.name)
+        expect(rooms.length).toBe(names.length)
+        expect(names.every((n) => !/^Room \d+$/.test(n))).toBe(true)
+        for (const o of Object.values(l.openings)) {
+          const w = l.walls[o.wallId]!
+          expect(w, o.wallId).toBeDefined()
+          const a = l.vertices[w.a]!
+          const b = l.vertices[w.b]!
+          const len = Math.hypot(b.x - a.x, b.z - a.z)
+          expect(o.offset - o.width / 2, `${o.wallId} start`).toBeGreaterThan(0.05)
+          expect(o.offset + o.width / 2, `${o.wallId} end`).toBeLessThan(len - 0.05)
+        }
       }
     })
   }

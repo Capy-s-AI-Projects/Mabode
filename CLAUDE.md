@@ -22,7 +22,8 @@ on GitHub Releases (no Apple Developer account); Windows is not built yet.
 
 - `src/kernel/` pure geometry: walls, rooms, cutaway, placement, walking routes, sun. Unit tested.
 - `src/document/` project types and commands (Immer recipes, one undo step each); templates.
-- `src/catalog/` starter pack (313 items): `manifest.ts` (original entries, variant expansion),
+- `src/catalog/` starter pack (259 items listed, stairs included; colour copies retired in `COLOUR_COPIES`):
+  `manifest.ts` (original entries, variant expansion),
   `catalogMore.ts` (newer entries and the variants table), `defs.ts` (entry helpers),
   `generators.ts` + `generatorsMore.ts` (parametric models), `parts.ts` (shapes they are built
   from), `finishes.ts`, `design.ts` (the user's own designs). Review models in

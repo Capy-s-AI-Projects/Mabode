@@ -172,3 +172,20 @@ export async function finishImport(place: boolean): Promise<string | null> {
 }
 
 const round = (v: number) => Math.round(v * 1000) / 1000
+
+export const MODEL_ACCEPT = '.glb,.gltf,.bin,.obj,.mtl,.fbx,.stl,.zip,.png,.jpg,.jpeg,.webp,.tga,.bmp'
+
+/**
+ * Opens the system file picker for model files. Lives here rather than in the import dialog, so
+ * the dialog and the import pipeline load only when a model is actually imported.
+ */
+export function pickModelFiles(target?: ImportTarget) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.multiple = true
+  input.accept = MODEL_ACCEPT
+  input.onchange = () => {
+    if (input.files?.length) void beginImport([...input.files], target)
+  }
+  input.click()
+}

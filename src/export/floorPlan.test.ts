@@ -37,6 +37,15 @@ describe('floor plan', () => {
     expect(s).toMatch(/Total floor area \d+\.\d m\xb2/)
   })
 
+  it('draws a page per floor, ground floor first', () => {
+    const house = TEMPLATES.find((t) => t.id === 'house')!.make()
+    const s = latin1(floorPlanPdf(house, () => []))
+    expect(s).toContain('/Count 2')
+    expect(s.indexOf('Ground floor')).toBeGreaterThan(0)
+    expect(s.indexOf('Ground floor')).toBeLessThan(s.indexOf('First floor'))
+    expect(s).toContain('(Landing)')
+  })
+
   it('fits every template', () => {
     for (const t of TEMPLATES) expect(latin1(floorPlanPdf(t.make(), [])).length).toBeGreaterThan(1000)
   })

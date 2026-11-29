@@ -49,12 +49,8 @@ function removeSpikes(ids: string[]): string[] {
   return out
 }
 
-/**
- * Planar face finding: walk every directed wall, always taking the sharpest turn at each vertex.
- * Each closed walk is a face; the bounded ones (positive area here) are rooms, the unbounded walk
- * around each connected group of walls comes out negative and is dropped.
- */
-export function detectRooms(vertices: Readonly<Record<string, Vec2>>, walls: readonly GWall[]): DetectedRoom[] {
+/** Every closed walk of the wall graph (PLAN.md §3): bounded faces come out counter-clockwise. */
+function faceWalks(vertices: Readonly<Record<string, Vec2>>, walls: readonly GWall[]): { ids: string[]; thickness: Map<string, number> }[] {
   const neighbours = new Map<string, string[]>()
   const thickness = new Map<string, number>()
   for (const w of walls) {
@@ -73,7 +69,7 @@ export function detectRooms(vertices: Readonly<Record<string, Vec2>>, walls: rea
   for (const [u, list] of neighbours) list.sort((p, q) => angle(u, p) - angle(u, q))
 
   const visited = new Set<string>()
-  const rooms: DetectedRoom[] = []
+  const out: { ids: string[]; thickness: Map<string, number> }[] = []
   for (const [start, list] of neighbours) {
     for (const first of list) {
       if (visited.has(`${start}>${first}`)) continue
@@ -91,24 +87,74 @@ export function detectRooms(vertices: Readonly<Record<string, Vec2>>, walls: rea
         u = v
         v = w
       }
-      const ids = removeSpikes(cycle)
-      if (ids.length < 3) continue
-      const polygon = ids.map((id) => ({ x: vertices[id]!.x, z: vertices[id]!.z }))
-      const area = signedArea(polygon)
-      if (area <= MIN_ROOM_AREA) continue
-      const insets = ids.map((id, k) => (thickness.get(`${id}>${ids[(k + 1) % ids.length]}`) ?? 0) / 2)
-      const inner = insetPolygon(polygon, insets)
-      rooms.push({
-        key: canonicalKey(ids),
-        vertexIds: ids,
-        polygon,
-        area: Math.max(0, signedArea(inner)),
-        perimeter: perimeter(inner),
-        labelPoint: labelPoint(polygon),
-      })
+      out.push({ ids: cycle, thickness })
     }
   }
+  return out
+}
+
+/**
+ * Planar face finding: walk every directed wall, always taking the sharpest turn at each vertex.
+ * Each closed walk is a face; the bounded ones (positive area here) are rooms, the unbounded walk
+ * around each connected group of walls comes out negative and is dropped.
+ */
+export function detectRooms(vertices: Readonly<Record<string, Vec2>>, walls: readonly GWall[]): DetectedRoom[] {
+  const rooms: DetectedRoom[] = []
+  for (const { ids: cycle, thickness } of faceWalks(vertices, walls)) {
+    const ids = removeSpikes(cycle)
+    if (ids.length < 3) continue
+    const polygon = ids.map((id) => ({ x: vertices[id]!.x, z: vertices[id]!.z }))
+    const area = signedArea(polygon)
+    if (area <= MIN_ROOM_AREA) continue
+    const insets = ids.map((id, k) => (thickness.get(`${id}>${ids[(k + 1) % ids.length]}`) ?? 0) / 2)
+    const inner = insetPolygon(polygon, insets)
+    rooms.push({
+      key: canonicalKey(ids),
+      vertexIds: ids,
+      polygon,
+      area: Math.max(0, signedArea(inner)),
+      perimeter: perimeter(inner),
+      labelPoint: labelPoint(polygon),
+    })
+  }
   return rooms
+}
+
+export interface Outline {
+  /** Corner vertex ids, counter-clockwise, along the wall centre lines. */
+  vertexIds: string[]
+  polygon: Vec2[]
+  /** The outline pushed out to the outside faces of the walls. */
+  outer: Vec2[]
+  /** Ids of the walls the outline runs along (the outside walls). */
+  wallIds: string[]
+}
+
+/**
+ * The outside of each group of connected walls that encloses at least one room: the walk round
+ * the outside of the home. Its walls are the outside walls (a new floor above starts from them, and
+ * the roof sits on the outline).
+ */
+export function detectOutlines(vertices: Readonly<Record<string, Vec2>>, walls: readonly GWall[]): Outline[] {
+  const byPair = new Map<string, string>()
+  for (const w of walls) {
+    byPair.set(`${w.a}>${w.b}`, w.id)
+    byPair.set(`${w.b}>${w.a}`, w.id)
+  }
+  const out: Outline[] = []
+  for (const { ids: cycle, thickness } of faceWalks(vertices, walls)) {
+    const ids = removeSpikes(cycle)
+    if (ids.length < 3) continue
+    const polygon = ids.map((id) => ({ x: vertices[id]!.x, z: vertices[id]!.z }))
+    if (signedArea(polygon) >= -MIN_ROOM_AREA) continue
+    // Walk it the other way round so it is counter-clockwise like a room.
+    const ccw = [...ids].reverse()
+    const poly = ccw.map((id) => ({ x: vertices[id]!.x, z: vertices[id]!.z }))
+    const half = ccw.map((id, k) => -(thickness.get(`${id}>${ccw[(k + 1) % ccw.length]}`) ?? 0) / 2)
+    const wallIds = ccw.map((id, k) => byPair.get(`${id}>${ccw[(k + 1) % ccw.length]}`)).filter((x): x is string => !!x)
+    out.push({ vertexIds: ccw, polygon: poly, outer: insetPolygon(poly, half), wallIds: [...new Set(wallIds)] })
+  }
+  return out
 }
 
 export interface MetaLike {

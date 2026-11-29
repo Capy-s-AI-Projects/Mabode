@@ -13,15 +13,23 @@ import { Ceilings, Floors, Ground } from './Floors'
 import { WalkControls, WalkPicker } from './WalkControls'
 import { Atmosphere, Lamps, Sun } from './Lighting'
 import { useViewStore } from '../state/viewStore'
-import { useLevel } from '../state/documentStore'
+import { activeLevel, useDocStore } from '../state/documentStore'
 import { Items } from './Items'
+import { HintMarkers } from './HintMarkers'
 import { ItemOverlays } from './ItemOverlays'
 import { Placer } from './Placer'
 import { Marquee } from './Marquee'
 import { Openings } from './Openings'
 import { SceneAccessBridge } from './sceneAccess'
+import './fastPicking'
+import { useNavStore, type Quality } from '../state/navStore'
+import { NavigationInput, QualityWatch } from './navigation'
+import { MeasureTool } from './MeasureTool'
+import { OtherLevels } from './Levels'
 import { ToolLayer } from './Tools'
 import { Walls } from './Walls'
+import { Underlay } from './Underlay'
+import { PlanGrid } from './PlanGrid'
 
 /** Soft, neutral image-based light that works offline (no HDR download). */
 function StudioEnvironment() {
@@ -51,7 +59,10 @@ function Scene() {
   // Shared by the camera rig (which records it) and Walk (which starts from it and returns to it).
   const orbit = useRef<OrbitPose | null>(null)
   const picking = useViewStore((s) => s.walkPick)
-  const wallHeight = useLevel().wallHeight
+  const measuring = useViewStore((s) => s.measuring)
+  const wallHeight = useDocStore((s) => activeLevel(s.project).wallHeight)
+  // The floor being edited stands at the origin; the ground is lower under the floors above it.
+  const groundLift = useDocStore((s) => activeLevel(s.project).elevation)
 
   return (
     <>
@@ -61,11 +72,16 @@ function Scene() {
       <Sun center={center} />
       <Lamps />
 
-      <Ground center={center} />
+      <group position-y={-groundLift}>
+        <Ground center={center} />
+        <PlanGrid bounds={derived.bounds} />
+      </group>
       <Floors rooms={derived.rooms} />
+      <OtherLevels />
       <Walls runtime={runtime} derived={derived} />
       <Openings runtime={runtime} />
       <Items runtime={runtime} />
+      <HintMarkers />
       {walking ? (
         <>
           <Ceilings rooms={derived.rooms} height={wallHeight} />
@@ -78,29 +94,57 @@ function Scene() {
           <Marquee />
           <BuildOverlays derived={derived} />
           <ToolLayer />
+          {measuring && <MeasureTool />}
           {picking && <WalkPicker />}
         </>
       )}
 
       <CameraRig derived={derived} orbit={orbit} />
+      <Underlay />
+      <NavigationInput />
+      <QualityWatch />
       <CutawayController runtime={runtime} derived={derived} />
 
-      <EffectComposer multisampling={4} enableNormalPass={false}>
-        <N8AO aoRadius={0.6} distanceFalloff={0.6} intensity={2.2} quality="medium" halfRes />
-        <ToneMapping mode={ToneMappingMode.AGX} />
-      </EffectComposer>
+      <ShadowUpdates />
+      <Effects />
     </>
   )
 }
 
+/** Ambient occlusion and tone mapping, lighter on the Smooth setting. */
+function Effects() {
+  const smooth = useNavStore((s) => s.quality === 'smooth')
+  return (
+    <EffectComposer multisampling={smooth ? 2 : 4} enableNormalPass={false}>
+      <N8AO aoRadius={0.6} distanceFalloff={0.6} intensity={2.2} quality={smooth ? 'performance' : 'medium'} halfRes />
+      <ToneMapping mode={ToneMappingMode.AGX} />
+    </EffectComposer>
+  )
+}
+
+/** Shadows are drawn when the scene changes (see `shadowsChanged`), not on every frame. */
+function ShadowUpdates() {
+  const gl = useThree((s) => s.gl)
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false
+    gl.shadowMap.needsUpdate = true
+    return () => {
+      gl.shadowMap.autoUpdate = true
+    }
+  }, [gl])
+  return null
+}
+
+const DPR: Record<Quality, number | [number, number]> = { sharp: [1, 2], balanced: [1, 1.5], smooth: 1 }
+
 export function Viewport() {
+  const quality = useNavStore((s) => s.quality)
   return (
     <Canvas
       frameloop="demand"
       shadows="percentage"
-      dpr={[1, 2]}
-      // Keeps the last frame readable for project thumbnails.
-      gl={{ antialias: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
+      dpr={DPR[quality]}
+      gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         gl.localClippingEnabled = true
       }}

@@ -8,9 +8,12 @@ import { cmdRenameProject } from '../document/commands'
 import { emptyProject, sampleProject } from '../document/sampleHome'
 import type { Project } from '../document/types'
 import { captureThumbnail } from '../scene/sceneAccess'
-import { projectStore, type ProjectHandle, type RecentEntry, type VersionEntry } from '../storage/projectStore'
+import { projectStore, type HomeEntry, type ProjectHandle, type RecentEntry, type VersionEntry } from '../storage/projectStore'
 import { useDocStore } from './documentStore'
+import { useHome } from './home'
 import { useViewStore } from './viewStore'
+import { newId } from '../kernel/ids'
+import { defaultUnits } from '../kernel/units'
 
 const AUTOSAVE_DELAY = 1000
 
@@ -23,6 +26,14 @@ interface SessionState {
   savedRevision: number
   recent: RecentEntry[]
   versions: VersionEntry[]
+  /** Every home, for the home page; null until first listed. */
+  homes: HomeEntry[] | null
+  /** Saves the open home's changes and lists every home: when the home page opens. */
+  refreshHomes: () => Promise<void>
+  /** Deletes a home that was never saved under a name (Undo puts it back). */
+  deleteHome: (home: HomeEntry) => Promise<void>
+  /** Takes a named home off the home page; its file stays where it is. */
+  forgetHome: (home: HomeEntry) => Promise<void>
 
   init: () => Promise<void>
   /** 'empty' opens Build mode in Plan view to draw from scratch; a project (template) opens in 3D. */
@@ -36,10 +47,27 @@ interface SessionState {
   refreshLists: () => Promise<void>
   restoreVersion: (file: string) => Promise<void>
   clearError: () => void
-  /** A short, passing message (not an error). */
-  notice: string | null
-  notify: (text: string | null) => void
+  /** A short, passing message (not an error), with an optional button (Undo, Back…). */
+  notice: Notice | null
+  notify: (text: string | null, action?: NoticeAction) => void
+  /** Keeps the notice up while the pointer is over it; it goes a moment after the pointer leaves. */
+  holdNotice: (hold: boolean) => void
 }
+
+export interface NoticeAction {
+  label: string
+  run: () => void
+}
+
+export interface Notice {
+  text: string
+  action?: NoticeAction
+  /** Changes with every notice, so the same text twice still restarts its timer. */
+  seq: number
+  held?: boolean
+}
+
+let noticeSeq = 0
 
 let timer: ReturnType<typeof setTimeout> | null = null
 /** Startup runs once even if React mounts the app twice (StrictMode in development). */
@@ -50,33 +78,51 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const baseName = (path: string) => path.split(/[\\/]/).pop()!.replace(/\.mabode$/i, '')
 
 export const useSession = create<SessionState>((set, get) => {
-  async function writeNow() {
+  /**
+   * The project's thumbnail (a read-back of the view, encoded as PNG) is retaken at most every half
+   * minute while editing, and always on an explicit save or before closing.
+   */
+  let thumb: { url: string | null; at: number } | null = null
+  function thumbnail(fresh: boolean) {
+    const now = performance.now()
+    if (fresh || !thumb || now - thumb.at > 30_000) thumb = { url: captureThumbnail(), at: now }
+    return thumb.url
+  }
+
+  async function writeNow(fresh = false) {
     const { handle } = get()
     const doc = useDocStore.getState()
     if (!handle || doc.txBase) return
     const revision = doc.revision
     set({ status: 'saving' })
     try {
-      await projectStore.save(handle, doc.project, captureThumbnail())
+      await projectStore.save(handle, doc.project, thumbnail(fresh))
       set({ status: useDocStore.getState().revision === revision ? 'saved' : 'pending', savedRevision: revision, error: null })
     } catch (e) {
       set({ status: 'error', error: `Could not save: ${message(e)}` })
     }
   }
 
+  const unsaved = () => useDocStore.getState().revision !== get().savedRevision
+
   function schedule() {
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
       timer = null
       if (useDocStore.getState().txBase) return schedule()
-      saving = (saving ?? Promise.resolve()).then(writeNow).finally(() => {
-        saving = null
-        if (useDocStore.getState().revision !== get().savedRevision && get().status !== 'error') schedule()
+      // Nothing changed since the last save (e.g. a project was just opened): leave the file alone.
+      if (!unsaved()) return set({ status: 'saved' })
+      // One save at a time, in order: a newer snapshot never lands before an older one.
+      const p: Promise<void> = (saving ?? Promise.resolve()).then(() => writeNow()).finally(() => {
+        if (saving === p) saving = null
+        if (unsaved() && get().status !== 'error') schedule()
       })
+      saving = p
     }, AUTOSAVE_DELAY)
   }
 
   async function show(project: Project, handle: ProjectHandle) {
+    thumb = null
     useDocStore.getState().load(project)
     useViewStore.getState().select(null)
     set({ handle, status: 'saved', savedRevision: useDocStore.getState().revision, error: null })
@@ -93,9 +139,28 @@ export const useSession = create<SessionState>((set, get) => {
 
   async function startup() {
     await projectStore.onOpenRequest((path) => void get().openPath(path))
+    await projectStore
+      .onQuit(async () => {
+        // A drag still in progress is dropped; everything before it is kept.
+        useDocStore.getState().cancel()
+        await get().flush()
+      })
+      .catch((e: unknown) => console.error('Save on quit:', e))
     try {
       const files = await projectStore.startupFiles()
+      // Opened by double-clicking a home: straight into it.
       if (files[0]) return await get().openPath(files[0])
+    } catch (e) {
+      set({ error: message(e) })
+    }
+    // Otherwise the home page, with the last home ready behind it (PLAN.md §13.10).
+    await openLast()
+    useHome.getState().show()
+  }
+
+  /** Opens the home used last, or a fresh sample if there is none (or it has gone). */
+  async function openLast() {
+    try {
       const recent = await projectStore.recent()
       for (const r of recent.slice(0, 1)) {
         try {
@@ -126,12 +191,50 @@ export const useSession = create<SessionState>((set, get) => {
     savedRevision: 0,
     recent: [],
     versions: [],
+    homes: null,
+
+    refreshHomes: async () => {
+      // Unsaved changes first, so the list is up to date (pictures are kept fresh by autosave).
+      await get().flush()
+      const homes = await projectStore.homes().catch(() => [])
+      set({ homes })
+    },
+
+    deleteHome: async (home) => {
+      try {
+        const moved = await projectStore.deleteHome(home.path)
+        await get().refreshHomes()
+        get().notify(`Deleted ${home.name}`, {
+          label: 'Undo',
+          run: () =>
+            void projectStore
+              .restoreHome(moved, home.path)
+              .then(() => projectStore.addRecent(home.path, home.name))
+              .then(() => get().refreshHomes())
+              .catch((e: unknown) => set({ error: `Could not put it back: ${message(e)}` })),
+        })
+      } catch (e) {
+        set({ error: `Could not delete ${home.name}: ${message(e)}` })
+      }
+    },
+
+    forgetHome: async (home) => {
+      await projectStore.forgetHome(home.path).catch(() => {})
+      await get().refreshHomes()
+      get().notify(`Took ${home.name} off the list (the file is still there)`, {
+        label: 'Undo',
+        run: () => void projectStore.addRecent(home.path, home.name).then(() => get().refreshHomes()),
+      })
+    },
 
     init: () => (initOnce ??= startup()),
 
     newProject: async (kind) => {
       await get().flush()
-      await startDraft(kind === 'sample' ? sampleProject() : kind === 'empty' ? emptyProject() : kind)
+      const project = kind === 'sample' ? sampleProject() : kind === 'empty' ? emptyProject() : kind
+      // A new home starts in the units of where the computer is set to (feet and inches in the US).
+      project.units = defaultUnits(typeof navigator === 'undefined' ? undefined : navigator.language)
+      await startDraft(project)
       const view = useViewStore.getState()
       if (kind === 'empty') {
         view.setMode('build')
@@ -139,6 +242,11 @@ export const useSession = create<SessionState>((set, get) => {
       } else {
         view.setMode(null)
         view.setView('3d')
+        // A home of several floors, or with a roof, opens showing all of it (the floor menu hides them).
+        if (project.levels.length > 1 || (project.roof && project.roof.type !== 'none')) {
+          view.setShowAbove(true)
+          view.requestFrame('home')
+        }
       }
     },
 
@@ -163,7 +271,9 @@ export const useSession = create<SessionState>((set, get) => {
       if (!path) return
       const old = get().handle
       const name = baseName(path)
-      if (name !== doc.project.name) doc.apply('Rename project', cmdRenameProject(name))
+      // A copy of a named project is a new project, with its own version history.
+      if (old && !old.draft) useDocStore.setState((s) => ({ project: { ...s.project, id: newId('p') } }))
+      if (name !== doc.project.name) useDocStore.getState().apply('Rename project', cmdRenameProject(name))
       const handle = { path, draft: false }
       set({ handle })
       await writeNow()
@@ -184,7 +294,7 @@ export const useSession = create<SessionState>((set, get) => {
         timer = null
       }
       if (saving) await saving
-      if (useDocStore.getState().revision !== get().savedRevision) await writeNow()
+      if (useDocStore.getState().revision !== get().savedRevision) await writeNow(true)
     },
 
     refreshLists: async () => {
@@ -212,9 +322,17 @@ export const useSession = create<SessionState>((set, get) => {
 
     clearError: () => set({ error: null }),
     notice: null,
-    notify: (text) => {
-      set({ notice: text })
-      if (text) setTimeout(() => get().notice === text && set({ notice: null }), 6000)
+    notify: (text, action) => {
+      if (!text) return set({ notice: null })
+      const notice = { text, action, seq: ++noticeSeq }
+      set({ notice })
+      setTimeout(() => get().notice?.seq === notice.seq && !get().notice?.held && set({ notice: null }), action ? 5000 : 6000)
+    },
+    holdNotice: (hold) => {
+      const n = get().notice
+      if (!n) return
+      set({ notice: { ...n, held: hold } })
+      if (!hold) setTimeout(() => get().notice?.seq === n.seq && !get().notice?.held && set({ notice: null }), 2000)
     },
   }
 })

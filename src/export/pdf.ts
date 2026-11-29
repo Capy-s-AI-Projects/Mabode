@@ -1,5 +1,5 @@
 /**
- * A very small PDF writer: one page of vector paths and text in the standard Helvetica fonts (no
+ * A very small PDF writer: pages of vector paths and text in the standard Helvetica fonts (no
  * embedding needed). Enough for a floor plan; no dependency. Coordinates are points (1/72 in),
  * origin at the bottom left as in PDF.
  */
@@ -89,18 +89,23 @@ export class PdfPage {
   }
 }
 
-/** The finished file. Every character is below 256, so string length is byte length. */
-export function pdfDocument(page: PdfPage, title: string): Uint8Array {
+/** The finished file, one page or several. Every character is below 256, so string length is byte length. */
+export function pdfDocument(pages: PdfPage | PdfPage[], title: string): Uint8Array {
+  const list = Array.isArray(pages) ? pages : [pages]
+  // 1 catalog, 2 page tree, 3–4 fonts, then each page and its contents, then the document info.
+  const pageId = (i: number) => 5 + i * 2
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(page.width)} ${n(page.height)}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`,
+    `<< /Type /Pages /Kids [${list.map((_, i) => `${pageId(i)} 0 R`).join(' ')}] /Count ${list.length} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-    (() => {
+    ...list.flatMap((page, i) => {
       const c = page.content()
-      return `<< /Length ${c.length} >>\nstream\n${c}\nendstream`
-    })(),
+      return [
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(page.width)} ${n(page.height)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pageId(i) + 1} 0 R >>`,
+        `<< /Length ${c.length} >>\nstream\n${c}\nendstream`,
+      ]
+    }),
     `<< /Title ${pdfString(title)} /Producer (Mabode) >>`,
   ]
   let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'

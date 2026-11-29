@@ -7,6 +7,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { getAsset } from '../catalog/assets'
 import { modelGroup } from './modelBuilder'
 import { loadGlb } from './glbModels'
+import { controls } from './sceneAccess'
+import { useDocStore } from '../state/documentStore'
 
 const SIZE = 192
 let renderer: WebGLRenderer | null = null
@@ -32,15 +34,22 @@ function setup() {
   stage = { scene, camera: new PerspectiveCamera(30, 1, 0.01, 50) }
 }
 
-function render(id: string): string {
+/** Draws a catalog item on the stage (read it back with `snapshot`). */
+function draw(id: string) {
   const asset = getAsset(id)
-  if (!asset) return ''
-  // Wall items are seen from the front; everything else from a three-quarter view.
-  return renderObject(modelGroup(asset), asset.placement === 'wall')
+  if (!asset) throw new Error('no such item')
+  // Wall items are seen from the front, ceiling lights from below (where people see them), the
+  // rest from a three-quarter view above.
+  drawObject(modelGroup(asset), asset.placement === 'wall' ? 'front' : asset.placement === 'ceiling' ? 'below' : 'above')
 }
 
-/** Renders any object on the thumbnail stage, framed to fit. */
+/** Renders any object on the thumbnail stage, framed to fit, as a PNG data URL. */
 export function renderObject(model: Object3D, front = false, background?: string): string {
+  drawObject(model, front ? 'front' : 'above', background)
+  return renderer!.domElement.toDataURL('image/png')
+}
+
+function drawObject(model: Object3D, view: 'front' | 'above' | 'below' = 'above', background?: string) {
   if (!renderer) setup()
   const { scene, camera } = stage!
   const bg = scene.background as Color
@@ -51,7 +60,7 @@ export function renderObject(model: Object3D, front = false, background?: string
   const size = box.getSize(new Vector3())
   const centre = box.getCenter(new Vector3())
   const radius = Math.max(size.length() / 2, 0.05)
-  const dir = front ? new Vector3(0.35, 0.15, 1) : new Vector3(0.9, 0.75, 1.2)
+  const dir = view === 'front' ? new Vector3(0.35, 0.15, 1) : view === 'below' ? new Vector3(0.9, -0.55, 1.2) : new Vector3(0.9, 0.75, 1.2)
   const dist = radius / Math.sin((camera.fov * Math.PI) / 360) * 0.95
   camera.position.copy(centre).add(dir.normalize().multiplyScalar(dist))
   camera.lookAt(centre)
@@ -59,16 +68,26 @@ export function renderObject(model: Object3D, front = false, background?: string
   camera.far = dist * 4
   camera.updateProjectionMatrix()
   renderer!.render(scene, camera)
-  const url = renderer!.domElement.toDataURL('image/png')
   scene.remove(model)
   bg.copy(saved)
-  return url
 }
+
+/** The PNG of what the stage last drew, encoded off the main thread. */
+function snapshot(): Promise<string> {
+  return new Promise((resolve) => renderer!.domElement.toBlob((b) => resolve(b ? URL.createObjectURL(b) : ''), 'image/png'))
+}
+
+/** Thumbnails wait while the camera moves or something is dragged, so the 3D view keeps its frames. */
+const busy = () => !!controls()?.active || !!useDocStore.getState().txBase
 
 function pump() {
   if (running) return
   running = true
   const next = async () => {
+    if (busy()) {
+      setTimeout(() => void next(), 120)
+      return
+    }
     const job = queue.shift()
     if (!job) {
       running = false
@@ -78,17 +97,18 @@ function pump() {
     const hash = getAsset(job.id)?.glb?.hash
     if (hash) await loadGlb(hash)
     let url = cache.get(keyOf(job.id))
-    if (!url) {
+    if (url === undefined) {
       try {
-        url = render(job.id)
+        draw(job.id)
+        url = await snapshot()
       } catch {
         url = ''
       }
       cache.set(keyOf(job.id), url)
     }
     job.resolve(url)
-    // Yield between thumbnails so scrolling stays smooth.
-    setTimeout(() => void next(), 0)
+    // Yield between thumbnails so scrolling and the 3D view stay smooth.
+    setTimeout(() => void next(), 16)
   }
   void next()
 }

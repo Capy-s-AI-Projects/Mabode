@@ -38,7 +38,7 @@ const indexFields = (a: AssetDef) => ({
 })
 
 /** Bumped whenever the starter pack changes, so the index refreshes. */
-const CATALOG_VERSION = `starter-${CATALOG.length}-${CATALOG.map((a) => a.id).join(',').length}-2`
+const CATALOG_VERSION = `starter-${CATALOG.length}-${CATALOG.map((a) => a.id).join(',').length}-3`
 
 class DesktopLibrary implements Library {
   readonly kind = 'desktop' as const

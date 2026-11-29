@@ -8,16 +8,21 @@ import { cmdMoveOpening, cmdMoveVertex, cmdMoveWall, cmdTransformRoom, roomParts
 import { nearestVertex, wallsAt } from '../kernel/graph'
 import { snapPoint, type Guide } from '../kernel/snap'
 import { dot, normalize, perp, scale, sub, type Vec2 } from '../kernel/vec'
-import { activeLevel, useDocStore } from '../state/documentStore'
+import { activeLevel, cornersBelow, currentUnits, useDocStore } from '../state/documentStore'
+import { gridStep } from '../kernel/units'
 import { useViewStore } from '../state/viewStore'
 import { floorPoint, pixelTolerance, startDrag } from './sceneAccess'
 
-const GRID = 0.05
+/** The grid for dragging: 5 cm, or an inch in feet and inches. */
+const grid = () => gridStep(currentUnits())
 const level = () => activeLevel(useDocStore.getState().project)
 const view = () => useViewStore.getState()
 
-/** Editing walls and openings by dragging happens in Build mode with the select tool. */
-export const canEdit = () => view().mode === 'build' && view().tool === 'select'
+/** Editing walls and openings by dragging happens in Build mode with the select tool, walls unlocked. */
+export const canEdit = () => view().mode === 'build' && view().tool === 'select' && !wallsLocked()
+
+/** Build mode's Lock walls switch is on. */
+export const wallsLocked = () => !!level().wallsLocked
 
 /** True when a handle is under the pointer too: it gets the event instead of what is behind it. */
 export const handleUnderPointer = (e: ThreeEvent<PointerEvent | MouseEvent>) => e.intersections.some((i) => i.object.userData.handle)
@@ -54,7 +59,7 @@ export function dragWall(e: ThreeEvent<PointerEvent>, wallId: string) {
           d = t.s
           if (Math.abs(n.x) > 0.999) guides.push({ kind: 'x', x: t.v.x })
           else if (Math.abs(n.z) > 0.999) guides.push({ kind: 'z', z: t.v.z })
-        } else d = Math.round(d / GRID) * GRID
+        } else d = Math.round(d / grid()) * grid()
       }
       view().setGuides(guides)
       doc.preview(cmdMoveWall(wallId, scale(n, d)))
@@ -83,9 +88,10 @@ export function dragVertex(e: ThreeEvent<PointerEvent>, vertexId: string) {
     onMove: (ev) => {
       const p = floorPoint(ev.clientX, ev.clientY)
       if (!p) return
-      const base = useDocStore.getState().txBase!
+      const base = useDocStore.getState().txBase
+      if (!base) return
       const g = activeLevel(base)
-      const r = snapPoint(g, p, { tol: pixelTolerance(p, 10), exclude: new Set([vertexId]), disabled: ev.altKey, grid: GRID })
+      const r = snapPoint(g, p, { tol: pixelTolerance(p, 10), exclude: new Set([vertexId]), disabled: ev.altKey, grid: grid(), reference: cornersBelow() })
       mergeInto = r.vertexId
       last = r.point
       view().setGuides(r.guides)
@@ -94,8 +100,10 @@ export function dragVertex(e: ThreeEvent<PointerEvent>, vertexId: string) {
     onEnd: (moved) => {
       endDrag()
       if (!moved || !last) return useDocStore.getState().cancel()
+      const base = useDocStore.getState().txBase
+      if (!base) return
       // Dropping onto another corner joins them.
-      const target = mergeInto ?? nearestVertex(activeLevel(useDocStore.getState().txBase!), last, 1e-6, vertexId)
+      const target = mergeInto ?? nearestVertex(activeLevel(base), last, 1e-6, vertexId)
       const d = useDocStore.getState()
       d.preview(cmdMoveVertex(vertexId, last, target))
       d.commit(target ? 'Join corners' : 'Move corner')
@@ -124,7 +132,7 @@ export function dragOpening(e: ThreeEvent<PointerEvent>, openingId: string) {
       const p = floorPoint(ev.clientX, ev.clientY)
       if (!p) return
       let offset = dot(sub(p, a), dir) - grab
-      if (!ev.altKey) offset = Math.round(offset / GRID) * GRID
+      if (!ev.altKey) offset = Math.round(offset / grid()) * grid()
       doc.preview(cmdMoveOpening(openingId, offset))
     },
     onEnd: (moved) => {
@@ -154,7 +162,7 @@ export function dragRoom(e: ThreeEvent<PointerEvent>, room: { polygon: Vec2[]; v
     onMove: (ev) => {
       const p = floorPoint(ev.clientX, ev.clientY)
       if (!p) return
-      const snap = (v: number) => (ev.altKey ? v : Math.round(v / GRID) * GRID)
+      const snap = (v: number) => (ev.altKey ? v : Math.round(v / grid()) * grid())
       if (handle === 'move') {
         doc.preview(cmdTransformRoom(vertexIds, itemIds, { kind: 'move', dx: snap(p.x - start.x), dz: snap(p.z - start.z) }))
         return

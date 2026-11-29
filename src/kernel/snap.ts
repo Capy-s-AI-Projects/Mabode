@@ -27,6 +27,8 @@ export interface SnapOptions {
   angleStepDeg?: number
   /** Turn snapping off (Alt held). */
   disabled?: boolean
+  /** Other corners to snap and line up to, not part of this graph (the floor below's walls). */
+  reference?: readonly Vec2[]
 }
 
 const ANGLE_TOLERANCE_DEG = 6
@@ -43,6 +45,10 @@ export function snapPoint(g: PlanGraph, p: Vec2, o: SnapOptions): SnapResult {
     o.tol,
   )
   if (v) return { point: { ...g.vertices[v]! }, vertexId: v, guides: [] }
+  // 1b. Then the reference corners (a wall drawn straight above one below).
+  let nearest: Vec2 | undefined
+  for (const q of o.reference ?? []) if (length(sub(q, p)) <= o.tol && (!nearest || length(sub(q, p)) < length(sub(nearest, p)))) nearest = q
+  if (nearest) return { point: { ...nearest }, guides: [] }
 
   let point = p
   const guides: Guide[] = []
@@ -70,8 +76,8 @@ export function snapPoint(g: PlanGraph, p: Vec2, o: SnapOptions): SnapResult {
   // 4. Alignment with other corners (x or z), along the snapped direction if there is one.
   let bestX: number | undefined
   let bestZ: number | undefined
-  for (const [id, q] of Object.entries(g.vertices)) {
-    if (exclude.has(id)) continue
+  const aligned = [...Object.entries(g.vertices).filter(([id]) => !exclude.has(id)), ...(o.reference ?? []).map((q, i) => [`ref${i}`, q] as const)]
+  for (const [, q] of aligned) {
     if (Math.abs(q.x - point.x) < o.tol && (bestX === undefined || Math.abs(q.x - point.x) < Math.abs(bestX - point.x))) bestX = q.x
     if (Math.abs(q.z - point.z) < o.tol && (bestZ === undefined || Math.abs(q.z - point.z) < Math.abs(bestZ - point.z))) bestZ = q.z
   }

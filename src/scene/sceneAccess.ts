@@ -6,6 +6,7 @@ import { useThree, type RootState } from '@react-three/fiber'
 import { CameraControlsImpl } from '@react-three/drei'
 import { OrthographicCamera, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
 import type { Vec2 } from '../kernel/vec'
+import { clickDistance } from '../kernel/gestures'
 
 let getState: (() => RootState) | null = null
 
@@ -82,38 +83,102 @@ export interface DragHandlers {
 
 /**
  * Follows the pointer until it is released, with the camera controls switched off so the drag does
- * not also orbit. Escape cancels.
+ * not also orbit. Escape or a right-click cancels. A drag that never leaves the click distance is
+ * reported as not moved (no change, no undo step).
+ *
+ * Moves are applied at most once per frame (the latest position wins), so a fast mouse never
+ * queues up work. The pointer is captured, so letting go outside the window still ends the drag;
+ * if the release is lost anyway, the next press ends it instead of leaving it hanging.
  */
-export function startDrag(start: { clientX: number; clientY: number }, h: DragHandlers) {
+export function startDrag(start: { clientX: number; clientY: number; pointerType?: string; pointerId?: number }, h: DragHandlers) {
   const c = controls()
   if (c) c.enabled = false
+  const el = scene()?.gl.domElement
+  if (el && start.pointerId !== undefined) {
+    try {
+      el.setPointerCapture(start.pointerId)
+    } catch {
+      // Not every pointer can be captured (e.g. one that has already gone); the window still listens.
+    }
+  }
   let moved = false
-  const move = (e: PointerEvent) => {
-    if (!moved && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 3) return
-    moved = true
+  let pending: PointerEvent | null = null
+  let frame = 0
+  const slop = clickDistance(start.pointerType)
+  const apply = () => {
+    frame = 0
+    const e = pending
+    pending = null
+    if (!e) return
     h.onMove(e)
     scene()?.invalidate()
   }
+  const move = (e: PointerEvent) => {
+    if (!moved && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) <= slop) return
+    moved = true
+    pending = e
+    if (!frame) frame = requestAnimationFrame(apply)
+  }
   const finish = () => {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', up)
+    window.removeEventListener('pointercancel', cancel)
+    window.removeEventListener('pointerdown', other, true)
     window.removeEventListener('keydown', key, true)
+    if (el && start.pointerId !== undefined && el.hasPointerCapture?.(start.pointerId)) el.releasePointerCapture(start.pointerId)
     if (c) c.enabled = true
+    if (document.body.style.cursor === 'grabbing') document.body.style.cursor = ''
     scene()?.invalidate()
   }
+  function cancel() {
+    finish()
+    h.onCancel?.()
+  }
   const up = (e: PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return
+    // Land exactly where the pointer was let go.
+    if (moved) {
+      pending = e
+      apply()
+    }
     finish()
     h.onEnd(moved, e)
   }
   const key = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return
     e.stopPropagation()
+    cancel()
+  }
+  const other = (e: PointerEvent) => {
+    // A right-click while dragging puts the thing back where it was.
+    if (e.button === 2) {
+      e.stopPropagation()
+      e.preventDefault()
+      window.addEventListener('contextmenu', (ev) => ev.preventDefault(), { once: true, capture: true })
+      cancel()
+      return
+    }
+    // A new press means the release of this drag was lost: end it here, as if let go.
     finish()
-    h.onCancel?.()
+    h.onEnd(moved, e)
   }
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)
+  window.addEventListener('pointercancel', cancel)
+  window.addEventListener('pointerdown', other, true)
   window.addEventListener('keydown', key, true)
+}
+
+/**
+ * The sun's shadow map is redrawn only when something in the scene changed, not on every frame
+ * the camera moves (cut-away walls keep casting their full shadow, so the view never changes it).
+ * Components that change meshes or the light call this when they render.
+ */
+export function shadowsChanged() {
+  const s = scene()
+  if (s) s.gl.shadowMap.needsUpdate = true
 }
 
 /** A small PNG of the current view for the project file, or null if the scene is not ready. */
@@ -122,6 +187,9 @@ export function captureThumbnail(maxWidth = 480): string | null {
   if (!s) return null
   const src = s.gl.domElement
   if (!src.width || !src.height) return null
+  // The canvas does not keep its pixels after a frame is shown (that costs every frame on Apple
+  // GPUs), so draw one now and read it straight away.
+  s.advance(performance.now())
   const scaleBy = Math.min(1, maxWidth / src.width)
   const c = document.createElement('canvas')
   c.width = Math.round(src.width * scaleBy)
