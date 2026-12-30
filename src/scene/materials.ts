@@ -859,7 +859,7 @@ function printPattern(m: MeshStandardMaterial, f: Finish) {
 
 /** Lamp shades and screens glow more when the lamps are on (Light mode). */
 const glowing = new Map<MeshStandardMaterial, LampSettings>()
-const GLOW = { on: 0.25, off: 0.002 }
+const GLOW = { on: 1.4, off: 0.002 }
 /** Full while thumbnails are drawn before the scene has set it. */
 let glow: boolean | null = null
 const glowOf = (lamp: LampSettings) => (glow === null ? 1 : shines(lamp, glow) ? GLOW.on * Math.sqrt(lamp.level ?? 1) : GLOW.off)

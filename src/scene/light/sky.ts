@@ -20,8 +20,8 @@ interface Key {
   sun: [number, number, number]
 }
 const KEYS: Key[] = [
-  { at: -16, zenith: [0.0022, 0.0036, 0.008], horizon: [0.006, 0.0085, 0.015], glow: [0.004, 0.005, 0.008], sun: [0.012, 0.016, 0.026] },
-  { at: -7, zenith: [0.008, 0.015, 0.038], horizon: [0.04, 0.034, 0.05], glow: [0.09, 0.045, 0.03], sun: [0.004, 0.005, 0.008] },
+  { at: -16, zenith: [0.0016, 0.0036, 0.0085], horizon: [0.0045, 0.0085, 0.0155], glow: [0.004, 0.005, 0.008], sun: [0.012, 0.016, 0.026] },
+  { at: -7, zenith: [0.006, 0.0155, 0.036], horizon: [0.03, 0.036, 0.052], glow: [0.09, 0.045, 0.03], sun: [0.004, 0.005, 0.008] },
   { at: -2, zenith: [0.04, 0.07, 0.16], horizon: [0.24, 0.17, 0.18], glow: [0.75, 0.3, 0.12], sun: [0, 0, 0] },
   { at: 2, zenith: [0.1, 0.17, 0.34], horizon: [0.55, 0.42, 0.36], glow: [1.7, 0.75, 0.26], sun: [1.15, 0.5, 0.18] },
   { at: 9, zenith: [0.16, 0.29, 0.56], horizon: [0.8, 0.74, 0.66], glow: [1.5, 1.05, 0.6], sun: [3.1, 2.15, 1.25] },
@@ -49,6 +49,9 @@ const GROUND: Record<Surroundings, [number, number, number]> = {
   coast: [0.3, 0.27, 0.2],
 }
 
+/** How much colour the ground loses at night. */
+export const DARK_GREY = 0.75
+
 export function skyAt(sun: SunState, surroundings: Surroundings): SkyState {
   const deg = (sun.elevation * 180) / Math.PI
   let i = 0
@@ -62,11 +65,15 @@ export function skyAt(sun: SunState, surroundings: Surroundings): SkyState {
   const sunLight = mix('sun')
   // At night the light comes from a moon high up on the other side.
   const sunDir = deg > -4 ? new Vector3(sun.dir.x, sun.dir.y, sun.dir.z) : new Vector3(-sun.dir.x * 0.6, 0.72, -sun.dir.z * 0.6).normalize()
-  const g = GROUND[surroundings]
+  const night = Math.min(1, Math.max(0, (-deg - 2) / 8))
+  // Eyes see little colour in the dark.
+  const base = GROUND[surroundings]
+  const grey = base[0] * 0.21 + base[1] * 0.72 + base[2] * 0.07
+  const g = base.map((v, c) => v + (grey * [0.88, 1, 1.12][c]! - v) * night * DARK_GREY)
   const ground = new Color(
     ...(['r', 'g', 'b'] as const).map((c, k) => (g[k]! * (Math.PI * (zenith[c] * 0.6 + horizon[c] * 0.4) + sunLight[c] * Math.max(0, sunDir.y))) / Math.PI),
   )
-  return { sunDir, zenith, horizon, glow: mix('glow'), sun: sunLight, ground, night: Math.min(1, Math.max(0, (-deg - 2) / 8)), surroundings }
+  return { sunDir, zenith, horizon, glow: mix('glow'), sun: sunLight, ground, night, surroundings }
 }
 
 const SKY = {

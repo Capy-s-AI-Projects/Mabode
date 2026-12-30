@@ -6,7 +6,7 @@ import { useEffect, useMemo } from 'react'
 import { CircleGeometry, Color, MeshStandardMaterial, RepeatWrapping } from 'three'
 import { useDocStore } from '../state/documentStore'
 import { useViewStore } from '../state/viewStore'
-import { SKY_GLSL, SKY_UNIFORMS } from './light/sky'
+import { DARK_GREY, SKY_GLSL, SKY_UNIFORMS } from './light/sky'
 import type { Surroundings } from '../document/types'
 import { lightMaterial } from './light/shading'
 import { isArmed, wasClick } from './pressing'
@@ -35,6 +35,7 @@ function groundMaterial(kind: Surroundings): MeshStandardMaterial {
 {
   float patchy = skyFbm( vMetres * 0.16, 3 ) + 0.5 * skyNoise( vMetres * 1.3 );
   diffuseColor.rgb *= mix( vec3( 0.8, 0.84, 0.78 ), vec3( 1.16, 1.12, 1.05 ), patchy );
+  diffuseColor.rgb = mix( diffuseColor.rgb, dot( diffuseColor.rgb, vec3( 0.21, 0.72, 0.07 ) ) * vec3( 0.88, 1.0, 1.12 ), skyNight * ${DARK_GREY.toFixed(2)} );
 }`,
       )
       .replace(

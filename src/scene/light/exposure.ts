@@ -88,9 +88,11 @@ export function exposureFor(s: Solved, o: { inside: boolean; open: boolean; room
     lamps = Math.min(3, s.home.scene.lamps.length) * 0.6
   }
   light = EXPOSURE.light = Math.max(0.004, light + Math.min(4, lamps) * 0.02)
-  const exposure = Math.min(140, (o.open ? KEY * 0.86 : KEY) / (Math.pow(REFERENCE, 1 - ADAPT) * Math.pow(light, ADAPT)))
+  // By day a room looks right a little brighter than one lit by lamps.
+  const key = o.open ? KEY * 0.86 : KEY * (1.22 - 0.2 * o.sky.night)
+  const exposure = Math.min(140, key / (Math.pow(REFERENCE, 1 - ADAPT) * Math.pow(light, ADAPT)))
   if (!(o.inside && o.room > 0)) return { exposure, outdoors: 1, white }
-  // Sunlit ground and sky at about one and a half times a white wall.
+  // Sunlit ground and sky at about one and a half times a white wall; at night, clearly darker than the room.
   const seen = (out * 0.35) / Math.PI + luma(o.sky.horizon) * 0.6
-  return { exposure, outdoors: Math.min(1, Math.max(0.02, 1.7 / (seen * exposure))), white }
+  return { exposure, outdoors: Math.min(1, Math.max(0.02, (1.7 - 1.35 * o.sky.night) / (seen * exposure))), white }
 }
