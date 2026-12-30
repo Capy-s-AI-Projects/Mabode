@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { OpeningShape } from '../kernel/openings'
 import { computeWallFootprints } from '../kernel/wallFootprint'
 import { wallSolid } from '../kernel/wallSolid'
-import { buildWallGeometry } from './wallGeometry'
+import { buildWallGeometry, LIP } from './wallGeometry'
 
 const W = 4
 const H = 2.6
@@ -30,7 +30,10 @@ function wall(o: OpeningShape & { sill: number }, offset = 2) {
   }
   return { solid, tris }
 }
-const faceArea = (tris: ReturnType<typeof wall>['tris'], group: number) => tris.filter((t) => t.group === group).reduce((s, t) => s + t.area, 0)
+type Tri = ReturnType<typeof wall>['tris'][number]
+/** On the wall's face itself (not the lip it carries round its edges). */
+const onFace = (t: Tri) => t.p.every((p) => Math.abs(Math.abs(p[2]!) - T / 2) < 1e-6)
+const faceArea = (tris: Tri[], group: number) => tris.filter((t) => t.group === group && onFace(t)).reduce((s, t) => s + t.area, 0)
 
 const arch = { kind: 'door', style: 'open', head: 'arch', width: 1, height: 2.2, sill: 0 } as const
 const round = { kind: 'window', style: 'round', width: 0.8, height: 0.8, sill: 1.2 } as const
@@ -80,6 +83,16 @@ describe('arched and round holes in walls', () => {
     const { solid, tris } = wall({ kind: 'window', width: 1.2, height: 1.3, sill: 0.9 })
     expect(solid.holes[0]!.outline).toBeUndefined()
     expect(faceArea(tris, 0)).toBeCloseTo(W * H - 1.56, 4)
+  })
+
+  it('carries each finish a few millimetres round the ends and the top, lit like the face', () => {
+    const { tris } = wall({ kind: 'window', width: 1.2, height: 1.3, sill: 0.9 })
+    for (const g of [0, 1]) {
+      const lip = tris.filter((t) => t.group === g && !onFace(t))
+      expect(lip.reduce((s, t) => s + t.area, 0)).toBeCloseTo(LIP * (W + 2 * H), 4)
+      const n = tris.find((t) => t.group === g && onFace(t))!.n[0]
+      for (const t of lip) expect(t.n).toEqual([n, n, n])
+    }
   })
 
   it('never opens a round window onto the floor', () => {
