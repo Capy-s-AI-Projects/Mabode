@@ -198,7 +198,7 @@ export function WalkScreen() {
       <Middle />
       {map && <div className={`${fade} ${inside ? (quiet ? 'opacity-45' : '') : 'opacity-0'}`}>{<MiniMap />}</div>}
       <div className={`absolute bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 ${fade} ${quiet ? 'opacity-0 [&_*]:!pointer-events-none' : ''}`}>
-        <Hint />
+        {!options && <Hint />}
         <div
           ref={bar}
           data-walk-ui

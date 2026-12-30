@@ -26,6 +26,7 @@ import { frameWatch } from './navigation'
 import { doorInSight } from './walk/doorInSight'
 import { attachInput } from './walk/input'
 import { Marker, type MarkerHandle, type MarkerSpot } from './walk/Marker'
+import { OverheadShade } from './walk/Overhead'
 import { startOf } from './walk/start'
 import { Walker } from './walk/walker'
 import { doorOpen, floorInSight, solidNow } from './walk/world'
@@ -267,7 +268,8 @@ export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefO
     if (s.enter) {
       // Down to the spot, turning to face the room on the last part. You can look and walk meanwhile.
       const w = s.enter
-      w.t += dt
+      // By the clock, so a slow computer is not kept hovering.
+      w.t += s.still ? dt : Math.min(delta, 0.3)
       const t = w.t / w.seconds
       camera.position.lerpVectors(w.position, tmp.at, smoothstep(t))
       camera.quaternion.slerpQuaternions(w.quaternion, tmp.turn, smoothstep((t - 0.12) / 0.88))
@@ -322,7 +324,12 @@ export function WalkControls({ derived, orbit }: { derived: Derived; orbit: RefO
     if (busy) invalidate()
   })
 
-  return <Marker ref={marker} />
+  return (
+    <>
+      <Marker ref={marker} />
+      <OverheadShade />
+    </>
+  )
 }
 
 /** A point of the window as a point of the view, −1 to 1. */

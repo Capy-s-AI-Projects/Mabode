@@ -14,7 +14,7 @@ import { captured, reducedMotion, useWalk } from '../../state/walkStore'
 import { clamp, distanceToDoorway, drain, ease, easeAngle, errandSpeed, followRoute, glide, headingThrough, headMovement, HURRY, keySpeed, madeGood, PITCH_MAX, SHUT_AT, STILL, STROLL, TURN, wrap } from '../../kernel/motion'
 import type { Vec2 } from '../../kernel/vec'
 import { findPath, freeSpot, MAX_STEP, openHeading, walk } from '../../kernel/walk'
-import { doorOpen, roomAt, solidNow, worldOf, type World } from './world'
+import { clearOfDoors, doorOpen, roomAt, solidNow, worldOf, type World } from './world'
 
 /** Smooths the uneven beat at which a mouse reports, without a delay you would notice (per second). */
 const LOOK_RATE = 38
@@ -73,7 +73,7 @@ export class Walker {
   place(levelId: string, p: Vec2, heading?: number) {
     this.levelId = levelId
     const w = this.world()
-    const solid = solidNow(w)
+    const solid = clearOfDoors(w)
     this.pos = freeSpot(p, solid)
     this.ground = this.feet = solid.ground?.(this.pos, 0) ?? 0
     this.stop()

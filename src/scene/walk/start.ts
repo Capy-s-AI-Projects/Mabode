@@ -1,4 +1,5 @@
 /** Where a walk starts: a spot that was picked, or the middle of the view it starts from. */
+import { pointInPolygon } from '../../kernel/polygon'
 import type { Vec2 } from '../../kernel/vec'
 import { useViewStore } from '../../state/viewStore'
 import type { OrbitPose } from '../CameraRig'
@@ -32,12 +33,19 @@ function viewCentre(derived: Derived, pose: OrbitPose | null): Vec2 {
   return { x: Math.min(b.maxX + 3, Math.max(b.minX - 3, x)), z: Math.min(b.maxZ + 3, Math.max(b.minZ - 3, z)) }
 }
 
+/** That point, or the middle of the nearest room when it is outside. */
+function indoors(derived: Derived, p: Vec2): Vec2 {
+  if (derived.rooms.some((r) => pointInPolygon(p, r.polygon))) return p
+  const far = (q: Vec2) => Math.hypot(q.x - p.x, q.z - p.z)
+  return derived.rooms.map((r) => r.labelPoint).reduce((best, q) => (far(q) < far(best) ? q : best), derived.rooms[0]?.labelPoint ?? p)
+}
+
 /**
  * The spot to start from, and the way to face when there is one: from the 3D view, the way the camera did.
  * A picked spot has none (a plan does not face anywhere).
  */
 export function startOf(derived: Derived, pose: OrbitPose | null): { p: Vec2; heading?: number } {
-  const p = picked ?? viewCentre(derived, pose)
+  const p = picked ?? indoors(derived, viewCentre(derived, pose))
   if (!pose || picked || pose.plan) return { p }
   const dx = pose.target.x - pose.position.x
   const dz = pose.target.z - pose.position.z

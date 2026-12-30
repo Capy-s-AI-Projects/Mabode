@@ -111,7 +111,7 @@ export function MiniMap() {
   }
 
   return (
-    <section aria-label={`Map of ${level.name}`} data-walk-ui className="panel pointer-events-auto absolute bottom-4 left-4 p-2">
+    <section aria-label={`Map of ${level.name}`} data-walk-ui className="panel pointer-events-auto absolute bottom-4 left-4 p-2 max-[1100px]:bottom-[4.5rem]">
       <header className="mb-1 flex h-6 items-center justify-between gap-2 pl-1">
         {levels.length > 1 ? (
           <div role="group" aria-label="Floor" className="flex min-w-0 gap-0.5 overflow-x-auto">

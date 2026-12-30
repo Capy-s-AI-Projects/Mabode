@@ -71,6 +71,8 @@ function useShortcuts() {
         return
       }
       if (e.altKey) return
+      // The editor is put away on a walk, and so are its keys (Walk view has its own).
+      if (view.view === 'walk' && e.key !== '?') return
       const items = selectedItemIds().length > 0
       const plan = view.view === 'plan'
       if (e.key === 'Tab') view.setView(view.view === '3d' ? 'plan' : '3d')
