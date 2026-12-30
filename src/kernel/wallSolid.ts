@@ -4,6 +4,7 @@
  * (clamping, door notches) testable without three.js.
  */
 import type { WallFootprint } from './wallFootprint'
+import { holeShape, outline, type OpeningShape, type Pt } from './openings'
 import { dot, normalize, perp, sub, type Vec2 } from './vec'
 
 export interface WallFace {
@@ -23,6 +24,11 @@ export interface WallHole {
   /** Reaches the floor: cut as a notch in the outline rather than a hole. */
   door: boolean
   openingId: string
+  /**
+   * Arched tops and round windows: the whole outline (distance along the wall, height), from the
+   * bottom left up, over and down. Straight ones have none.
+   */
+  outline?: Pt[]
 }
 
 export interface WallSolid {
@@ -36,7 +42,7 @@ export interface WallSolid {
   holes: WallHole[]
 }
 
-export interface OpeningSpan {
+export interface OpeningSpan extends Omit<OpeningShape, 'sill'> {
   id: string
   offset: number
   width: number
@@ -63,7 +69,12 @@ export function wallSolid(fp: WallFootprint, a: Vec2, b: Vec2, height: number, o
     const y0 = Math.max(0, o.sill)
     const y1 = Math.min(height - EDGE, o.sill + o.height)
     if (u1 - u0 < 0.05 || y1 - y0 < 0.05) continue
-    holes.push({ u0, u1, y0: y0 < 0.005 ? 0 : y0, y1, door: y0 < 0.005, openingId: o.id })
+    const hole: WallHole = { u0, u1, y0: y0 < 0.005 ? 0 : y0, y1, door: y0 < 0.005, openingId: o.id }
+    const shape = holeShape({ ...o, width: u1 - u0, height: y1 - y0 })
+    if (shape.round || shape.rise) hole.outline = outline(shape).map(([u, y]): Pt => [(u0 + u1) / 2 + u, hole.y0 + y])
+    // A round hole never opens onto the floor, however low it sits.
+    if (shape.round) hole.door = false
+    holes.push(hole)
   }
   return { a, dir, n, height, left, right, holes }
 }

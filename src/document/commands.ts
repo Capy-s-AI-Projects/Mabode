@@ -18,6 +18,7 @@ import {
   stretchCorners,
   wallLength,
 } from '../kernel/graph'
+import { DOOR_PRESETS, outdoorSide, sizeOf, STYLES, WINDOW_PRESETS, type OpeningLook, type Preset } from '../kernel/openings'
 import { fromWallFrame, toWallFrame, wallAngle, type PlanBox } from '../kernel/placement'
 import { pointInPolygon } from '../kernel/polygon'
 import { add, normalize, perp, scale, sub, type Vec2 } from '../kernel/vec'
@@ -32,11 +33,6 @@ import { newId } from '../kernel/ids'
 export const EXTERIOR_THICKNESS = 0.2
 export const INTERIOR_THICKNESS = 0.1
 const SNAP_TOL = 0.02
-
-export const OPENING_DEFAULTS: Record<OpeningKind, Pick<Opening, 'width' | 'height' | 'sill'>> = {
-  door: { width: 0.9, height: 2.1, sill: 0 },
-  window: { width: 1.2, height: 1.2, sill: 0.9 },
-}
 
 const plain = <T,>(x: T): T => (isDraft(x) ? (current(x as Draft<T>) as T) : x)
 const currentProject = () => useDocStore.getState().project as Project | null
@@ -173,10 +169,37 @@ function fitOpeningHeight(l: Draft<Level>, o: Draft<Opening>) {
   o.height = Math.max(0.2, Math.min(o.height, h - o.sill))
 }
 
-export const cmdAddOpening = (kind: OpeningKind, wallId: string, offset: number, id = newId(kind)) =>
+/** Which way a new door opens: French and folding doors to the garden, others into the home. */
+function opensToOther(l: Draft<Level>, wallId: string, offset: number, outward: boolean): boolean {
+  const w = l.walls[wallId]!
+  const a = l.vertices[w.a]!
+  const dir = normalize(sub(l.vertices[w.b]!, a))
+  const rooms = detectRooms(plain(l.vertices), Object.values(plain(l.walls))).map((r) => r.polygon)
+  const out = outdoorSide(rooms, add(a, scale(dir, offset)), { x: -dir.z, z: dir.x }, w.thickness)
+  return out !== 0 && (out < 0) === outward
+}
+
+/** Puts in a door or window: the plain one of its kind, or a type from the picker. */
+export const cmdAddOpening = (kind: OpeningKind, wallId: string, offset: number, id = newId(kind), preset?: Preset) =>
   onLevel((l) => {
     if (!l.walls[wallId]) return
-    l.openings[id] = { id, wallId, kind, offset, ...OPENING_DEFAULTS[kind], flipSide: false, flipHinge: false }
+    const p = preset ?? (kind === 'door' ? DOOR_PRESETS : WINDOW_PRESETS)[0]!
+    const s = STYLES[p.style]
+    const size = sizeOf(p, wallLength(l, l.walls[wallId]!))
+    l.openings[id] = {
+      id,
+      wallId,
+      kind,
+      offset,
+      ...size,
+      flipSide: kind === 'door' && opensToOther(l, wallId, offset, !!s.outward),
+      flipHinge: false,
+      style: p.style,
+      ...(p.head ? { head: p.head } : {}),
+      ...(p.trim === undefined ? {} : { trim: p.trim }),
+      // Doors to the outside are put in shut; those between rooms stand open.
+      ...(['front', 'french', 'patio', 'folding', 'garage'].includes(p.style) ? { closed: true } : {}),
+    }
     clampOpenings(l, wallId)
     fitOpeningHeight(l, l.openings[id]!)
   }, false)
@@ -189,11 +212,13 @@ export const cmdMoveOpening = (id: string, offset: number) =>
     clampOpenings(l, o.wallId)
   }, false)
 
-export const cmdUpdateOpening = (id: string, patch: Partial<Pick<Opening, 'width' | 'height' | 'sill' | 'flipSide' | 'flipHinge' | 'closed'>>) =>
+export const cmdUpdateOpening = (id: string, patch: Partial<Pick<Opening, 'width' | 'height' | 'sill' | 'flipSide' | 'flipHinge' | 'closed'> & OpeningLook>) =>
   onLevel((l) => {
     const o = l.openings[id]
     if (!o) return
     Object.assign(o, patch)
+    // Back to what its type comes with.
+    for (const k of Object.keys(patch) as (keyof typeof patch)[]) if (patch[k] === undefined) delete o[k]
     if (o.kind === 'door') o.sill = 0
     o.width = Math.max(0.3, o.width)
     clampOpenings(l, o.wallId)

@@ -3,8 +3,9 @@
  * small markers and a list, and the user can set any of them aside. Pure: a level, its rooms and a
  * way to look up each item's size and kind in, plain hints out.
  *
- * - A door that cannot open fully: something stands in its swing (the quarter circle the leaf
- *   sweeps, as drawn on the plan).
+ * - A door that cannot open fully: something stands in its swing (the quarter circle each leaf
+ *   sweeps, as drawn on the plan; the strip a barn door slides along). Other sliding doors, garage
+ *   doors and openings without a door have none.
  * - A door or window with tall furniture standing right in front of it.
  * - A room or a door that a person 60 cm wide cannot get to. The Walk view's route finder, with
  *   every door closed so a route stays inside one room; rooms are then joined through their doors.
@@ -13,6 +14,7 @@
  *
  * Every hint has a key made of its kind and the ids involved, so setting one aside sticks.
  */
+import { clearWay, styleOf, sweptFloor, type OpeningLook } from './openings'
 import { corners, overlaps, type PlanBox } from './placement'
 import { pointInPolygon, polygonBounds } from './polygon'
 import type { Units } from './units'
@@ -21,7 +23,7 @@ import { blocked, clearLine, distanceToFootprint, findPath, wallPieces, type Foo
 
 // What the checks read ---------------------------------------------------------------------------
 
-export interface HintOpening {
+export interface HintOpening extends Pick<OpeningLook, 'style' | 'panes'> {
   id: string
   wallId: string
   kind: 'door' | 'window'
@@ -282,7 +284,7 @@ function prepare<I extends HintItem>(level: HintLevel & { items: Readonly<Record
     const rs: [HintRoom | null, HintRoom | null] = [roomAt(rooms, add(centre, scale(n, probe))), roomAt(rooms, sub(centre, scale(n, probe)))]
     openings.push({ o, centre, dir, n, t: w.thickness, rooms: rs, name: '' })
   }
-  const outsideDoors = openings.filter((g) => g.o.kind === 'door' && (!g.rooms[0] || !g.rooms[1]) && (g.rooms[0] || g.rooms[1])).length
+  const outsideDoors = openings.filter((g) => g.o.kind === 'door' && !gardenOrGarage(g) && (!g.rooms[0] || !g.rooms[1]) && (g.rooms[0] || g.rooms[1])).length
   for (const g of openings) g.name = openingName(g, outsideDoors)
 
   return {
@@ -295,11 +297,19 @@ function prepare<I extends HintItem>(level: HintLevel & { items: Readonly<Record
   }
 }
 
+/** Outside doors that nobody would call the front door. */
+const gardenOrGarage = (g: OpeningGeo) => ['french', 'patio', 'folding', 'garage'].includes(styleOf(g.o))
+
 /** "the bedroom door" (the smaller of the two rooms), "Room 2's door", "the front door", "the kitchen window". */
 function openingName(g: OpeningGeo, outsideDoors: number): string {
   const rs = g.rooms.filter((r): r is HintRoom => !!r)
   if (g.o.kind === 'window') return rs.length ? roomThing(rs[0]!.name, 'window') : 'a window'
-  if (rs.length === 2) return roomThing(rs[0]!.area <= rs[1]!.area ? rs[0]!.name : rs[1]!.name, 'door')
+  const style = styleOf(g.o)
+  if (style === 'garage') return 'the garage door'
+  const thing = style === 'open' ? 'opening' : 'door'
+  if (rs.length === 2) return roomThing(rs[0]!.area <= rs[1]!.area ? rs[0]!.name : rs[1]!.name, thing)
+  if (rs.length === 1 && gardenOrGarage(g)) return roomThing(rs[0]!.name, 'garden door', true)
+  if (rs.length === 1 && style === 'open') return roomThing(rs[0]!.name, 'opening', true)
   if (rs.length === 1) return outsideDoors === 1 ? 'the front door' : roomThing(rs[0]!.name, 'outside door', true)
   return 'a door'
 }
@@ -309,39 +319,26 @@ const at3 = (p: Vec2, y: number): Vec3 => ({ x: p.x, y, z: p.z })
 
 // Doors that cannot open fully ----------------------------------------------------------------------
 
-/** The quarter circle a door leaf sweeps, from closed to wide open. */
-export function swingArea(g: Pick<OpeningGeo, 'o' | 'centre' | 'dir' | 'n' | 't'>): Vec2[] {
-  const { o, centre, dir, n, t } = g
-  const hingeSign = o.flipHinge ? 1 : -1
-  const side = o.flipSide ? -1 : 1
-  const r = Math.max(0.1, o.width - 2 * FRAME)
-  const hinge = add(add(centre, scale(dir, hingeSign * (o.width / 2 - FRAME))), scale(n, (side * t) / 2))
-  const shut = scale(dir, -hingeSign)
-  const open = scale(n, side)
-  const out = [hinge]
-  for (let i = 0; i <= 12; i++) {
-    const a = (i / 12) * (Math.PI / 2)
-    out.push(add(hinge, add(scale(shut, r * Math.cos(a)), scale(open, r * Math.sin(a)))))
-  }
-  return out
+/** The floor a door's leaves pass over, from closed to wide open: a quarter circle for each hinged one. */
+export function swingAreas(g: Pick<OpeningGeo, 'o' | 'centre' | 'dir' | 'n' | 't'>): Vec2[][] {
+  return sweptFloor(g.o, g.t).map((area) => area.map(([along, across]) => add(add(g.centre, scale(g.dir, along)), scale(g.n, across))))
 }
 
 function swingHints(ctx: Ctx): Hint[] {
   const out: Hint[] = []
   for (const g of ctx.openings) {
     if (g.o.kind !== 'door') continue
-    const area = swingArea(g)
-    const hinge = area[0]!
-    const reach = g.o.width
+    const areas = swingAreas(g)
+    const reach = g.o.width * 1.6
     for (const th of ctx.things) {
       const { info } = th
       if (info.category === 'rugs' || info.category === 'curtains' || info.placement === 'ceiling') continue
       // Things standing on furniture move with it; the furniture is the one in the way.
       if (th.item.hostId && ctx.level.items[th.item.hostId]) continue
       if (th.y1 <= 0.02 || th.y0 >= g.o.height) continue
-      if (Math.hypot(th.box.x - hinge.x, th.box.z - hinge.z) > reach + Math.hypot(info.w, info.d) / 2) continue
-      const hit = clipConvex(th.inner, area)
-      if (hit.length < 3 || areaOf(hit) < 1e-4) continue
+      if (Math.hypot(th.box.x - g.centre.x, th.box.z - g.centre.z) > reach + Math.hypot(info.w, info.d) / 2) continue
+      const hit = areas.map((area) => clipConvex(th.inner, area)).find((h) => h.length >= 3 && areaOf(h) >= 1e-4)
+      if (!hit) continue
       out.push({
         key: `swing:${g.o.id}:${th.id}`,
         kind: 'swing',
@@ -527,12 +524,14 @@ function reachHints(ctx: Ctx, flaggedDoors: ReadonlySet<string>): Hint[] {
   const sides: Side[] = []
   for (const g of doors)
     for (const s of [1, -1] as const) {
-      const near = add(g.centre, scale(g.n, s * (g.t / 2 + R + 0.05)))
+      // In front of the part that opens, which is not the middle for sliding and folding doors.
+      const way = add(g.centre, scale(g.dir, clearWay(g.o).offset - g.o.offset))
+      const near = add(way, scale(g.n, s * (g.t / 2 + R + 0.05)))
       const steps = blocked(near, all, R) ? [] : stepsIn(g, s, near, all)
       sides.push({ g, s, near, steps, room: g.rooms[s === 1 ? 0 : 1], free: steps.length > 0 })
     }
   const other = (x: Side) => sides.find((y) => y.g === x.g && y !== x)!
-  const passable = (g: OpeningGeo) => g.o.width - 2 * FRAME >= PERSON_WIDTH - 1e-6
+  const passable = (g: OpeningGeo) => clearWay(g.o).width - 2 * FRAME >= PERSON_WIDTH - 1e-6
 
   const OUT = 'outside'
   const roomNode = (r: HintRoom | null) => (r ? `room:${r.key}` : OUT)

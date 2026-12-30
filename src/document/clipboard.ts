@@ -13,6 +13,7 @@ import { designModels, type Design, type DesignPart, type Rule, type V3 } from '
 import type { AssetDef, Category, Dims, MaterialSlot, Part, RoomTag, Style } from '../catalog/types'
 import { EDGE_IDS } from '../kernel/filletBox'
 import { newId } from '../kernel/ids'
+import { readLook } from '../kernel/openings'
 import type { Vec2 } from '../kernel/vec'
 import { childrenOf } from './commands'
 import type { Item, ItemPlacement, Level, Opening, Project } from './types'
@@ -335,6 +336,7 @@ function readOpening(x: unknown): Opening | null {
     flipSide: x.flipSide === true,
     flipHinge: x.flipHinge === true,
     ...(x.closed === true ? { closed: true } : {}),
+    ...readLook(x, x.kind),
   }
 }
 

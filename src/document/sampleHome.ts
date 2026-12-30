@@ -121,7 +121,7 @@ function sampleLevel(): Level {
   const window = { kind: 'window' as const, height: 1.3, sill: 0.85, flipSide: false, flipHinge: false }
   const openings: Opening[] = [
     { id: 'door-bedroom', wallId: 'GJ', offset: 4.85, width: 0.9, ...door, flipSide: false },
-    { id: 'door-front', wallId: 'CD', offset: 1.0, width: 1.0, ...door, flipSide: true },
+    { id: 'door-front', wallId: 'CD', offset: 1.0, width: 1.0, ...door, flipSide: true, style: 'front' },
     { id: 'win-living', wallId: 'AB', offset: 4.9, width: 1.2, ...window },
     { id: 'win-kitchen', wallId: 'AB', offset: 8.0, width: 1.4, ...window },
     { id: 'win-side', wallId: 'GA', offset: 1.0, width: 1.0, ...window },

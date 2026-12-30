@@ -60,3 +60,34 @@ describe('floors and roofs in project files', () => {
     expect(parseProject(JSON.stringify(raw)).roof).toEqual({ type: 'gable', pitch: 60, overhang: 0 })
   })
 })
+
+describe('doors and windows in project files', () => {
+  const some = (p: Project, kind: 'door' | 'window') => Object.values(p.levels[0]!.openings).find((o) => o.kind === kind)!
+
+  it('keep their type and looks through saving and opening', () => {
+    const p = house()
+    Object.assign(some(p, 'door'), { style: 'french', head: 'toplight', finish: 'oak', handle: 'brass', bars: 'few', frosted: true, trim: false })
+    Object.assign(some(p, 'window'), { style: 'casement', panes: 3, open: true })
+    const back = parseProject(serializeProject(p))
+    expect(back.levels[0]!.openings).toEqual(p.levels[0]!.openings)
+  })
+
+  it('open without a type, as homes from before there were types do', () => {
+    const raw = JSON.parse(serializeProject(house()))
+    for (const o of Object.values<Record<string, unknown>>(raw.levels[0].openings)) delete o.style
+    const back = parseProject(JSON.stringify(raw))
+    expect(Object.keys(back.levels[0]!.openings)).toEqual(Object.keys(raw.levels[0].openings))
+    expect(some(back, 'door')).not.toHaveProperty('style')
+  })
+
+  it('drop looks that make no sense, and openings without a size', () => {
+    const raw = JSON.parse(serializeProject(house()))
+    const p = parseProject(JSON.stringify(raw))
+    const [d, w] = [some(p, 'door').id, some(p, 'window').id]
+    Object.assign(raw.levels[0].openings[d], { style: 'sash', finish: 'javascript:1', panes: -4, head: {} })
+    raw.levels[0].openings[w].width = 'wide'
+    const back = parseProject(JSON.stringify(raw)).levels[0]!.openings
+    expect(back[w]).toBeUndefined()
+    for (const k of ['style', 'finish', 'panes', 'head']) expect(back[d]).not.toHaveProperty(k)
+  })
+})

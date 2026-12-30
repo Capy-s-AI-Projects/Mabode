@@ -33,7 +33,7 @@ function build(l: Layout): Project {
   const wall = (id: string, thickness: number) => ({ id, a: id[0]!, b: id.slice(1), thickness })
   const openings: Opening[] = l.openings.map((o) => {
     const base = { id: newId(o.kind === 'door' ? 'door' : 'window'), wallId: o.wall, offset: o.at, width: o.width, flipSide: false, flipHinge: false }
-    if (o.kind === 'door') return { ...base, kind: 'door', height: 2.1, sill: 0 }
+    if (o.kind === 'door') return { ...base, kind: 'door', height: 2.1, sill: 0, style: l.exterior.includes(o.wall) ? 'front' : 'panelled' }
     if (o.kind === 'small-window') return { ...base, kind: 'window', height: 0.6, sill: 1.5 }
     return { ...base, kind: 'window', height: 1.3, sill: 0.85 }
   })

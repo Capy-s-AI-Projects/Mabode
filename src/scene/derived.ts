@@ -7,7 +7,7 @@ import { DEFAULT_FLOOR, type Level, type Room } from '../document/types'
 import type { CutWall } from '../kernel/cutaway'
 import { detectRooms } from '../kernel/rooms'
 import { computeWallFootprints, type WallFootprint } from '../kernel/wallFootprint'
-import { wallSolid, type WallSolid } from '../kernel/wallSolid'
+import { wallSolid, type OpeningSpan, type WallSolid } from '../kernel/wallSolid'
 import { activeLevel, useDocStore } from '../state/documentStore'
 
 export interface Derived {
@@ -32,7 +32,7 @@ export function deriveLevel(level: Level): Derived {
     height: w.height ?? level.wallHeight,
   }))
   const footprints = computeWallFootprints(level.vertices, walls)
-  const byWall = new Map<string, { id: string; offset: number; width: number; sill: number; height: number }[]>()
+  const byWall = new Map<string, OpeningSpan[]>()
   for (const o of Object.values(level.openings)) {
     const list = byWall.get(o.wallId) ?? []
     list.push(o)

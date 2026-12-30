@@ -141,3 +141,21 @@ describe('which way to face when a walk starts', () => {
     expect(viewDistance({ x: 2, z: 2 }, -Math.PI / 2, o())).toBeCloseTo(5.9, 1)
   })
 })
+
+describe('walking through other kinds of doors', () => {
+  const gap = (d: Parameters<typeof wallPieces>[2][number]) => {
+    const [p, q] = wallPieces(vertices, walls, [d]).filter((w) => w.a.x === 4 && w.b.x === 4)
+    return [Math.max(p!.a.z, p!.b.z), Math.min(q!.a.z, q!.b.z)]
+  }
+
+  it('leaves the pane that never opens in the way', () => {
+    const [from, to] = gap({ wallId: 'BE', offset: 2, width: 2.4, style: 'patio' })
+    expect(to! - from!).toBeCloseTo(1.2)
+    expect(doorways(vertices, walls, [{ wallId: 'BE', offset: 2, width: 2.4, style: 'patio' }])[0]!.b.z).toBeCloseTo(to!)
+  })
+
+  it('opens all of an archway', () => {
+    const [from, to] = gap({ wallId: 'BE', offset: 2, width: 2, style: 'open', head: 'arch' })
+    expect([from, to]).toEqual([1, 3])
+  })
+})
