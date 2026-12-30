@@ -91,7 +91,7 @@ function planItems(level: Level): PlanItem[] {
     const placement = placementOf(it, a)
     if (a && placement !== 'floor' && !(placement === 'free' && it.position.y < 0.05)) return []
     const d = itemDims(it)
-    return [{ x: it.position.x, z: it.position.z, w: d.w, d: d.d, rot: it.rotationY, soft: liesFlat(a?.category) }]
+    return [{ x: it.position.x, z: it.position.z, w: d.w, d: d.d, rot: it.rotationY, soft: liesFlat(a?.category) && a?.model.generator !== 'pool', over: a?.open, shape: a && 'generator' in a.model ? { generator: a.model.generator, params: a.model.params ?? {}, h: d.h } : undefined }]
   })
 }
 

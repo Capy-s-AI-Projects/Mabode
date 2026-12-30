@@ -14,7 +14,7 @@ const HELVETICA = [
 /** Width of a string in points at a font size (bold is a little wider). */
 export function textWidth(s: string, size: number, bold = false): number {
   let w = 0
-  for (const ch of s) {
+  for (const ch of drawable(s)) {
     const c = ch.charCodeAt(0)
     w += c >= 32 && c <= 126 ? HELVETICA[c - 32]! : 556
   }
@@ -24,16 +24,56 @@ export function textWidth(s: string, size: number, bold = false): number {
 /** Characters outside Latin-1 that WinAnsi has at other codes. */
 const WIN_ANSI: Record<string, number> = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '™': 0x99 }
 
+/** Signs the font lacks, and what stands in for them: feet and inches are written with straight quotes. */
+const STAND_INS: Record<string, string> = { '′': "'", '″': '"', '−': '–', '\u202f': ' ', '\u2009': ' ' }
+export const drawable = (s: string) => s.replace(/[′″−\u202f\u2009]/g, (c) => STAND_INS[c]!)
+
 /** Text as a PDF string literal in WinAnsi encoding (unknown characters become "?"). */
 function pdfString(s: string): string {
   let out = '('
-  for (const ch of s) {
+  for (const ch of drawable(s)) {
     let c = WIN_ANSI[ch] ?? ch.charCodeAt(0)
     if (c > 255) c = 63
     const x = String.fromCharCode(c)
     out += x === '(' || x === ')' || x === '\\' ? `\\${x}` : x
   }
   return `${out})`
+}
+
+/** Whether the built-in font has every letter. */
+const canWrite = (s: string) => [...drawable(s)].every((ch) => WIN_ANSI[ch] !== undefined || ch.codePointAt(0)! < 256)
+
+interface Stencil {
+  w: number
+  h: number
+  /** One bit a dot, as hex. */
+  hex: string
+  /** Its width, and how far it hangs below the line, for text one point high. */
+  wide: number
+  below: number
+}
+
+/** A name in letters the font lacks (Greek, Polish, Japanese…), drawn as dots fine enough to print well. */
+function stencil(s: string, bold: boolean): Stencil | null {
+  if (typeof document === 'undefined') return null
+  const em = 80
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  if (!ctx) return null
+  const font = `${bold ? 'bold ' : ''}${em}px Helvetica, Arial, sans-serif`
+  ctx.font = font
+  const wide = ctx.measureText(s).width
+  const w = (ctx.canvas.width = Math.ceil(wide / 8) * 8)
+  const h = (ctx.canvas.height = Math.round(em * 1.4))
+  ctx.font = font
+  ctx.fillText(s, 0, em)
+  const px = ctx.getImageData(0, 0, w, h).data
+  let hex = ''
+  for (let i = 0; i < w * h; i += 8) {
+    let byte = 0
+    for (let k = 0; k < 8; k++) byte = (byte << 1) | (px[(i + k) * 4 + 3]! > 127 ? 1 : 0)
+    hex += byte.toString(16).padStart(2, '0')
+  }
+  return { w, h, hex, wide: wide / em, below: (h - em) / em }
 }
 
 const n = (v: number) => (Math.round(v * 100) / 100).toString()
@@ -74,14 +114,27 @@ export class PdfPage {
   }
 
   text(s: string, x: number, y: number, size: number, opts: { bold?: boolean; colour?: string; align?: 'left' | 'centre' | 'right'; angle?: number } = {}) {
-    const w = textWidth(s, size, opts.bold)
+    const dots = canWrite(s) ? null : stencil(s, !!opts.bold)
+    const w = dots ? dots.wide * size : textWidth(s, size, opts.bold)
     const shift = opts.align === 'centre' ? -w / 2 : opts.align === 'right' ? -w : 0
     const a = opts.angle ?? 0
     const c = Math.cos(a)
     const sn = Math.sin(a)
     const tx = x + shift * c
     const ty = y + shift * sn
+    if (dots) {
+      const [dw, dh] = [(dots.w / 80) * size, (dots.h / 80) * size]
+      const down = dots.below * size
+      this.ops.push(`q ${rgb(opts.colour ?? '#1f2328')} rg ${n(dw * c)} ${n(dw * sn)} ${n(-dh * sn)} ${n(dh * c)} ${n(tx + down * sn)} ${n(ty - down * c)} cm BI /W ${dots.w} /H ${dots.h} /IM true /D [1 0] /F /AHx ID ${dots.hex}> EI Q`)
+      return
+    }
     this.ops.push(`BT /${opts.bold ? 'F2' : 'F1'} ${n(size)} Tf ${rgb(opts.colour ?? '#1f2328')} rg ${n(c)} ${n(sn)} ${n(-sn)} ${n(c)} ${n(tx)} ${n(ty)} Tm ${pdfString(s)} Tj ET`)
+  }
+
+  /** Walls: filled, with a hairline round them so two that touch leave no pale line between them. */
+  solid(points: Pt[], colour: string) {
+    this.fill(points, colour)
+    this.stroke(points, colour, 0.3, { close: true })
   }
 
   content(): string {
