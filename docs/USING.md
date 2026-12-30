@@ -99,13 +99,27 @@ painted at once. Clicking furniture here selects it to change its materials, wit
 north points; the sun, sky and shadows follow. Lamps light up after sunset, or always, or never.
 
 **Walk view.** Top bar → Walk switches to a top-down plan; click where you want to stand and you
-drop in there (`Esc` cancels), facing into the room, the way with the most to see. The mouse looks around (no button held), `W` `A` `S` `D`
-or the arrow keys walk (`Shift` hurries), a click walks to the ring on the floor, finding its way
-round walls and furniture and through doorways; scroll to step. `Esc` gives the mouse back and
-returns to where the 3D view was. Nothing can be selected while walking, but clicking a door
-within reach opens or shuts it; a shut door is in the way until it is opened. A selected door's
-panel (Build) also has *Open* / *Closed*. Where the mouse cannot be
-captured, drag to look and click the floor instead.
+drop in there (`Esc` cancels), facing into the room, the way with the most to see.
+
+- *Look:* move the mouse, no button held. Two fingers on a trackpad turn the view too. Where the
+  mouse cannot be captured, drag to look.
+- *Walk:* `W` `A` `S` `D` or the up and down arrows (`Shift` hurries; the left and right arrows
+  turn). Or click: you walk to the ring on the floor, round walls and furniture and through doors.
+  A mouse wheel or a pinch takes a few steps forward or back. Stairs are walked up and down like
+  any floor.
+- *Doors* that are shut open as you reach them and shut again behind you. Click a door within
+  reach to open or shut it yourself; it then stays that way until you leave. None of this changes
+  your design. (To have a door drawn shut, select it in Build and choose *Closed*.)
+- *The bar* at the bottom names the room you are in and has the time of day, the map (`M`), a photo
+  (`P`: a picture without the bar or the ring) and options. It steps aside while you walk and
+  comes back when you stop. `Tab` takes you there from the keyboard.
+- *The map* shows where you are and which way you look. Click a spot or a room to go there, and
+  the floor names to go to another floor.
+- *Options:* eye height (child, seated, standing, tall, or any height), how much you see at once,
+  how fast the mouse turns the view, up and down swapped, and a slight head movement (off to start
+  with). They are kept on your computer, not in the home.
+- `Esc` gives the cursor back; a click on the view takes it again. A second `Esc` leaves, back to
+  where the 3D view was, on the floor you ended up on.
 
 **Measuring.** `M` (or the ruler in the bottom-right corner) turns on the measure tool: click two
 points for a distance and keep clicking for a path with a running total. Points snap to wall and

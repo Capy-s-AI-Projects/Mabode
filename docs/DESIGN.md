@@ -226,12 +226,28 @@ test gets wrong. With a few hundred walls at most this costs microseconds per ca
 
 ### 4.4 Walk view
 
-WASD or arrow keys plus mouse-look (pointer lock; on desktop webviews that refuse it, a hidden cursor
-kept inside the window; drag-to-look as the last resort). A click walks to the ring on the floor
-along a route found round walls and furniture and through doors (better for people who do not play
-games). Like Street View: the Walk button shows the plan from above and you click where to stand. Collides with walls and
-furniture. No walls are cut and nothing can be selected in this view. `Esc` returns to the previous
-orbit position.
+Like Street View: the Walk button shows the plan from above and you click where to stand. Rebuilt
+2026-12-30 to feel like a calm walk rather than a game:
+
+- **Looking.** Pointer Lock wherever it can be had. On macOS wry's webview never answers the page's
+  request, so `src-tauri/src/pointer_lock.rs` gives its delegate the (private) method that says yes.
+  If the lock is still refused, the desktop app holds the hidden cursor still and reads the mouse's
+  own movement; failing that, you drag to look. The cursor is never moved back to the middle: that
+  loses movement each time and is felt as a stutter. Two-finger scrolling turns the view, as a
+  trackpad has no spare button to look with; a wheel and a pinch step forward and back.
+- **Moving.** Speed builds up and runs out over a moment, the same at any frame rate. You are a
+  circle on the plan that slides along whatever it meets, steps over thresholds and climbs stairs.
+  A click walks to the ring on the floor along a found route (better for people who do not play
+  games). Nothing can be selected.
+- **Doors** open as you reach them and shut behind you. That, and clicking them, is kept apart from the
+  document (`src/state/walkDoors.ts`): a stroll is never something to undo.
+- **Floors.** Walking up a stair does not change the floor being edited until you leave, so nothing
+  is built anew half-way up.
+- **Screen.** The editor goes away. One bar: room, time of day, map, photo, options, leave. It fades while
+  you walk. `Esc` frees the mouse first and leaves second.
+- **Comfort.** Eye height 1.6 m and a 60° view, both settings; head movement off by default; no
+  flights or head movement when the computer asks for less motion.
+- **Rest.** Frames are drawn only while something moves.
 
 ## 5. User experience
 

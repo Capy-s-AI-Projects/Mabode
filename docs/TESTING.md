@@ -56,7 +56,7 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 
 - [ ] ⌘N: start from "One room" at 4 × 3 m, and from each layout
 - [ ] Walk through the sample flat: look with the mouse, bump into the sofa, click a spot in
-      another room and get walked there through the door, Esc back
+      another room and get walked there through the door, Esc twice back
 - [ ] Walk button: the plan appears; click a spot in a room (or outside) and drop in there
 - [ ] Light: Evening, then Night; lamps glow; turn north and watch the sun move
 - [ ] Export the image, the floor plan PDF (check the scale bar with a ruler) and the item list
@@ -133,8 +133,8 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] On the ground floor, stairs stop at the top of the walls
 - [ ] Select a painted or wallpapered wall: a blue outline, the wall keeps its look
 - [ ] Plan view on the first floor: the stairwell is open, the ground floor faded behind it
-- [ ] Walk view at the foot of the stairs, walk up: you come out on the landing (the bottom bar
-      says Landing); walk back into the stairwell: down the stairs into the hall
+- [ ] Walk view at the foot of the stairs, walk up: you come out on the landing (the bar says
+      Landing); walk back into the stairwell: down the stairs into the hall
 - [ ] Floor menu → *Add a floor on top*: a new floor with the outside walls of the one below;
       rename it; delete it (one undo brings it back)
 - [ ] On the ground floor, Build → *Ceiling height* 3 m: the floors above move up with it
@@ -170,8 +170,8 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] Hover a home that is not open: delete (click twice); *Undo* brings it back
 - [ ] *Open a file…* opens a `.mabode` file; it then appears in *Your homes*
 - [ ] Empty house, Bungalow and Showroom open showing the whole house; the floor menu hides the roof
-- [ ] Select a door in Build: *Closed* swings it shut (one undo); in Walk view a shut door is in the
-      way, and clicking it opens it; clicking an open door shuts it
+- [ ] Select a door in Build: *Closed* swings it shut (one undo); in Walk view it opens as you
+      reach it, and clicking it opens or shuts it
 
 ## Copy and paste, homes in the browser (2026-12-30)
 
@@ -188,3 +188,28 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] Browser build with a home from before: it is in *Your homes* and opens
 - [ ] Browser build: rename, duplicate, delete and *Undo*; *Download as a file*, then open that file
       in the desktop app, and a desktop file in the browser
+
+## Walk view, rebuilt (2026-12-30)
+
+On a Mac, in the desktop app (`npx tauri dev`), with a trackpad and then a mouse:
+
+- [ ] Walk, click a spot: the cursor goes away and moving the mouse turns the view without a stop at
+      the edge of the window or any stutter. The console says `[walk] mouse: locked` (`held` means
+      macOS refused the lock and the second way is in use: tell the developers)
+- [ ] `Esc` once: the cursor is back where it was. Click the view: gone again. `Esc` twice: back to
+      the 3D view as it was
+- [ ] Straight after `Esc`, click the view at once: the mouse is taken, or the next click does it
+- [ ] Two fingers turn the view the way you expect; a pinch steps forward and never zooms the page;
+      a mouse wheel steps smoothly
+- [ ] Hold W into a corner, along a wall, through the narrowest door: no shaking, nothing cut open
+- [ ] Hold W, then ⌘Tab away, or ⌘Shift4 for a screenshot: you have stopped, and the cursor is free
+- [ ] Two floors: up the stairs, round the landing, down again, without a hitch at half-way
+- [ ] Shut a door in Build, walk through it: it opens ahead of you and shuts behind; ⌘Z afterwards
+      undoes your last change to the home, not the door
+- [ ] Time of day in the bar: one drag is one undo. Photo: no bar, ring or dot in the picture
+- [ ] Map: click a room next door (you walk), then one on another floor (a short fade)
+- [ ] Options: each one is seen at once and still there after a restart
+- [ ] Stand still for a minute: the app uses next to no processor time in Activity Monitor
+- [ ] Full screen, a second display, closing the lid and opening it: still works, no key stuck
+- [ ] System Settings → Accessibility → Display → Reduce motion: no flight on the way in
+- [ ] VoiceOver: the bar's controls and the rooms on the map have names
