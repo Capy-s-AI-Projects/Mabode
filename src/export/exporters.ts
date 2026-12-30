@@ -6,7 +6,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { getAsset } from '../catalog/assets'
-import { CATEGORY_LABELS, slotFinish } from '../catalog/manifest'
+import { CATEGORY_LABELS, liesFlat, slotFinish } from '../catalog/manifest'
 
 import { itemDims, placementOf } from '../document/commands'
 import type { Level } from '../document/types'
@@ -91,7 +91,7 @@ function planItems(level: Level): PlanItem[] {
     const placement = placementOf(it, a)
     if (a && placement !== 'floor' && !(placement === 'free' && it.position.y < 0.05)) return []
     const d = itemDims(it)
-    return [{ x: it.position.x, z: it.position.z, w: d.w, d: d.d, rot: it.rotationY, soft: a?.category === 'rugs' }]
+    return [{ x: it.position.x, z: it.position.z, w: d.w, d: d.d, rot: it.rotationY, soft: liesFlat(a?.category) }]
   })
 }
 

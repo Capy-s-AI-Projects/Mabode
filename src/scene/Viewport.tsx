@@ -53,7 +53,7 @@ function Scene() {
     <>
       <SceneAccessBridge />
       <Atmosphere />
-      <Sun bounds={derived.bounds} />
+      <Sun />
       <RoomLight />
 
       <group position-y={-groundLift}>

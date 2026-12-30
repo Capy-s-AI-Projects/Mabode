@@ -78,9 +78,11 @@ export const FINISHES: Finish[] = [
   f('fruit-orange', 'Orange', 'plant', '#e08a2e', 0.45),
   f('fruit-green', 'Green apple', 'plant', '#9cbf4a', 0.4),
   f('wax', 'Wax', 'ceramic', '#f3eee2', 0.7, { emissive: '#2a2416' }),
+  f('fire', 'Fire', 'plastic', '#ff9a3d', 0.6, { emissive: '#ff7a1c' }),
   f('flame', 'Flame', 'plastic', '#ffd27a', 0.5, { emissive: '#ffb347' }),
   f('space-grey', 'Space grey', 'metal', '#6d6f73', 0.35, { metalness: 0.8 }),
   // Plants
+  f('foliage', 'Deep foliage', 'plant', '#26391f', 1),
   f('leaf', 'Leaf green', 'plant', '#4d7446', 0.5, { texture: 'leaf' }),
   f('leaf-dark', 'Dark green', 'plant', '#355a3a', 0.42, { texture: 'leaf' }),
   f('leaf-olive', 'Olive green', 'plant', '#7a8a55', 0.6, { texture: 'leaf' }),
@@ -98,6 +100,13 @@ export const FINISHES: Finish[] = [
   f('rug-diamond', 'Diamond weave', 'carpet', '#b98f6a', 1, { pattern: 'diamonds', patternScale: 0.6 }),
   f('rug-sage', 'Sage wool', 'carpet', '#9aa68c', 1, { pattern: 'carpet', patternScale: 0.25 }),
   f('rug-charcoal', 'Charcoal wool', 'carpet', '#55565a', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  // Outside
+  f('ground-paving', 'Paving slabs', 'stone', '#b3aca2', 0.88, { texture: 'paving' }),
+  f('ground-setts', 'Stone setts', 'stone', '#a49d90', 0.88, { texture: 'setts' }),
+  f('ground-gravel', 'Gravel', 'stone', '#b5a999', 0.95, { texture: 'gravel' }),
+  f('ground-decking', 'Decking boards', 'wood', '#9c7552', 0.7, { texture: 'decking' }),
+  f('ground-bed', 'Garden soil', 'stone', '#4a382b', 0.98, { texture: 'bed' }),
+  f('water', 'Water', 'glass', '#3f8ba0', 0.04),
   // Floors
   f('floor-oak', 'Oak planks', 'wood', '#c8a173', 0.6, { texture: 'planks' }),
   f('floor-pale-oak', 'Pale oak planks', 'wood', '#dcc7a5', 0.6, { texture: 'planks' }),
@@ -193,6 +202,11 @@ export const TEXTURES: Finish[] = [
   T('floor-herringbone', 'Herringbone', 'wood', '#bf9568', 0.6, { pattern: 'herringbone', patternScale: 0.6 }),
   T('floor-tiles', 'Floor tiles', 'tile', '#eeece8', 0.35, { pattern: 'tiles', patternScale: 0.6 }),
   TWO('floor-chequer', 'Chequerboard tiles', 'tile', 'chequer', '#eeece8', '#2a2b2d', 0.6, 0.3),
+  // Outside, and floors of courtyards and terraces
+  T('paving', 'Paving slabs', 'stone', '#b3aca2', 0.88, { texture: 'paving' }),
+  T('setts', 'Stone setts', 'stone', '#a49d90', 0.88, { texture: 'setts' }),
+  T('gravel', 'Gravel', 'stone', '#b5a999', 0.95, { texture: 'gravel' }),
+  T('decking', 'Decking boards', 'wood', '#9c7552', 0.7, { texture: 'decking' }),
   // Roofs (docs/DESIGN.md §13.5)
   T('roof-tiles', 'Clay roof tiles', 'tile', '#a4553a', 0.8, { pattern: 'roofTiles', patternScale: 1.5 }),
   T('roof-slate', 'Slate', 'stone', '#555a61', 0.7, { pattern: 'slate', patternScale: 1.6 }),
@@ -227,6 +241,10 @@ const TEXTURE_OF: Record<string, string> = {
   ...Object.fromEntries(['oak', 'ash', 'walnut', 'teak', 'ebony'].map((id) => [id, 'wood'])),
   ...Object.fromEntries(['white', 'cream', 'greige', 'sage', 'navy', 'clay', 'black'].map((id) => [id, 'lacquer'])),
   ...Object.fromEntries(['linen', 'oatmeal', 'stone-grey', 'charcoal', 'mustard', 'blush', 'terracotta', 'white-linen'].map((id) => [id, 'fabric'])),
+  'ground-paving': 'paving',
+  'ground-setts': 'setts',
+  'ground-gravel': 'gravel',
+  'ground-decking': 'decking',
   forest: 'velvet',
   ocean: 'velvet',
   boucle: 'boucle-fabric',
@@ -371,7 +389,7 @@ export function suggestedColours(texture: string): { name: string; color: string
  * Finishes made for one kind of catalog item (a screen, piano keys, fruit, a flame, pegboard…):
  * left out of the choices for things people design themselves.
  */
-export const specialTexture = (id: string) => /^(screen|pegboard-|keys-|fruit-|wax$|flame$|leaf|rug-)/.test(id)
+export const specialTexture = (id: string) => /^(screen|pegboard-|keys-|fruit-|wax$|flame$|fire$|foliage$|water$|leaf|rug-)/.test(id)
 
 export function texturesFor(allowed: readonly string[]): string[] {
   const out: string[] = []
@@ -414,7 +432,7 @@ export const finishesOfKind = (...kinds: FinishKind[]) => FINISHES.filter((x) =>
 /** What a wall side can be: paint, wallpapers, tiles, wood, brick, concrete, marble. */
 export const WALL_TEXTURES = ['paint', 'wallpaper-dots', 'wallpaper-polka', 'wallpaper-pinstripe', 'wallpaper-stripes', 'wallpaper-gingham', 'wallpaper-harlequin', 'wallpaper-chevron', 'wallpaper-hexagons', 'wallpaper-scallops', 'wallpaper-botanical', 'wallpaper-trellis', 'wall-subway', 'wall-tiles', 'floor-planks', 'wall-brick', 'concrete', 'marble']
 /** What a floor can be. */
-export const FLOOR_TEXTURES = ['floor-planks', 'floor-parquet', 'floor-herringbone', 'floor-tiles', 'floor-chequer', 'carpet', 'terrazzo', 'marble', 'concrete']
+export const FLOOR_TEXTURES = ['floor-planks', 'floor-parquet', 'floor-herringbone', 'floor-tiles', 'floor-chequer', 'carpet', 'terrazzo', 'marble', 'concrete', 'decking', 'paving', 'setts', 'gravel']
 export const FABRIC_TEXTURES = ['fabric', 'velvet', 'boucle-fabric', 'leather', 'fabric-stripes', 'fabric-checks', 'fabric-dots', 'fabric-tweed']
 /** What a roof is covered with until someone chooses. */
 export const DEFAULT_ROOF_FINISH = 'roof-tiles'

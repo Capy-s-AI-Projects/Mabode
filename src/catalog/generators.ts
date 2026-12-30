@@ -8,6 +8,7 @@
 import type { Dims, Generator, Part } from './types'
 
 import { box, cyl, legs, lathe, leaf, num, rod, seeded, sphere, squareLegs, str, torus, type P, type V3 } from './parts'
+import { BUILD_GENERATORS } from './generatorsBuild'
 import { MORE_GENERATORS } from './generatorsMore'
 import { STAIR_GENERATORS } from './generatorsStairs'
 
@@ -1093,6 +1094,7 @@ export const GENERATORS: Record<string, Generator> = {
   ceilingFan,
   placeholder,
   ...MORE_GENERATORS,
+  ...BUILD_GENERATORS,
   ...STAIR_GENERATORS,
 }
 

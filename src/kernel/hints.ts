@@ -69,6 +69,8 @@ export interface ItemInfo {
   kneeSpace?: boolean
   /** Chairs, stools and benches. */
   tucksUnder?: boolean
+  /** Rugs, trees, pergolas: things stand on or under it, and people walk through. */
+  open?: boolean
 }
 
 export type HintKind = 'swing' | 'blocked' | 'reach' | 'overlap' | 'outside'
@@ -335,7 +337,7 @@ function swingHints(ctx: Ctx): Hint[] {
     const reach = g.o.width
     for (const th of ctx.things) {
       const { info } = th
-      if (info.category === 'rugs' || info.category === 'curtains' || info.placement === 'ceiling') continue
+      if (info.open || info.category === 'curtains' || info.placement === 'ceiling') continue
       // Things standing on furniture move with it; the furniture is the one in the way.
       if (th.item.hostId && ctx.level.items[th.item.hostId]) continue
       if (th.y1 <= 0.02 || th.y0 >= g.o.height) continue
@@ -378,7 +380,7 @@ function blockedHints(ctx: Ctx, skip: ReadonlySet<string>): Hint[] {
       const { info } = th
       if (info.placement !== 'floor' && info.placement !== 'free') continue
       // Plants and lamps beside a window are normal; walking past them is the route check's job.
-      if (['rugs', 'curtains', 'plants', 'lighting'].includes(info.category)) continue
+      if (info.open || ['curtains', 'plants', 'lighting'].includes(info.category)) continue
       if (th.item.hostId || th.y0 > 0.3 || th.y1 < tall) continue
       if (!door && th.y0 >= g.o.sill + g.o.height) continue
       if (skip.has(`${g.o.id}:${th.id}`)) continue
@@ -426,7 +428,7 @@ class Joins {
 
 /** Furniture a person walks round, as in the Walk view: standing on the floor, not rugs or curtains. */
 const inTheWay = (th: Thing) =>
-  th.info.placement === 'floor' && th.info.category !== 'rugs' && th.info.category !== 'curtains' && th.item.position.y <= 0.5 && th.info.h >= 0.1
+  th.info.placement === 'floor' && !th.info.open && th.info.category !== 'curtains' && th.item.position.y <= 0.5 && th.info.h >= 0.1
 
 const footprint = (th: Thing): Footprint => ({ x: th.box.x, z: th.box.z, hw: th.info.w / 2, hd: th.info.d / 2, rot: th.box.rot })
 
@@ -692,7 +694,7 @@ function reachHints(ctx: Ctx, flaggedDoors: ReadonlySet<string>): Hint[] {
 // Furniture overlapping, or not inside any room ---------------------------------------------------------
 
 /** Floor furniture that blocks other furniture: as `isFloorBlocker` in the scene. */
-const floorBlocker = (th: Thing) => th.info.placement === 'floor' && th.info.category !== 'rugs' && !th.item.hostId
+const floorBlocker = (th: Thing) => th.info.placement === 'floor' && !th.info.open && !th.item.hostId
 
 function overlapHints(ctx: Ctx): Hint[] {
   const list = ctx.things.filter(floorBlocker)
@@ -725,7 +727,7 @@ function outsideHints(ctx: Ctx): Hint[] {
   if (!ctx.rooms.length) return []
   const out: Hint[] = []
   for (const th of ctx.things) {
-    if (th.info.placement !== 'floor' || th.item.hostId || th.info.category === 'outdoor') continue
+    if (th.info.placement !== 'floor' || th.item.hostId || ['outdoor', 'ground', 'building'].includes(th.info.category)) continue
     const p = { x: th.box.x, z: th.box.z }
     if (ctx.rooms.some((r) => pointInPolygon(p, r.polygon))) continue
     out.push({

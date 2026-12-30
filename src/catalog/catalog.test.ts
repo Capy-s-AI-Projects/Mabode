@@ -204,7 +204,7 @@ describe('variants and newer items', () => {
     // No two listed items are the same model at the same size in another colour, apart from a few
     // that are different things (a dryer and a washing machine, plant kinds, garden versions).
     const seen = new Map<string, string>()
-    const allowed = new Set(['dryer', 'laptop-small', 'plant-large-olive', 'plant-medium-dark', 'chair-garden', 'garden-table', 'garden-table-round', 'rug-outdoor', 'dining-180-walnut'])
+    const allowed = new Set(['dryer', 'laptop-small', 'plant-large-olive', 'plant-medium-dark', 'chair-garden', 'garden-table', 'garden-table-round', 'rug-outdoor', 'dining-180-walnut', 'ground-decking', 'ground-gravel', 'ground-setts'])
     const twins: string[] = []
     for (const a of CATALOG) {
       if (!a.model || allowed.has(a.id)) continue

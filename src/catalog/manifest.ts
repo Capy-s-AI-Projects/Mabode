@@ -6,6 +6,7 @@ import { ART, FABRICS, LACQUERS, METALS, POTS, WOODS } from './finishes'
 import type { AssetDef, Category, Dims, Placement, RoomTag } from './types'
 import { d, def, S, slot } from './defs'
 import { MODELS, modelFileFor } from './models'
+import { BUILD_ITEMS } from './catalogBuild'
 import { COLOUR_COPIES, MORE_ITEMS, VARIANTS, type Variant } from './catalogMore'
 
 /** Defaults for slots a model uses but does not offer for editing. */
@@ -269,6 +270,7 @@ const BASE_BY_ID = new Map(BASE.map((a) => [a.id, a]))
 const EVERY: CatalogItem[] = [
   ...BASE,
   ...MORE_ITEMS,
+  ...BUILD_ITEMS,
   ...VARIANTS.flatMap((v) => {
     const base = BASE_BY_ID.get(v.base)
     if (!base) throw new Error(`Variant ${v.id}: no base item ${v.base}`)
@@ -304,6 +306,11 @@ export const placeholderId = (shape: 'box' | 'cylinder', placement: Placement) =
 /** Every asset, listed or not. */
 export const ALL_ASSETS: CatalogItem[] = [...CATALOG, ...RETIRED, ...PLACEHOLDERS]
 export const CATALOG_BY_ID = new Map(ALL_ASSETS.map((a) => [a.id, a]))
+
+/** Rugs and what is laid on the ground: furniture stands on them, and you walk over them. */
+export const liesFlat = (category: Category | undefined) => category === 'rugs' || category === 'ground'
+/** Whether nothing else can stand where it stands: false for rugs, and for pergolas, trees and parasols. */
+export const takesFloor = (a: AssetDef) => !liesFlat(a.category) && !a.open
 
 /** Tables and desks have room underneath… */
 export const hasKneeSpace = (a: CatalogItem) => a.category === 'tables'
@@ -343,8 +350,10 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   electronics: 'Electronics',
   bathroom: 'Bathroom',
   kitchen: 'Kitchen',
-  outdoor: 'Outdoor',
+  outdoor: 'Garden',
+  ground: 'Garden ground',
   leisure: 'Gym and music',
+  building: 'Columns and railings',
   stairs: 'Stairs',
 }
 

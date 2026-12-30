@@ -12,7 +12,7 @@ const INFO: Record<string, ItemInfo> = {
   sideboard: { w: 1, d: 0.4, h: 0.8, name: 'Sideboard', category: 'storage', placement: 'floor' },
   table: { w: 1.6, d: 0.9, h: 0.75, name: 'Dining table', category: 'tables', placement: 'floor', kneeSpace: true },
   chair: { w: 0.45, d: 0.5, h: 0.85, name: 'Chair', category: 'seating', placement: 'floor', tucksUnder: true },
-  rug: { w: 1.6, d: 1.6, h: 0.01, name: 'Rug', category: 'rugs', placement: 'floor' },
+  rug: { w: 1.6, d: 1.6, h: 0.01, name: 'Rug', category: 'rugs', placement: 'floor', open: true },
   pendant: { w: 0.4, d: 0.4, h: 0.3, name: 'Pendant', category: 'lighting', placement: 'ceiling' },
   bench: { w: 1.2, d: 0.4, h: 0.45, name: 'Garden bench', category: 'outdoor', placement: 'floor' },
   box: { w: 0.6, d: 0.6, h: 0.6, name: 'Box', category: 'decor', placement: 'free' },
@@ -326,14 +326,14 @@ describe('the sample flat', async () => {
   // The real catalog, as the app looks items up.
   const { sampleProject } = await import('../document/sampleHome')
   const { getAsset } = await import('../catalog/assets')
-  const { hasKneeSpace, tucksUnder } = await import('../catalog/manifest')
+  const { hasKneeSpace, takesFloor, tucksUnder } = await import('../catalog/manifest')
   const { itemDims, placementOf } = await import('../document/commands')
   type Item = import('../document/types').Item
   type Level = import('../document/types').Level
   const catalogInfo = (it: Item): ItemInfo | null => {
     const a = getAsset(it.assetId)
     if (!a) return null
-    return { ...itemDims(it), name: it.label ?? a.name, category: a.category, placement: placementOf(it, a), kneeSpace: hasKneeSpace(a), tucksUnder: tucksUnder(a) }
+    return { ...itemDims(it), name: it.label ?? a.name, category: a.category, placement: placementOf(it, a), kneeSpace: hasKneeSpace(a), tucksUnder: tucksUnder(a), open: !takesFloor(a) }
   }
   const check = (l: Level) =>
     findHints(

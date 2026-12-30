@@ -5,7 +5,7 @@
  * way a clear spot is looked for close by, so nothing lands inside other furniture or a wall; when
  * there is none, they land where asked and the overlap shows as it does when dragging.
  */
-import { hasKneeSpace, tucksUnder } from '../catalog/manifest'
+import { hasKneeSpace, liesFlat, tucksUnder } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
 import { itemBox, itemDims, placementOf, type ItemPose } from '../document/commands'
 import type { Item, Level, Opening } from '../document/types'
@@ -51,7 +51,7 @@ function* rings(reach: number): Generator<Vec2> {
 }
 
 const shifted = (b: PlanBox, o: Vec2): PlanBox => ({ ...b, x: b.x + o.x, z: b.z + o.z })
-const isRug = (i: Item) => getAsset(i.assetId)?.category === 'rugs'
+const isRug = (i: Item) => liesFlat(getAsset(i.assetId)?.category)
 
 /** Would `a`, standing at `box`, be in the way of `other`? Rugs lie under everything; chairs tuck under tables. */
 function clashes(a: Item, box: PlanBox, other: Item): boolean {

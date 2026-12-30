@@ -52,4 +52,10 @@ SETS = {
     # Walls and floors
     'planks': {'make': polyhaven('laminate_floor_03', rotate=True)},
     'plaster': {'make': polyhaven('beige_wall_001'), 'px': 1024, 'contrast': 0.5},
+    # Outside: what is laid on the ground.
+    'gravel': {'make': polyhaven('clean_pebbles'), 'px': 1024, 'relief': 1.2},
+    'paving': {'make': polyhaven('concrete_pavement_02', even=0.8), 'px': 1024},
+    'setts': {'make': polyhaven('stone_tiles_03'), 'px': 1024},
+    'decking': {'make': polyhaven('wood_floor_deck'), 'px': 1024, 'relief': 1.2},
+    'bed': {'make': polyhaven('gravel'), 'px': 1024, 'relief': 1.2},
 }

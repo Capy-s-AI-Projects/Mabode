@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Euler, Group, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3, type Mesh, type Object3D } from 'three'
 import { getAsset } from '../catalog/assets'
+import { takesFloor } from '../catalog/manifest'
 import { stairHeightAt } from '../catalog/generatorsStairs'
 import type { Level } from '../document/types'
 import { axes } from '../kernel/placement'
@@ -56,7 +57,7 @@ function useObstacles(): Obstacles {
     const furniture = Object.values(level.items).flatMap((it) => {
       const a = getAsset(it.assetId)
       // Stairs are walked up, not round (see `useStairs`).
-      if (a && (placementOf(it, a) !== 'floor' || a.category === 'rugs' || a.category === 'curtains' || a.category === 'stairs')) return []
+      if (a && (placementOf(it, a) !== 'floor' || !takesFloor(a) || a.category === 'curtains' || a.category === 'stairs')) return []
       if (it.position.y > 0.5) return []
       const d = itemDims(it)
       if (d.h < 0.1) return []

@@ -11,7 +11,7 @@
  */
 import { itemBox, itemDims, placementOf } from '../document/commands'
 import type { Item, ItemPlacement, Level } from '../document/types'
-import { hasKneeSpace, tucksUnder, type CatalogItem } from '../catalog/manifest'
+import { hasKneeSpace, liesFlat, takesFloor, tucksUnder, type CatalogItem } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
 import type { Dims } from '../catalog/types'
 import { alignWith, axes, distancesToWalls, onFace, overlaps, rayToWallFace, snapToWall, type AlignGuide, type Measure, type PlanBox, type WallFace } from '../kernel/placement'
@@ -69,7 +69,7 @@ export function inside(b: PlanBox, p: Vec2, shrink = 0.02): boolean {
 /** Things that block or align furniture on the floor. Free items ignore overlaps altogether. */
 export const isFloorBlocker = (item: Item) => {
   const a = getAsset(item.assetId)
-  return !!a && placementOf(item, a) === 'floor' && a.category !== 'rugs' && !item.hostId
+  return !!a && placementOf(item, a) === 'floor' && takesFloor(a) && !item.hostId
 }
 
 export function computePose(i: PoseInput): Pose | null {
@@ -118,7 +118,7 @@ export function computePose(i: PoseInput): Pose | null {
 
   const tol = Math.max(0.05, pixelTolerance(p, 14))
   let snapped = false
-  if (asset.category !== 'rugs') {
+  if (!liesFlat(asset.category)) {
     const w = snapToWall(box, i.faces, Math.max(0.2, tol * 2))
     if (w) {
       box = w.box
@@ -137,7 +137,7 @@ export function computePose(i: PoseInput): Pose | null {
   } else box = { ...box, x: box.x + al.dx, z: box.z + al.dz }
   if (!snapped && al.guides.length === 0) box = { ...box, x: Math.round(box.x * 100) / 100, z: Math.round(box.z * 100) / 100 }
   const guides = snapped ? al.guides.filter((gd) => (gd.axis === 'x' ? Math.abs(axes(box.rot).ax.x) > 0.5 : Math.abs(axes(box.rot).ax.z) > 0.5)) : al.guides
-  return { x: box.x, z: box.z, y, rot: box.rot, hostId: null, guides, measures: asset.category === 'rugs' ? [] : distancesToWalls(box, i.faces) }
+  return { x: box.x, z: box.z, y, rot: box.rot, hostId: null, guides, measures: liesFlat(asset.category) ? [] : distancesToWalls(box, i.faces) }
 }
 
 /** Floor items that overlap another (soft collisions: shown, never prevented). */

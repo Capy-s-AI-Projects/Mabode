@@ -8,6 +8,7 @@ import { Html } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
 import { BoxGeometry, BufferGeometry, EdgesGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments } from 'three'
 import { getAsset } from '../catalog/assets'
+import { liesFlat } from '../catalog/manifest'
 import { itemBox, itemDims, placementOf } from '../document/commands'
 import type { Item } from '../document/types'
 import { axes, distancesToWalls, wallFaces, type AlignGuide, type Measure } from '../kernel/placement'
@@ -302,7 +303,7 @@ export function ItemOverlays() {
   const idleMeasures = useMemo(() => {
     if (dragging || !single) return []
     const a = getAsset(single.assetId)
-    if (!a || placementOf(single, a) !== 'floor' || a.category === 'rugs') return []
+    if (!a || placementOf(single, a) !== 'floor' || liesFlat(a.category)) return []
     return distancesToWalls(itemBox(single), wallFaces(derived.footprints))
   }, [dragging, single, derived.footprints])
 

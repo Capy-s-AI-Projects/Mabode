@@ -35,6 +35,7 @@ export interface Opts {
   fixed?: Record<string, string>
   resizable?: AssetDef['resizable']
   hidden?: boolean
+  open?: boolean
 }
 
 const CC0 = { source: 'generated' as const, license: 'CC0-1.0', attribution: 'Mabode starter pack (generated)' }
@@ -57,6 +58,7 @@ export function def(id: string, name: string, category: Category, dims: Dims, ge
     model: { generator, params },
     fixed: o.fixed,
     hidden: o.hidden,
+    ...(o.open ? { open: true } : {}),
     ...CC0,
   }
 }

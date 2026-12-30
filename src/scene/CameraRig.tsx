@@ -19,7 +19,7 @@ import { activeLevel, useDocStore, useLevel } from '../state/documentStore'
 import { outlinesOf } from '../kernel/levels'
 import { buildRoof } from '../kernel/roof'
 import { useViewStore } from '../state/viewStore'
-import type { Derived } from './derived'
+import { usePlot, type Derived } from './derived'
 import { configureControls, fitSphere, flyTo } from './navigation'
 import { getAsset } from '../catalog/assets'
 
@@ -71,6 +71,8 @@ function houseSpan(): { low: number; high: number } {
 type Pending = { kind: 'plan'; target: Vector3; visibleHeight: number } | { kind: '3d'; target: Vector3; distance: number; offset: Vector3 }
 
 export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObject<OrbitPose | null> }) {
+  // The home with its garden: what the camera may look at, and what "fit" shows.
+  const plot = usePlot()
   const ref = useRef<CameraControlsImpl>(null)
   const view = useViewStore((s) => s.view)
   const frameRequest = useViewStore((s) => s.frameRequest)
@@ -104,7 +106,7 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
   useEffect(() => {
     const c = ref.current
     if (!c) return
-    const { bounds } = derived
+    const bounds = plot
     c.setBoundary(new Box3(new Vector3(bounds.minX - 2, 0, bounds.minZ - 2), new Vector3(bounds.maxX + 2, bounds.height, bounds.maxZ + 2)))
     configureControls(c, active === 'ortho')
     if (active === 'ortho') {
@@ -148,9 +150,9 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
 
   // Keep the pivot boundary in step with the home as walls are drawn.
   useEffect(() => {
-    const b = derived.bounds
+    const b = plot
     ref.current?.setBoundary(new Box3(new Vector3(b.minX - 2, 0, b.minZ - 2), new Vector3(b.maxX + 2, b.height, b.maxZ + 2)))
-  }, [derived.bounds])
+  }, [plot])
 
   // View switches.
   useEffect(() => {
@@ -165,7 +167,7 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
     if (!c) return
     if (from === 'walk') {
       // Back from a walk: glide from the eye position to where the orbit view was.
-      const { bounds } = derived
+      const bounds = plot
       c.setBoundary(new Box3(new Vector3(bounds.minX - 2, 0, bounds.minZ - 2), new Vector3(bounds.maxX + 2, bounds.height, bounds.maxZ + 2)))
       configureControls(c, false)
       const eye = persp.position.clone()
@@ -207,7 +209,7 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
     if (frameRequest.target === 'home') {
       // With the whole house showing, every floor and the roof (docs/DESIGN.md §13.5).
       const v = useViewStore.getState()
-      fitSphere(c, homeSphere(derived.bounds, v.showAbove || v.roofShown ? houseSpan() : undefined))
+      fitSphere(c, homeSphere(plot, v.showAbove || v.roofShown ? houseSpan() : undefined))
       return
     }
     const sel = useViewStore.getState().selection

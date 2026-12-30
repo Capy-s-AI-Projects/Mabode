@@ -24,7 +24,9 @@ export type Category =
   | 'bathroom'
   | 'kitchen'
   | 'outdoor'
+  | 'ground'
   | 'leisure'
+  | 'building'
   | 'stairs'
 
 export type RoomTag = 'living' | 'dining' | 'kitchen' | 'bedroom' | 'bathroom' | 'office' | 'kids' | 'hallway' | 'outdoor'
@@ -143,6 +145,8 @@ export interface AssetDef {
   model: { generator: string; params?: Record<string, number | string | boolean> }
   source: 'generated' | 'catalog' | 'user'
   /** Not listed in the catalog (e.g. placeholder blocks, created through "Create"). */
+  /** Things stand under or inside it and people walk through (a pergola, a tree, a parasol). */
+  open?: boolean
   hidden?: boolean
   /** The modelled furniture this catalog item is drawn with (a file in public/models/); replaces `model.generator`. */
   built?: string
@@ -167,6 +171,8 @@ interface PartBase {
   rot?: [number, number, number]
   scale?: [number, number, number]
   slot: string
+  /** The axis wood grain and boards run along, in the part's own frame. The longest side when absent. */
+  grain?: 'x' | 'y' | 'z'
 }
 
 export type Part = PartBase &

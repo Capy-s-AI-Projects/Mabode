@@ -8,14 +8,25 @@ import type { CutWall } from '../kernel/cutaway'
 import { detectRooms } from '../kernel/rooms'
 import { computeWallFootprints, type WallFootprint } from '../kernel/wallFootprint'
 import { wallSolid, type WallSolid } from '../kernel/wallSolid'
+import { getAsset } from '../catalog/assets'
+import { itemDims, placementOf } from '../document/commands'
 import { activeLevel, useDocStore } from '../state/documentStore'
+
+export interface Bounds {
+  minX: number
+  minZ: number
+  maxX: number
+  maxZ: number
+  height: number
+}
 
 export interface Derived {
   specs: CutWall[]
   footprints: Map<string, WallFootprint>
   solids: Map<string, WallSolid>
   rooms: Room[]
-  bounds: { minX: number; minZ: number; maxX: number; maxZ: number; height: number }
+  /** Round the walls. */
+  bounds: Bounds
 }
 
 export function wallHeightOf(level: Level, wallId: string): number {
@@ -92,3 +103,41 @@ export function derivedFor(level: Level): Derived {
 export function useDerived(): Derived {
   return useDocStore((s) => derivedFor(activeLevel(s.project)))
 }
+
+const plots = new Map<string, Bounds>()
+
+/**
+ * Round the home and what stands or lies outside it: a terrace, trees, a fence. In steps of half a
+ * metre, so dragging something about in the garden rarely changes it; the same answer is always the
+ * same object.
+ */
+export function plotOf(level: Level): Bounds {
+  const b = { ...derivedFor(level).bounds }
+  const down = (v: number) => Math.floor(v * 2) / 2
+  const up = (v: number) => Math.ceil(v * 2) / 2
+  for (const it of Object.values(level.items)) {
+    const { x, z } = it.position
+    const { w, d, h } = itemDims(it)
+    const c = Math.abs(Math.cos(it.rotationY))
+    const s = Math.abs(Math.sin(it.rotationY))
+    const rx = (w * c + d * s) / 2
+    const rz = (w * s + d * c) / 2
+    if (x - rx >= b.minX && x + rx <= b.maxX && z - rz >= b.minZ && z + rz <= b.maxZ) continue
+    const a = getAsset(it.assetId)
+    // Wall things reach a little past the middle of their wall.
+    if (!a || placementOf(it, a) !== 'floor') continue
+    b.minX = Math.min(b.minX, down(x - rx))
+    b.maxX = Math.max(b.maxX, up(x + rx))
+    b.minZ = Math.min(b.minZ, down(z - rz))
+    b.maxZ = Math.max(b.maxZ, up(z + rz))
+    b.height = Math.max(b.height, h)
+  }
+  const key = `${b.minX}|${b.maxX}|${b.minZ}|${b.maxZ}|${b.height}`
+  const known = plots.get(key)
+  if (known) return known
+  if (plots.size > 60) plots.clear()
+  plots.set(key, b)
+  return b
+}
+
+export const usePlot = (): Bounds => useDocStore((s) => plotOf(activeLevel(s.project)))

@@ -12,7 +12,7 @@ import {
   ExtrudeGeometry,
   Group,
   LatheGeometry,
-  Matrix4,
+  Matrix4, OctahedronGeometry,
   Mesh,
   Quaternion,
   Shape,
@@ -27,7 +27,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { generateParts } from '../catalog/generators'
 import { designModels, designParts, ORIGINAL } from '../catalog/design'
-import { slotFinish, type CatalogItem } from '../catalog/manifest'
+import { liesFlat, slotFinish, type CatalogItem } from '../catalog/manifest'
 import { catalogModelOf, designOf } from '../catalog/models'
 import type { Dims, Part } from '../catalog/types'
 import type { LampSettings } from '../document/types'
@@ -115,6 +115,7 @@ function partGeometry(p: Exclude<Part, MeshPart>): BufferGeometry {
     case 'cyl':
       return new CylinderGeometry(p.r, p.r2 ?? p.r, p.h, p.seg ?? 20)
     case 'sphere':
+      if (p.seg === 4) return bladeGeometry(p.r)
       return new SphereGeometry(p.r, p.seg ?? 24, Math.max(4, Math.round((p.seg ?? 24) * 0.66)))
     case 'lathe':
       return new LatheGeometry(
@@ -140,6 +141,56 @@ function partGeometry(p: Exclude<Part, MeshPart>): BufferGeometry {
       return g
     }
   }
+}
+
+/** The cheapest leaf: eight triangles with a point at each end, shaded as if they were curved. */
+function bladeGeometry(r: number): BufferGeometry {
+  const g = new OctahedronGeometry(r, 0)
+  const pos = g.getAttribute('position')
+  const nrm = g.getAttribute('normal')
+  for (let i = 0; i < pos.count; i++) nrm.setXYZ(i, pos.getX(i) / r, pos.getY(i) / r || 0.35, pos.getZ(i) / r)
+  return g
+}
+
+const AXES = ['x', 'y', 'z'] as const
+
+/**
+ * UVs for a part before it is placed: metres along the grain, then across it. Boards, posts and
+ * rails get a stretch of the texture of their own, as real ones are cut from different planks;
+ * wider parts carry on from where they sit, so panels side by side join up. Leaves get the whole
+ * leaf each. False for shapes that are projected once they are in place (`metricUVs`).
+ */
+function partUVs(g: BufferGeometry, p: Exclude<Part, MeshPart>): boolean {
+  const pos = g.getAttribute('position')
+  const nrm = g.getAttribute('normal')
+  const uv = new Float32Array(pos.count * 2)
+  // A repeatable number between 0 and 3 metres from where the part is.
+  const own = Math.abs(Math.sin(p.at[0] * 127.1 + p.at[1] * 311.7 + p.at[2] * 74.7) * 43758.5453) % 3
+  if (p.shape === 'sphere' && p.slot === 'leaves') {
+    for (let i = 0; i < pos.count; i++) uv.set([(pos.getX(i) / p.r + 1) / 2, (pos.getZ(i) / p.r + 1) / 2], i * 2)
+  } else if (p.shape === 'cyl' && p.h > 3 * Math.max(p.r, p.r2 ?? p.r)) {
+    const r = Math.max(p.r, p.r2 ?? p.r)
+    const round = g.getAttribute('uv')
+    for (let i = 0; i < pos.count; i++) {
+      const cap = Math.abs(nrm.getY(i)) > 0.9
+      uv.set(cap ? [pos.getX(i) + own, pos.getZ(i)] : [pos.getY(i) + own, round.getX(i) * Math.PI * 2 * r], i * 2)
+    }
+  } else if (p.shape === 'box') {
+    const order = [0, 1, 2].sort((a, b) => p.size[b]! - p.size[a]!)
+    const a = p.grain ? AXES.indexOf(p.grain) : p.size[order[0]!]! > p.size[order[1]!]! * 1.1 ? order[0]! : p.size[0] >= p.size[2] ? 0 : 2
+    const board = !p.grain && p.size[order[0]!]! > p.size[order[1]!]! * 2.5
+    const shift = board ? [own, own * 1.7, own * 2.3] : p.at
+    const get = (i: number, k: number) => (k === 0 ? pos.getX(i) : k === 1 ? pos.getY(i) : pos.getZ(i)) + shift[k]!
+    for (let i = 0; i < pos.count; i++) {
+      const n = [Math.abs(nrm.getX(i)), Math.abs(nrm.getY(i)), Math.abs(nrm.getZ(i))]
+      const f = n[1]! >= n[0]! && n[1]! >= n[2]! ? 1 : n[0]! >= n[2]! ? 0 : 2
+      // On the ends there is no "along": the longer way across them.
+      const u = f !== a ? a : f === 0 ? 2 : 0
+      uv.set([get(i, u), get(i, 3 - f - u)], i * 2)
+    }
+  } else return false
+  g.setAttribute('uv', new BufferAttribute(uv, 2))
+  return true
 }
 
 /** Planar UVs in metres, projected along each vertex's dominant normal axis. */
@@ -203,11 +254,12 @@ export function primitiveGeometry(p: Part, opts: { own?: boolean } = {}): Buffer
   const own = !!opts.own && p.shape === 'mesh'
   let g = p.shape === 'mesh' ? meshGeometry(p, own) : partGeometry(p)
   g = g.index ? g.toNonIndexed() : g
-  if (!own) for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name)
+  const mapped = !own && p.shape !== 'mesh' && partUVs(g, p)
+  if (!own) for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && !(mapped && name === 'uv')) g.deleteAttribute(name)
   const rot = p.rot ?? [0, 0, 0]
   m4.compose(new Vector3(...p.at), q.setFromEuler(e.set(rot[0], rot[1], rot[2])), p.scale ? new Vector3(...p.scale) : one)
   g.applyMatrix4(m4)
-  if (!own) metricUVs(g)
+  if (!own && !mapped) metricUVs(g)
   g.computeBoundingSphere()
   return g
 }
@@ -410,7 +462,7 @@ export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<st
   for (const s of builtModel(asset, dims)) {
     const f = slotFinish(asset, s.slot, overrides)
     // Rugs, glass and lamp shades should not throw hard shadows.
-    const shadow = asset.category !== 'rugs' && s.slot !== 'glass' && s.slot !== 'shade' && s.slot !== 'glass-top'
+    const shadow = !liesFlat(asset.category) && s.slot !== 'glass' && s.slot !== 'shade' && s.slot !== 'glass-top'
     if (f === ORIGINAL) {
       // Pieces of an imported model keep their own materials; anything else in the slot is plain.
       for (const o of ownGeometries(s))

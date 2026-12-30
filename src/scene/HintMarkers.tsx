@@ -15,7 +15,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Sphere, Vector3 } from 'three'
 import { create } from 'zustand'
 import { assetsVersion, getAsset, onAssetsChanged } from '../catalog/assets'
-import { hasKneeSpace, tucksUnder } from '../catalog/manifest'
+import { hasKneeSpace, takesFloor, tucksUnder } from '../catalog/manifest'
 import { cmdSetHintsAside, itemDims, placementOf } from '../document/commands'
 import type { Item, Project } from '../document/types'
 import { findHints, spreadMarkers, type Hint, type ItemInfo, type ScreenBox, type ScreenPoint } from '../kernel/hints'
@@ -60,7 +60,7 @@ export function useShownHints(): Hint[] {
 export function hintInfo(item: Item): ItemInfo | null {
   const a = getAsset(item.assetId)
   if (!a) return null
-  return { ...itemDims(item), name: item.label ?? a.name, category: a.category, placement: placementOf(item, a), kneeSpace: hasKneeSpace(a), tucksUnder: tucksUnder(a) }
+  return { ...itemDims(item), name: item.label ?? a.name, category: a.category, placement: placementOf(item, a), kneeSpace: hasKneeSpace(a), tucksUnder: tucksUnder(a), open: !takesFloor(a) }
 }
 
 /** Floors above the one being edited, or a roof: drawn over it while the whole house shows. */

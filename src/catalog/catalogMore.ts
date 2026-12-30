@@ -40,8 +40,8 @@ export const MORE_ITEMS: CatalogItem[] = [
   // Outdoor
   def('sun-lounger', 'Sun lounger', 'outdoor', d(0.68, 1.95, 0.85), 'sunLounger', {}, { rooms: OUT, tags: ['sun lounger', 'deck chair', 'lounger', 'garden', 'pool', 'patio'], styles: ['modern'], slots: [S.wood('frame', 'Frame', 'teak'), S.fabric('cushion', 'Cushions', 'linen')] }),
   def('sun-lounger-white', 'White sun lounger', 'outdoor', d(0.68, 1.95, 0.85), 'sunLounger', {}, { rooms: OUT, tags: ['sun lounger', 'lounger', 'garden', 'pool'], styles: ['minimal'], colors: ['white'], slots: [slot('frame', 'Frame', 'white-metal', [...METALS, ...WOODS]), S.fabric('cushion', 'Cushions', 'stone-grey')] }),
-  def('parasol', 'Parasol', 'outdoor', d(2.7, 2.7, 2.45), 'parasol', {}, { rooms: OUT, tags: ['parasol', 'umbrella', 'sunshade', 'garden', 'patio'], slots: [slot('fabric', 'Canopy', 'linen', FABRICS), S.metal('pole', 'Pole', 'white-metal')], fixed: { base: 'concrete' } }),
-  def('parasol-small', 'Small parasol', 'outdoor', d(2.0, 2.0, 2.3), 'parasol', {}, { rooms: OUT, tags: ['parasol', 'umbrella', 'balcony'], slots: [slot('fabric', 'Canopy', 'terracotta', FABRICS), S.wood('pole', 'Pole', 'teak')], fixed: { base: 'black' } }),
+  def('parasol', 'Parasol', 'outdoor', d(2.7, 2.7, 2.45), 'parasol', {}, { rooms: OUT, tags: ['parasol', 'umbrella', 'sunshade', 'garden', 'patio'], slots: [slot('fabric', 'Canopy', 'linen', FABRICS), S.metal('pole', 'Pole', 'white-metal')], fixed: { base: 'concrete' }, open: true }),
+  def('parasol-small', 'Small parasol', 'outdoor', d(2.0, 2.0, 2.3), 'parasol', {}, { rooms: OUT, tags: ['parasol', 'umbrella', 'balcony'], slots: [slot('fabric', 'Canopy', 'terracotta', FABRICS), S.wood('pole', 'Pole', 'teak')], fixed: { base: 'black' }, open: true }),
 
   // Leisure: gym and music
   def('treadmill', 'Treadmill', 'leisure', d(0.8, 1.8, 1.4), 'treadmill', {}, { rooms: ['office', 'living'], tags: ['treadmill', 'running machine', 'gym', 'fitness', 'exercise'], slots: [slot('body', 'Finish', 'plastic-black', ['plastic-black', 'plastic-white', 'steel'])], fixed: { belt: 'black', accent: 'steel', screen: 'screen' } }),

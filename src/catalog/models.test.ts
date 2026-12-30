@@ -4,6 +4,7 @@
  * how it resizes, how heavy it is and what licence it has.
  */
 import { existsSync, readdirSync, statSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { NodeIO, type Document } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { MeshoptDecoder } from 'meshoptimizer'
@@ -16,7 +17,9 @@ import { ALL_ASSETS, FIXED_SLOT_DEFAULTS, SLOT_INHERITS } from './manifest'
 import { catalogModelOf, modelDesign, modelPart, MODELS } from './models'
 import type { Dims } from './types'
 
-const DIR = 'public/models'
+/** Found from this file, so the tests can be started from any folder. */
+const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url))
+const DIR = `${PUBLIC}/models`
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
 
 interface Loaded {
@@ -219,9 +222,9 @@ describe('texture sets', () => {
     for (const f of [...FINISHES, ...TEXTURES]) if (f.texture) expect(TEXTURE_SETS[f.texture], `${f.id}: ${f.texture}`).toBeDefined()
     for (const [id, t] of Object.entries(TEXTURE_SETS)) {
       expect(t.source, id).toMatch(/CC0/)
-      if (t.gain) expect(existsSync(`public/textures/${id}/color.ktx2`), id).toBe(true)
-      if (t.normal) expect(existsSync(`public/textures/${id}/normal.ktx2`), id).toBe(true)
-      if (t.rough) expect(existsSync(`public/textures/${id}/arm.ktx2`), id).toBe(true)
+      if (t.gain) expect(existsSync(`${PUBLIC}/textures/${id}/color.ktx2`), id).toBe(true)
+      if (t.normal) expect(existsSync(`${PUBLIC}/textures/${id}/normal.ktx2`), id).toBe(true)
+      if (t.rough) expect(existsSync(`${PUBLIC}/textures/${id}/arm.ktx2`), id).toBe(true)
     }
   })
 })

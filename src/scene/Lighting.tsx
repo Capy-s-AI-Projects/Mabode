@@ -16,6 +16,7 @@ import { useNavStore } from '../state/navStore'
 import { useViewStore, wholeHouse } from '../state/viewStore'
 import { setGlow, setDetail } from './materials'
 import { onSceneChanged, shadowsChanged } from './sceneAccess'
+import { usePlot } from './derived'
 import { show, solve, type Solved } from './light/baker'
 import { collect } from './light/collect'
 import { EXPOSURE, exposureFor } from './light/exposure'
@@ -126,7 +127,8 @@ export function Atmosphere() {
   return plan ? <color attach="background" args={['#ece9e3']} /> : <primitive object={mesh} />
 }
 
-export function Sun({ bounds }: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number } }) {
+export function Sun() {
+  const bounds = usePlot()
   const sky = useSky()
   // A plan reads like a drawing: no long wall shadows across the floors (the walls are cut at
   // section height, but cast full-height shadows so that lighting never changes as walls drop).
