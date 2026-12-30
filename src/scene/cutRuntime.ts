@@ -8,7 +8,7 @@
  * the lighting never changes as walls go up and down.
  */
 import { Mesh, Plane, Vector3, type Intersection, type Raycaster } from 'three'
-import { initialCutAnim, stepCutAnim, DEFAULT_TIMING, type CutAnim, type CutWall, type WallMode } from '../kernel/cutaway'
+import { initialCutAnim, stepCutAnim, DEFAULT_TIMING, STUB_HEIGHT, type CutAnim, type CutWall, type WallMode } from '../kernel/cutaway'
 
 /** Clip-plane offset used when a wall is at full height, so its top face is never clipped. */
 const UNCLIPPED = 1
@@ -44,6 +44,7 @@ export class CutRuntime {
   }
   /** Planes outlive their walls briefly (undo can bring a wall back) and are shared by hosted things. */
   private readonly planes = new Map<string, Plane>()
+  private readonly hung = new Map<string, Plane>()
   specs: CutWall[] = []
 
   /** Bring the runtime in line with the current walls, keeping animation state for walls that stay. */
@@ -75,9 +76,15 @@ export class CutRuntime {
     return p
   }
 
-  /** The clipping planes for something hosted on `hostId` (empty when not hosted on a wall). */
+  /**
+   * The clipping planes for something hosted on `hostId` (empty when not hosted on a wall). It goes down
+   * with its wall and is gone once that is a stub, so no hems of curtains are left lying about.
+   */
   planesFor(hostId: string | undefined): Plane[] {
-    return hostId ? [this.planeFor(hostId)] : []
+    if (!hostId) return []
+    let p = this.hung.get(hostId)
+    if (!p) this.hung.set(hostId, (p = new Plane(new Vector3(0, -1, 0), this.planeFor(hostId).constant)))
+    return [p]
   }
 
   /** Advance one wall's cut state to `now`. Returns true while it still needs frames. */
@@ -92,6 +99,8 @@ export class CutRuntime {
     w.height = height
     const full = height >= w.spec.height - 1e-4
     w.plane.constant = this.passive ? NEVER : full ? w.spec.height + UNCLIPPED : height
+    const hung = this.hung.get(w.spec.id)
+    if (hung) hung.constant = !full && height <= STUB_HEIGHT + 1e-4 ? -UNCLIPPED : w.plane.constant
     if (w.cap) {
       w.cap.visible = !full
       w.cap.position.y = height

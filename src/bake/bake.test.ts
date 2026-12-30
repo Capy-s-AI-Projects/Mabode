@@ -204,4 +204,20 @@ describe('light', () => {
     expect(bounced(2, 2)).toBeLessThan(bounced(0.6, 0.6))
     expect(bounced(2, 2)).toBeGreaterThan(0)
   })
+
+  it('gives a wall in two pieces the same light map as in one', () => {
+    const [w, h, d] = [4, 2.5, 4]
+    const lamp = { room: 1, x: 1, y: 1.6, z: 1, r: 3, g: 3, b: 3, up: 1, side: 1, down: 1, size: 0.06 }
+    const l = solve(scene(box(0, 0, 0, w, h, d), [room(0, 0, w, d)], 0.5, { lamps: [lamp] }))
+    const u: [number, number, number] = [1, 0, 0]
+    const n: [number, number, number] = [0, 0, 1]
+    const one: Chart = { room: 1, o: [0, 0, 0], u, v: [0, 1, 0], n, w, h, tw: 20, th: 12, x: 0, y: 0, inside: false }
+    const two: Chart = { ...one, row: [{ w: 1.5, o: [0, 0, 0], u, from: n, to: n }, { w: 2.5, o: [1.5, 0, 0], u, from: n, to: n }] }
+    const [a, b] = [one, two].map((c) => {
+      const sum = new Float32Array(20 * 12 * 6)
+      l.chart(c, sum, 16, 0)
+      return sum
+    })
+    a!.forEach((v, i) => i % 6 < 3 && expect(b![i]!).toBeCloseTo(v, 4))
+  })
 })

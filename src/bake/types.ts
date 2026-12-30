@@ -60,6 +60,11 @@ export interface Chart {
   /** Where it sits in the atlas. */
   x: number
   y: number
+  /**
+   * A curved wall: its flat pieces, one after another along u, each with its width, its corner, the way
+   * it runs, and the way the curve faces at its two ends. (`o`, `u` and `n` are then the first piece's.)
+   */
+  row?: { w: number; o: [number, number, number]; u: [number, number, number]; from: [number, number, number]; to: [number, number, number] }[]
   /** For floors and ceilings: keep samples inside the room's inner outline. */
   inside: boolean
 }

@@ -103,17 +103,22 @@ export function buildWallGeometry(s: WallSolid): BufferGeometry {
     const { contour, holes } = faceOutline(s, face)
     const pts = [...contour, ...holes.flat()]
     const world = pts.map((p) => v3(facePoint(face, s.dir, p.x), p.y))
-    for (const [i, j, k] of ShapeUtils.triangulateShape(contour, holes)) faces[fi]!.tri(world[i!]!, world[j!]!, world[k!]!, towards, [pts[i!]!, pts[j!]!, pts[k!]!])
+    for (const [i, j, k] of ShapeUtils.triangulateShape(contour, holes)) {
+      const at = [i!, j!, k!].map((q) => pts[q]!)
+      const uvs = at.map((p) => new Vector2(p.x + shiftOf(s, fi), p.y)) as [Vector2, Vector2, Vector2]
+      faces[fi]!.tri(world[i!]!, world[j!]!, world[k!]!, towards, uvs, at.map((p) => facing(s, face, fi, p.x)) as [Vector3, Vector3, Vector3])
+    }
   })
 
-  // Ends (hidden inside mitred corners, visible on free ends).
+  // Ends (hidden inside mitred corners, visible on free ends) and top, between the faces' lips.
   const H = s.height
-  seams(faces, s, n)
-  t.quad(v3(s.left.start, 0), v3(s.right.start, 0), v3(s.right.start, H), v3(s.left.start, H), dir.clone().negate())
-  t.quad(v3(s.left.end, 0), v3(s.right.end, 0), v3(s.right.end, H), v3(s.left.end, H), dir)
-
-  // Top.
-  t.quad(v3(s.left.start, H), v3(s.left.end, H), v3(s.right.end, H), v3(s.right.start, H), up)
+  const [l0, l1, r0, r1] = lips(faces, s)
+  const set = Math.min(SET_BACK, (s.left.u1 - s.left.u0) / 4, (s.right.u1 - s.right.u0) / 4)
+  const back = (p: Vec2, by: number): Vec2 => ({ x: p.x + s.dir.x * by, z: p.z + s.dir.z * by })
+  const end = (l: Vec2, r: Vec2, by: number) => t.quad(v3(back(l, by), 0), v3(back(r, by), 0), v3(back(r, by), H), v3(back(l, by), H), l === l0 ? dir.clone().negate() : dir)
+  end(l0, r0, s.bow?.joins[0] ? set : 0)
+  end(l1, r1, s.bow?.joins[1] ? -set : 0)
+  t.quad(v3(l0, H), v3(l1, H), v3(r1, H), v3(r0, H), up)
 
   // Reveals inside each opening.
   for (const h of s.holes) {
@@ -131,38 +136,58 @@ export function buildWallGeometry(s: WallSolid): BufferGeometry {
   return joinGroups([faces[0]!, faces[1]!, t])
 }
 
+/** Which way a face looks at a distance along the wall: straight out, or round the curve it is part of. */
+function facing(s: WallSolid, face: WallFace, side: number, u: number): Vector3 {
+  const k = side ? -1 : 1
+  if (!s.bow) return new Vector3(s.n.x * k, 0, s.n.z * k)
+  const f = Math.min(1, Math.max(0, (u - face.u0) / (face.u1 - face.u0 || 1)))
+  const { start: p, end: q } = s.bow
+  return new Vector3((p.x + (q.x - p.x) * f) * k, 0, (p.z + (q.z - p.z) * f) * k).normalize()
+}
+
+/** Patterns and light run on along a curve: how much further along it is than along this piece. */
+export const shiftOf = (s: WallSolid, side: number) => (s.bow ? (side ? s.bow.right - s.right.u0 : s.bow.left - s.left.u0) : 0)
+
 /** How deep the finish of a face reaches round its edges (metres). */
 export const LIP = 0.003
+/**
+ * How far the hidden ends inside a curve stand back. Seen edge-on, a surface's depth is only known to a
+ * fraction of a pixel, which can be centimetres: nearer than this they show through as a hairline.
+ */
+const SET_BACK = 0.05
 
 /**
  * Where two wall pieces, two storeys or a gable meet, rounding leaves pin-prick gaps between their
  * faces, and the pale ends of the pieces glint through as a dotted line. So each face carries its finish
  * and its light a few millimetres round the ends and the top: whatever shows in a gap looks the same.
+ * Pieces of one curve share their edges exactly and need none there; their ends stand back a little, in
+ * case the next piece is cut away. Returns where the lips stop: the left face's at both ends, then the right face's.
  */
-function seams(faces: TriangleBuilder[], s: WallSolid, n: Vector3) {
+function lips(faces: TriangleBuilder[], s: WallSolid): [Vec2, Vec2, Vec2, Vec2] {
   const H = s.height
-  ;([
-    [s.left, s.right, n],
-    [s.right, s.left, n.clone().negate()],
-  ] as const).forEach(([face, other, towards], fi) => {
-    const t = faces[fi]!
-    const inward = (from: Vec2, to: Vec2): Vec2 => {
-      const l = Math.hypot(to.x - from.x, to.z - from.z) || 1
-      return { x: from.x + ((to.x - from.x) / l) * LIP, z: from.z + ((to.z - from.z) / l) * LIP }
-    }
+  const dir = new Vector3(s.dir.x, 0, s.dir.z)
+  const up = new Vector3(0, 1, 0)
+  const inward = (from: Vec2, to: Vec2): Vec2 => {
+    const l = Math.hypot(to.x - from.x, to.z - from.z) || 1
+    return { x: from.x + ((to.x - from.x) / l) * LIP, z: from.z + ((to.z - from.z) / l) * LIP }
+  }
+  const [joined0, joined1] = s.bow?.joins ?? [false, false]
+  const side = (fi: 0 | 1): [Vec2, Vec2] => {
+    const [face, other] = fi ? [s.right, s.left] : [s.left, s.right]
     const [a, b, a2, b2] = [face.start, face.end, inward(face.start, other.start), inward(face.end, other.end)]
-    const strip = (p: Vector3, q: Vector3, q2: Vector3, p2: Vector3, out: Vector3, uv: [Vector2, Vector2]) => {
-      t.tri(p, q, q2, out, [uv[0], uv[1], uv[1]], [towards, towards, towards])
-      t.tri(p, q2, p2, out, [uv[0], uv[1], uv[0]], [towards, towards, towards])
+    const [n0, n1] = [facing(s, face, fi, face.u0), facing(s, face, fi, face.u1)]
+    const uv = (u: number, y: number) => new Vector2(u + shiftOf(s, fi), y)
+    /** From p to q along the edge, `p2` and `q2` behind them. */
+    const strip = (p: Vector3, q: Vector3, q2: Vector3, p2: Vector3, out: Vector3, uvs: [Vector2, Vector2], n: [Vector3, Vector3]) => {
+      faces[fi]!.tri(p, q, q2, out, [uvs[0], uvs[1], uvs[1]], [n[0], n[1], n[1]])
+      faces[fi]!.tri(p, q2, p2, out, [uvs[0], uvs[1], uvs[0]], [n[0], n[1], n[0]])
     }
-    const dir = new Vector3(s.dir.x, 0, s.dir.z)
-    // A hair outside the ends and the top themselves, which are there too.
-    const off = 0.0002
-    const back = (v: Vec2, y: number, k: number) => v3({ x: v.x + dir.x * k * off, z: v.z + dir.z * k * off }, y)
-    strip(back(a, 0, -1), back(a, H, -1), back(a2, H, -1), back(a2, 0, -1), dir.clone().negate(), [new Vector2(face.u0, 0), new Vector2(face.u0, H)])
-    strip(back(b, 0, 1), back(b, H, 1), back(b2, H, 1), back(b2, 0, 1), dir, [new Vector2(face.u1, 0), new Vector2(face.u1, H)])
-    strip(v3(a, H + off), v3(b, H + off), v3(b2, H + off), v3(a2, H + off), new Vector3(0, 1, 0), [new Vector2(face.u0, H), new Vector2(face.u1, H)])
-  })
+    if (!joined0) strip(v3(a, 0), v3(a, H), v3(a2, H), v3(a2, 0), dir.clone().negate(), [uv(face.u0, 0), uv(face.u0, H)], [n0, n0])
+    if (!joined1) strip(v3(b, 0), v3(b, H), v3(b2, H), v3(b2, 0), dir, [uv(face.u1, 0), uv(face.u1, H)], [n1, n1])
+    strip(v3(a, H), v3(b, H), v3(b2, H), v3(a2, H), up, [uv(face.u0, H), uv(face.u1, H)], [n0, n1])
+    return [a2, b2]
+  }
+  return [...side(0), ...side(1)]
 }
 
 /** The inside of an arched or round opening: strips across the wall, smooth round the curve. */

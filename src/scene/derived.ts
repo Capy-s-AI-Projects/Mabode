@@ -7,7 +7,8 @@ import { DEFAULT_CEILING, DEFAULT_FLOOR, DEFAULT_TRIM, type Level, type Room } f
 import type { CutWall } from '../kernel/cutaway'
 import { detectRooms } from '../kernel/rooms'
 import { computeWallFootprints, type WallFootprint } from '../kernel/wallFootprint'
-import { wallSolid, type OpeningSpan, type WallSolid } from '../kernel/wallSolid'
+import { curveWalls } from '../kernel/curve'
+import { bowPieces, wallSolid, type OpeningSpan, type WallSolid } from '../kernel/wallSolid'
 import { getAsset } from '../catalog/assets'
 import { itemDims, placementOf } from '../document/commands'
 import { activeLevel, useDocStore } from '../state/documentStore'
@@ -24,6 +25,8 @@ export interface Derived {
   specs: CutWall[]
   footprints: Map<string, WallFootprint>
   solids: Map<string, WallSolid>
+  /** The walls each curve is made of, in order. */
+  curves: string[][]
   rooms: Room[]
   /** Round the walls. */
   bounds: Bounds
@@ -53,6 +56,12 @@ export function deriveLevel(level: Level): Derived {
   for (const w of walls) {
     solids.set(w.id, wallSolid(footprints.get(w.id)!, level.vertices[w.a]!, level.vertices[w.b]!, w.height ?? level.wallHeight, byWall.get(w.id) ?? []))
   }
+  const curves = Object.keys(level.curves ?? {}).flatMap((id) => {
+    const row = curveWalls(level, id)
+    // Pieces always run on from each other; anything else is left as the walls it is made of.
+    return row && row.every((w, i) => !i || row[i - 1]!.b === w.a) ? [row.map((w) => w.id)] : []
+  })
+  for (const row of curves) bowPieces(row.map((id) => solids.get(id)!))
   const rooms: Room[] = detectRooms(level.vertices, walls).map((r) => {
     const meta = level.roomMeta[r.key]
     return {
@@ -78,7 +87,7 @@ export function deriveLevel(level: Level): Derived {
         height: level.wallHeight,
       }
     : { minX: -3, minZ: -3, maxX: 3, maxZ: 3, height: level.wallHeight }
-  return { specs, footprints, solids, rooms, bounds }
+  return { specs, footprints, solids, curves, rooms, bounds }
 }
 
 /** One shared result for every component that asks, recomputed only when its inputs change. */
@@ -86,7 +95,7 @@ export function deriveLevel(level: Level): Derived {
 const cache: { inputs: unknown[]; value: Derived }[] = []
 
 export function derivedFor(level: Level): Derived {
-  const inputs = [level.vertices, level.walls, level.openings, level.roomMeta, level.wallHeight]
+  const inputs = [level.vertices, level.walls, level.openings, level.roomMeta, level.wallHeight, level.curves]
   const hit = cache.find((c) => inputs.every((x, i) => x === c.inputs[i]))
   if (hit) return hit.value
   const value = deriveLevel(level)

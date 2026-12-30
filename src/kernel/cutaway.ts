@@ -151,6 +151,15 @@ export function findOccludingWalls(
   return cut
 }
 
+/** Adds the pieces of a curved wall that would be left standing between two that are cut. */
+export function cutCurvesWhole(cut: Set<string>, curves: readonly (readonly string[])[]): Set<string> {
+  for (const row of curves) {
+    const at = row.flatMap((id, i) => (cut.has(id) ? [i] : []))
+    for (let i = at[0] ?? 0; i < (at.at(-1) ?? 0); i++) cut.add(row[i]!)
+  }
+  return cut
+}
+
 // ---------------------------------------------------------------------------------------------
 // Hysteresis and animation
 

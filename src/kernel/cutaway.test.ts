@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildInterestPoints,
+  cutCurvesWhole,
   findOccludingWalls,
   initialCutAnim,
   lineHitsWall,
@@ -156,5 +157,12 @@ describe('stepCutAnim', () => {
     s = run(s.anim, false, 90, 'up')
     expect(s.anim.from).toBeCloseTo(mid)
     expect(s.height).toBeCloseTo(mid)
+  })
+})
+
+describe('cutting curved walls', () => {
+  it('leaves no piece standing between two that are cut', () => {
+    const cut = cutCurvesWhole(new Set(['b', 'e', 'x']), [['a', 'b', 'c', 'd', 'e', 'f'], ['p', 'q']])
+    expect([...cut].sort()).toEqual(['b', 'c', 'd', 'e', 'x'])
   })
 })

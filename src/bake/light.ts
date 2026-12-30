@@ -561,15 +561,18 @@ export class Light {
    */
   chart(c: Chart, sum: Float32Array, rays: number, pass: number) {
     const inner = this.scene.rooms[c.room - 1]?.inner
-    const [nx, ny, nz] = c.n
+    let [nx, ny, nz] = c.n
     // Two directions along the surface.
-    const [ux, uy, uz] = c.u
+    let [ux, uy, uz] = c.u // prettier-ignore
     const [vx, vy, vz] = c.v
     const mu = c.w / c.tw
     const mv = c.h / c.th
     const portals = this.portalsOf[c.room - 1] ?? []
     const others = this.scene.portals.map((_, i) => i).filter((i) => !portals.includes(i))
     this.seed = (0x2545f491 ^ (pass * 7919 + c.x * 31 + c.y * 17)) | 1
+    // Across the rays' spread: along the surface, or round the curve.
+    let tux = ux
+    let tuz = uz
     let ro = 0, go = 0, bo = 0 // prettier-ignore
     const add = (dx: number, dy: number, dz: number, w: number) => {
       const f = nx * dx + ny * dy + nz * dz
@@ -584,9 +587,27 @@ export class Light {
         // Somewhere on the texel, a little in from the chart's edges.
         const a = Math.min(c.w - 0.012, Math.max(0.012, (tx + this.rand()) * mu))
         const b = Math.min(c.h - 0.012, Math.max(0.012, (ty + this.rand()) * mv))
-        let x = c.o[0] + ux * a + vx * b + nx * EPS
-        const y = c.o[1] + uy * a + vy * b + ny * EPS
-        let z = c.o[2] + uz * a + vz * b + nz * EPS
+        let [ox, , oz] = c.o
+        let along = a
+        if (c.row) {
+          let k = 0
+          while (k < c.row.length - 1 && along > c.row[k]!.w) along -= c.row[k++]!.w
+          const p = c.row[k]!
+          const f = Math.min(1, along / p.w)
+          ;[ox, , oz] = p.o
+          ;[ux, , uz] = p.u
+          nx = p.from[0] + (p.to[0] - p.from[0]) * f
+          nz = p.from[2] + (p.to[2] - p.from[2]) * f
+          const len = Math.hypot(nx, nz)
+          nx /= len
+          nz /= len
+          // Walls stand upright, so the way round the curve is this turned by a quarter.
+          tux = -nz
+          tuz = nx
+        }
+        let x = ox + ux * along + vx * b + nx * EPS
+        const y = c.o[1] + uy * along + vy * b + ny * EPS
+        let z = oz + uz * along + vz * b + nz * EPS
         if (c.inside && inner) [x, z] = clampInside(x, z, inner, 0.012)
         ro = go = bo = 0
         if (!this.scene.open) {
@@ -634,9 +655,9 @@ export class Light {
           const s = q * Math.cos(phi)
           const t = q * Math.sin(phi)
           const up = Math.sqrt(Math.max(0, 1 - e1))
-          const dx = ux * s + vx * t + nx * up
+          const dx = tux * s + vx * t + nx * up
           const dy = uy * s + vy * t + ny * up
-          const dz = uz * s + vz * t + nz * up
+          const dz = tuz * s + vz * t + nz * up
           if (!trace(this.bvh, x, y, z, dx, dy, dz, 60)) {
             if (this.scene.open) {
               this.env(dx, dy, dz)

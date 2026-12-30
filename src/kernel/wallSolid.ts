@@ -5,7 +5,7 @@
  */
 import type { WallFootprint } from './wallFootprint'
 import { holeShape, outline, type OpeningShape, type Pt } from './openings'
-import { dot, normalize, perp, sub, type Vec2 } from './vec'
+import { dot, length, normalize, perp, sub, type Vec2 } from './vec'
 
 export interface WallFace {
   /** Corner at the wall's `a` end and at its `b` end, in plan. */
@@ -40,6 +40,33 @@ export interface WallSolid {
   left: WallFace
   right: WallFace
   holes: WallHole[]
+  bow?: Bow
+}
+
+/** What a piece of a curved wall needs to look like part of one curve. */
+export interface Bow {
+  /** Which way the curve faces (towards `left`) at the piece's two ends. */
+  start: Vec2
+  end: Vec2
+  /** How far along the curve each face starts, so patterns and light run on from piece to piece. */
+  left: number
+  right: number
+  /** Whether each end meets the next piece edge to edge. */
+  joins: [boolean, boolean]
+}
+
+/** Makes a row of pieces, each going on from the one before, look like one curved wall. */
+export function bowPieces(row: readonly WallSolid[]) {
+  const meets = (p: WallSolid | undefined, q: WallSolid | undefined) =>
+    !!p && !!q && p.height === q.height && [length(sub(p.left.end, q.left.start)), length(sub(p.right.end, q.right.start))].every((d) => d < 1e-6)
+  let [left, right] = [0, 0]
+  row.forEach((s, i) => {
+    const [before, after] = [row[i - 1], row[i + 1]]
+    const facing = (o: WallSolid | undefined) => (o ? normalize({ x: s.n.x + o.n.x, z: s.n.z + o.n.z }) : s.n)
+    s.bow = { start: facing(before), end: facing(after), left, right, joins: [meets(before, s), meets(s, after)] }
+    left += s.left.u1 - s.left.u0
+    right += s.right.u1 - s.right.u0
+  })
 }
 
 export interface OpeningSpan extends Omit<OpeningShape, 'sill'> {
@@ -81,6 +108,8 @@ export function wallSolid(fp: WallFootprint, a: Vec2, b: Vec2, height: number, o
 
 /** Point on a face at distance `u` along the wall. Faces are parallel to the wall's centre line. */
 export function facePoint(face: WallFace, dir: Vec2, u: number): Vec2 {
+  // The far corner exactly as given: the next wall starts there, and the smallest difference shows as a gap.
+  if (u === face.u1) return face.end
   const t = u - face.u0
   return { x: face.start.x + dir.x * t, z: face.start.z + dir.z * t }
 }

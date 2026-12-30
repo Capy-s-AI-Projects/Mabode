@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { CameraControlsImpl } from '@react-three/drei'
 import { InstancedMesh, Matrix4, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three'
 import { itemDims } from '../document/commands'
-import { buildInterestPoints, findOccludingWalls, SECTION_HEIGHT, type CutRoom } from '../kernel/cutaway'
+import { buildInterestPoints, cutCurvesWhole, findOccludingWalls, SECTION_HEIGHT, type CutRoom } from '../kernel/cutaway'
 import type { Vec3 } from '../kernel/vec'
 import { useDocStore, activeLevel } from '../state/documentStore'
 import { useViewStore } from '../state/viewStore'
@@ -51,7 +51,7 @@ export function CutawayController({ runtime, derived }: { runtime: CutRuntime; d
     const wallMode = view.roofShown || view.showAbove ? 'up' : view.wallMode
     // Walk view never cuts walls.
     const walking = view.view === 'walk'
-    const occluding = !plan && !walking && wallMode === 'auto' ? findOccludingWalls(runtime.specs, camera.position, points) : NONE
+    const occluding = !plan && !walking && wallMode === 'auto' ? cutCurvesWhole(findOccludingWalls(runtime.specs, camera.position, points), derived.curves) : NONE
 
     // A wall holding a selected picture, curtain or shelf stays up in 3D, so what you work on shows.
     const holding = new Set(sel?.kind === 'items' ? sel.ids.map((id) => level.items[id]?.hostId).filter((h): h is string => !!h && !!level.walls[h]) : [])

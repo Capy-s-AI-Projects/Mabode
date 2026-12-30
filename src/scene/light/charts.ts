@@ -8,8 +8,9 @@ import { create } from 'zustand'
 import type { Chart, RoomMap } from '../../bake/types'
 import { roomAt } from '../../bake/roomMap'
 import type { Level } from '../../document/types'
-import type { WallFace } from '../../kernel/wallSolid'
+import type { Vec2 } from '../../kernel/vec'
 import { derivedFor } from '../derived'
+import { shiftOf } from '../wallGeometry'
 
 export interface ChartSet {
   charts: Chart[]
@@ -34,6 +35,8 @@ const MOST_TEXELS = 420_000
 
 interface Wanted extends Omit<Chart, 'tw' | 'th' | 'x' | 'y'> {
   key: string
+  /** Other surfaces that share it: further pieces of a curved wall. */
+  also: string[]
   size: number
   /** The surface's UV at the chart's corner. */
   u0: number
@@ -51,24 +54,42 @@ export function chartsFor(levels: readonly { level: Level; y: number }[], map: R
       const xs = r.polygon.map((p) => p.x)
       const zs = r.polygon.map((p) => p.z)
       const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
-      const flat = { room, w: x1 - x0, h: z1 - z0, inside: true }
+      const flat = { also: [], room, w: x1 - x0, h: z1 - z0, inside: true }
       list.push({ ...flat, key: floorKey(level.id, r.key), size: FINE.floor, o: [x0, y, z1], u: [1, 0, 0], v: [0, 0, -1], n: [0, 1, 0], u0: x0, v0: -z1 })
       if (withCeilings) list.push({ ...flat, key: ceilingKey(level.id, r.key), size: FINE.ceiling, o: [x0, y + level.wallHeight, z0], u: [1, 0, 0], v: [0, 0, 1], n: [0, -1, 0], u0: x0, v0: z0 })
     }
-    for (const [id, s] of d.solids) {
-      const side = (face: WallFace, sign: 1 | -1, name: 'left' | 'right') => {
-        const w = face.u1 - face.u0
-        if (w < 0.05) return
-        const n: [number, number, number] = [s.n.x * sign, 0, s.n.z * sign]
-        const at = (t: number) => roomAt(map, face.start.x + s.dir.x * w * t + n[0] * 0.05, y + 1, face.start.z + s.dir.z * w * t + n[2] * 0.05)
-        const own = at(0.5)
-        // Outside walls use the light of the open air.
-        if (!own) return
-        list.push({ key: wallKey(level.id, id, name), size: FINE.wall, room: own, o: [face.start.x, y, face.start.z], u: [s.dir.x, 0, s.dir.z], v: [0, 1, 0], n, w, h: s.height, inside: false, u0: face.u0, v0: 0 })
+    const curved = new Set(d.curves.flat())
+    // Each straight wall by itself, and the pieces of a curve together so its light has no seams.
+    for (const row of [...d.curves, ...[...d.solids.keys()].filter((id) => !curved.has(id)).map((id) => [id])])
+      for (const name of ['left', 'right'] as const) {
+        const sign = name === 'left' ? 1 : -1
+        const facing = (v: Vec2): [number, number, number] => [v.x * sign, 0, v.z * sign]
+        let last: Wanted | null = null
+        for (const id of row) {
+          const s = d.solids.get(id)!
+          const face = s[name]
+          const w = face.u1 - face.u0
+          const n = facing(s.n)
+          const own = w < 0.05 ? 0 : roomAt(map, face.start.x + (s.dir.x * w) / 2 + n[0] * 0.05, y + 1, face.start.z + (s.dir.z * w) / 2 + n[2] * 0.05)
+          // Outside walls use the light of the open air.
+          if (!own) {
+            last = null
+            continue
+          }
+          const key = wallKey(level.id, id, name)
+          const o: [number, number, number] = [face.start.x, y, face.start.z]
+          const u: [number, number, number] = [s.dir.x, 0, s.dir.z]
+          const piece = s.bow && { w, o, u, from: facing(s.bow.start), to: facing(s.bow.end) }
+          if (piece && last?.row && last.room === own && last.h === s.height) {
+            last.row.push(piece)
+            last.w += w
+            last.also.push(key)
+            continue
+          }
+          last = { key, also: [], size: FINE.wall, room: own, o, u, v: [0, 1, 0], n, w, h: s.height, inside: false, u0: face.u0 + shiftOf(s, sign < 0 ? 1 : 0), v0: 0, ...(piece ? { row: [piece] } : {}) }
+          list.push(last)
+        }
       }
-      side(s.left, 1, 'left')
-      side(s.right, -1, 'right')
-    }
   }
   const texels = list.reduce((n, c) => n + (c.w * c.h) / (c.size * c.size), 0)
   const coarser = Math.max(1, Math.sqrt(texels / MOST_TEXELS))
@@ -90,8 +111,8 @@ export function chartsFor(levels: readonly { level: Level; y: number }[], map: R
       y += row + 1
       row = 0
     }
-    const { room: r, o, u, v, n, inside } = c
-    charts.push({ room: r, o, u, v, n, w: c.w, h: c.h, tw, th, x, y, inside })
+    const { room: r, o, u, v, n, inside, row: pieces } = c
+    charts.push({ room: r, o, u, v, n, w: c.w, h: c.h, tw, th, x, y, inside, ...(pieces ? { row: pieces } : {}) })
     places.push({ key: c.key, x, y, c, tw, th })
     x += tw + 1
     row = Math.max(row, th)
@@ -101,7 +122,8 @@ export function chartsFor(levels: readonly { level: Level; y: number }[], map: R
   for (const p of places) {
     const sx = (p.tw - 1) / p.c.w
     const sy = (p.th - 1) / p.c.h
-    uv.set(p.key, new Vector4(sx / w, sy / h, (p.x + 0.5 - p.c.u0 * sx) / w, (p.y + 0.5 - p.c.v0 * sy) / h))
+    const at = new Vector4(sx / w, sy / h, (p.x + 0.5 - p.c.u0 * sx) / w, (p.y + 0.5 - p.c.v0 * sy) / h)
+    for (const key of [p.key, ...p.c.also]) uv.set(key, at)
   }
   return { charts, w, h, uv }
 }

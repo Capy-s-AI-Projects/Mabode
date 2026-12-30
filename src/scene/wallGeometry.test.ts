@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { cmdAddRectangle } from '../document/commands'
+import { emptyProject } from '../document/sampleHome'
+import type { Project } from '../document/types'
+import { bendWall, curveWalls } from '../kernel/curve'
 import type { OpeningShape } from '../kernel/openings'
 import { computeWallFootprints } from '../kernel/wallFootprint'
 import { wallSolid } from '../kernel/wallSolid'
+import { derivedFor } from './derived'
 import { buildWallGeometry, LIP } from './wallGeometry'
 
 const W = 4
@@ -91,8 +96,41 @@ describe('arched and round holes in walls', () => {
       const lip = tris.filter((t) => t.group === g && !onFace(t))
       expect(lip.reduce((s, t) => s + t.area, 0)).toBeCloseTo(LIP * (W + 2 * H), 4)
       const n = tris.find((t) => t.group === g && onFace(t))!.n[0]
-      for (const t of lip) expect(t.n).toEqual([n, n, n])
+      for (const t of lip) expect(t.n.flat().every((v, i) => Math.abs(v - n![i % 3]!) < 1e-6)).toBe(true)
     }
+  })
+
+  it('shades the pieces of a curved wall as one', () => {
+    const level = structuredClone(emptyProject().levels[0]!)
+    cmdAddRectangle({ x: 0, z: 0 }, { x: 6, z: 4 }, 0.2)({ levels: [level] } as unknown as Project)
+    bendWall(level, Object.keys(level.walls)[0]!, 0.5)
+    const [id, curve] = Object.entries(level.curves!)[0]!
+    const { solids } = derivedFor(level)
+    const row = curveWalls(level, id)!
+    /** Normals of a wall's faces at a corner, sorted so both walls list them alike. */
+    const normalsAt = (w: string, corner: string) => {
+      const s = solids.get(w)!
+      const v = level.vertices[corner]!
+      const near = Math.hypot(s.a.x - v.x, s.a.z - v.z) < 1e-6
+      const g = buildWallGeometry(s)
+      const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')]
+      return [s.left, s.right]
+        .map((f) => {
+          const at = near ? f.start : f.end
+          for (let i = 0; i < p.count; i++)
+            if (Math.hypot(p.getX(i) - at.x, p.getZ(i) - at.z) < 1e-5 && Math.abs(n.getX(i) * s.n.x + n.getZ(i) * s.n.z) > 0.7) return `${n.getX(i).toFixed(3)},${n.getZ(i).toFixed(3)}`
+          return ''
+        })
+        .sort()
+    }
+    expect(row.length).toBeGreaterThan(3)
+    // The corners (and the top's lips) are the same to the last digit, or a hairline shows between the pieces.
+    const corners = (w: string) => {
+      const p = buildWallGeometry(solids.get(w)!).getAttribute('position')
+      return new Set(Array.from({ length: p.count }, (_, i) => `${p.getX(i)},${p.getY(i)},${p.getZ(i)}`))
+    }
+    curve.via.forEach((_, i) => expect([...corners(row[i]!.id)].filter((c) => corners(row[i + 1]!.id).has(c))).toHaveLength(6))
+    curve.via.forEach((v, i) => expect(normalsAt(row[i]!.id, v.id)).toEqual(normalsAt(row[i + 1]!.id, v.id)))
   })
 
   it('never opens a round window onto the floor', () => {
