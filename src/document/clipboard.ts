@@ -178,6 +178,7 @@ function readItem(x: unknown, known: (assetId: string) => boolean): Item | null 
   const label = text(x.label, 120)
   if (label) item.label = label
   if (PLACEMENTS.includes(x.placement as ItemPlacement)) item.placement = x.placement as ItemPlacement
+  if (typeof x.picture === 'string' && /^[0-9a-f]{64}$/.test(x.picture)) item.picture = x.picture
   const lamp = readLamp(x.lamp)
   if (lamp) item.lamp = lamp
   return item

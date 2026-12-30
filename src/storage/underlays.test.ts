@@ -69,3 +69,10 @@ describe('plan image files', () => {
     expect(underlaysOf(levels)).toEqual([image.image])
   })
 })
+
+describe('pictures in frames', () => {
+  it('travel with the project like plan images, each once', () => {
+    const a = 'a'.repeat(64)
+    expect(underlaysOf([{ items: { x: { picture: a }, y: { picture: a }, z: {}, bad: { picture: '../x' } } }])).toEqual([a])
+  })
+})

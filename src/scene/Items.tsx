@@ -12,6 +12,7 @@ import { dragItems, withGroup } from './itemInteractions'
 import { canPickUp, dragAction, passesThrough, releaseAction } from '../kernel/gestures'
 import { holdToPickUp, isArmed, pressFor, wasClick } from './pressing'
 import { shadowsChanged } from './sceneAccess'
+import { usePicture, withPicture } from './pictures'
 import { modelKey, modelMeshes, modelsOf, releaseModel, retainModel } from './modelBuilder'
 import { useModels } from './glbModels'
 import { findCollisions } from './placement'
@@ -51,11 +52,14 @@ const ItemModel = memo(function ItemModel({ item, asset, runtime, onWall, clip }
   const planes = useMemo(() => (onWall && item.hostId ? runtime.planesFor(item.hostId) : clip ? [clip] : []), [onWall, item.hostId, runtime, clip])
   // Models load in the background; the item shows as boxes of its parts' sizes until then.
   const loaded = useModels(asset ? modelsOf(asset) : NO_MODELS)
-  const meshes = useMemo(
+  const built = useMemo(
     () => (asset ? modelMeshes(asset, dims, item.materialOverrides, planes, item.lamp) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [asset, dims.w, dims.d, dims.h, item.materialOverrides, planes, item.lamp, loaded],
   )
+  const picture = usePicture(item.picture)
+  const { meshes, made } = useMemo(() => (picture ? withPicture(built, picture, planes) : { meshes: built, made: [] }), [built, picture, planes])
+  useEffect(() => () => made.forEach((m) => m.dispose()), [made])
   const raycast = useMemo(() => (planes[0] ? CutRuntime.clippedRaycast(planes[0]) : undefined), [planes])
   useLayoutEffect(shadowsChanged)
   // Keep this item's built model in memory while it is shown.

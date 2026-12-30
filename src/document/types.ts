@@ -2,6 +2,7 @@
  * Document model (docs/DESIGN.md §3). The document is plain JSON: everything the user makes lives here,
  * and the 3D scene, plan and lists are derived from it.
  */
+import type { Curve } from '../kernel/curve'
 import type { Vec2 } from '../kernel/vec'
 import type { AssetDef } from '../catalog/types'
 import type { RoofSpec } from '../kernel/roof'
@@ -80,6 +81,8 @@ export interface Level {
   items: Record<Id, Item>
   /** Names and finishes of rooms. Rooms themselves are detected from the wall graph. */
   roomMeta: Record<RoomKey, RoomMeta>
+  /** Curved walls: which rows of short walls lie along an arc (kernel/curve.ts). */
+  curves?: Record<Id, Curve>
   /** "Lock walls" in Build: walls, corners, doors, windows and rooms can be selected but not dragged. */
   wallsLocked?: boolean
   /** A floor plan image to trace over (docs/DESIGN.md §13.3). */
@@ -163,6 +166,8 @@ export interface Item {
    * ('surface'), or 'free': anywhere at all, even in mid-air, with no snapping or overlap warnings.
    */
   placement?: ItemPlacement
+  /** Your own picture in a frame: its hash, kept with the project like a plan image (storage/underlays.ts). */
+  picture?: string
   /** A lamp's own settings; absent means it goes on and off with the others, at full strength. */
   lamp?: LampSettings
 }

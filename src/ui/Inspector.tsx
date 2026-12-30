@@ -3,6 +3,7 @@ import { PencilRuler, Copy, DoorClosed, DoorOpen, FlipHorizontal2, FlipVertical2
 import { pickModelFiles } from '../state/importer'
 import type { ReactNode } from 'react'
 import {
+  cmdBendWall,
   cmdDeleteItems,
   cmdDeleteOpening,
   cmdDeleteVertex,
@@ -28,6 +29,7 @@ import { FinishSection, finishLive, previewLive } from './FinishSection'
 import { RoomTrimSection } from './RoomTrimSection'
 import { duplicate, group, rotateQuarter, setPlacement, toggleLock, ungroup } from './itemActions'
 import { canOpenInDesigner, designFromItem } from '../state/designer'
+import { curveAt, curveLength } from '../kernel/curve'
 import { wallLength, wallsAt } from '../kernel/graph'
 import { add, scale } from '../kernel/vec'
 import { pointInPolygon } from '../kernel/polygon'
@@ -37,8 +39,10 @@ import { activeLevel, currentUnits, useDocStore, useLevel, useUnits, type Recipe
 import { formatDims, formatSize } from '../kernel/units'
 import { describeItems } from '../document/labels'
 import { useViewStore, type Selection } from '../state/viewStore'
-import { NumberField } from './fields'
+import { NumberField, Slider } from './fields'
 import { LampSection } from './LampSection'
+import { PictureSection } from './PictureSection'
+import { PICTURE_SLOT } from '../scene/pictures'
 import { isLamp } from '../scene/light/lamps'
 import { LookButtons } from './LookButtons'
 import { lookOfRoom } from '../document/look'
@@ -89,19 +93,22 @@ function WallInspector({ id }: { id: string }) {
   const level = useLevel()
   const w = level.walls[id]
   if (!w) return null
-  const len = wallLength(level, w)
+  const curve = curveAt(level, id)
+  const len = curve ? curveLength(level, curve) : wallLength(level, w)
+  const bend = curve ? level.curves![curve]!.bend : 0
   const a = level.vertices[w.a]!
   const b = level.vertices[w.b]!
   return (
-    <Panel title="Wall" subtitle={formatLength(len)} onDelete={() => deleteSelection({ kind: 'wall', id })}>
-      <NumberField label="Length" value={len} unit="cm" min={0.05} onCommit={(v) => apply('Set wall length', cmdSetWallLength(id, v))} />
+    <Panel title={curve ? 'Curved wall' : 'Wall'} subtitle={curve ? `${formatLength(len)} along it` : formatLength(len)} onDelete={() => deleteSelection({ kind: 'wall', id })}>
+      {!curve && <NumberField label="Length" value={len} unit="cm" min={0.05} onCommit={(v) => apply('Set wall length', cmdSetWallLength(id, v))} />}
       <NumberField label="Thickness" value={w.thickness} unit="cm" min={0.02} max={1} onCommit={(v) => apply('Set wall thickness', cmdUpdateWall(id, { thickness: v }))} />
       <NumberField label="Height" value={w.height ?? level.wallHeight} unit="cm" min={0.3} max={10} onCommit={(v) => apply('Set wall height', cmdUpdateWall(id, { height: v }))} />
-      <div className="flex gap-2 pt-1">
+      <Slider label="Curve" value={Math.round(bend * 100)} min={-100} max={100} step={5} text={bend ? `${Math.round(Math.abs(bend) * 100)}%` : 'Straight'} undo={'Curve the wall'} change={(v) => cmdBendWall(id, v / 100)} />
+      {!curve && <div className="flex gap-2 pt-1">
         <ActionButton icon={<Scissors size={15} />} onClick={() => apply('Split wall', cmdSplitWall(id, scale(add(a, b), 0.5)))}>
           Split in half
         </ActionButton>
-      </div>
+      </div>}
     </Panel>
   )
 }
@@ -363,6 +370,7 @@ function ItemInspector({ ids }: { ids: string[] }) {
       )}
       {placementOf(item, asset) === 'free' && <p className="text-xs text-muted">Drag the coloured arrows to move it along one direction, up and down too. Snapping and overlaps are off.</p>}
       {isLamp(item.assetId) && <LampSection lamps={items} />}
+      {asset?.materialSlots.some((s) => s.slot === PICTURE_SLOT) && <PictureSection item={item} />}
       {asset?.materialSlots.map((slot, i) => {
         const set = (f: string) => cmdSetItemMaterial([item.id], slot.slot, f)
         return (

@@ -8,6 +8,7 @@ import { Html } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
 import { cmdSetWallLength } from '../document/commands'
 import type { Room } from '../document/types'
+import { curveAt } from '../kernel/curve'
 import { pointInPolygon } from '../kernel/polygon'
 import { add, length, normalize, perp, scale, sub } from '../kernel/vec'
 import { currentUnits, useDocStore, useLevel, useUnits } from '../state/documentStore'
@@ -32,9 +33,12 @@ function CornerHandles() {
   const level = useLevel()
   const selection = useViewStore((s) => s.selection)
   const [hover, setHover] = useState<string | null>(null)
+  // The corners along a curved wall follow its ends; they have no handles of their own.
+  const along = useMemo(() => new Set(Object.values(level.curves ?? {}).flatMap((c) => c.via.map((p) => p.id))), [level.curves])
   return (
     <group>
       {Object.entries(level.vertices).map(([id, v]) => {
+        if (along.has(id)) return null
         const active = (selection?.kind === 'vertex' && selection.id === id) || hover === id
         return (
           <mesh
@@ -253,7 +257,7 @@ export function BuildOverlays({ derived }: { derived: Derived }) {
     <>
       <Guides derived={derived} />
       {(building || view === 'plan') && <RoomLabels rooms={derived.rooms} interactive={tool === 'select' && !picking} />}
-      {building && Object.keys(level.walls).map((id) => <WallLengthLabel key={id} wallId={id} rooms={derived.rooms} interactive={tool === 'select'} />)}
+      {building && Object.keys(level.walls).filter((id) => !curveAt(level, id)).map((id) => <WallLengthLabel key={id} wallId={id} rooms={derived.rooms} interactive={tool === 'select'} />)}
       {building && tool === 'select' && <CornerHandles />}
       {building && tool === 'select' && selectedRoom && !level.wallsLocked && <RoomHandles room={selectedRoom} />}
     </>

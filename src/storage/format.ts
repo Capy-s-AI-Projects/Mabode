@@ -2,6 +2,7 @@
  * project.json inside a .mabode file: serialising, and reading files defensively (a broken or
  * foreign file gives a clear error instead of crashing the editor).
  */
+import { syncCurves, type Curve } from '../kernel/curve'
 import { syncRooms } from '../document/commands'
 import { LEGACY_ASSETS } from '../document/sampleHome'
 import { getAsset } from '../catalog/assets'
@@ -36,6 +37,9 @@ function readUnderlay(u: unknown): Underlay | null {
     ...(u.locked === true ? { locked: true } : {}),
   }
 }
+
+const isCurve = (c: unknown): c is Curve =>
+  isObj(c) && typeof c.a === 'string' && typeof c.b === 'string' && typeof c.bend === 'number' && Math.abs(c.bend) <= 1 && Math.abs(c.bend) > 0 && Array.isArray(c.via) && c.via.every((p) => isObj(p) && typeof p.id === 'string' && typeof p.t === 'number' && p.t > 0 && p.t < 1)
 
 /** A room's skirting, cornice and beams, if they make sense. */
 function readTrim(raw: unknown): RoomTrim | null {
@@ -83,6 +87,8 @@ export function parseProject(json: string): Project {
     for (const [id, v] of Object.entries(level.vertices)) {
       if (!isObj(v) || !Number.isFinite(v.x) || !Number.isFinite(v.z)) delete level.vertices[id]
     }
+    const curves = isObj(l.curves) ? Object.entries(l.curves).filter((e): e is [string, Curve] => isCurve(e[1])) : []
+    if (curves.length) level.curves = Object.fromEntries(curves)
     for (const [id, w] of Object.entries(level.walls)) {
       if (!isObj(w) || !level.vertices[w.a] || !level.vertices[w.b] || !(w.thickness > 0)) delete level.walls[id]
     }
@@ -94,6 +100,7 @@ export function parseProject(json: string): Project {
         delete level.items[id]
         continue
       }
+      if (it.picture !== undefined && !(typeof it.picture === 'string' && /^[0-9a-f]{64}$/.test(it.picture))) delete it.picture
       const lamp = readLamp(it.lamp)
       if (lamp) it.lamp = lamp
       else delete it.lamp
@@ -116,6 +123,7 @@ export function parseProject(json: string): Project {
       if (trim) m.trim = trim
       else delete m.trim
     }
+    syncCurves(level)
     syncRooms(level)
     return level
   })

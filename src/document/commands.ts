@@ -18,6 +18,7 @@ import {
   stretchCorners,
   wallLength,
 } from '../kernel/graph'
+import { bendWall, curveAt, syncCurves, wallAndCurve } from '../kernel/curve'
 import { fromWallFrame, toWallFrame, wallAngle, type PlanBox } from '../kernel/placement'
 import { pointInPolygon } from '../kernel/polygon'
 import { add, normalize, perp, scale, sub, type Vec2 } from '../kernel/vec'
@@ -61,6 +62,7 @@ const onLevel =
     const hosted = graph ? captureHosted(level) : null
     edit(level)
     if (graph) {
+      syncCurves(level)
       restoreHosted(level, hosted!)
       syncRooms(level)
     }
@@ -130,7 +132,45 @@ export const cmdAddRectangle = (a: Vec2, b: Vec2, thickness: number) =>
     addRectangle(l, a, b, thickness, { tol: SNAP_TOL })
   })
 
-export const cmdMoveWall = (wallId: string, delta: Vec2) => onLevel((l) => moveWall(l, wallId, delta))
+export const cmdMoveWall = (wallId: string, delta: Vec2) =>
+  onLevel((l) => {
+    const c = l.curves?.[curveAt(l, wallId) ?? '']
+    if (!c) return moveWall(l, wallId, delta)
+    for (const v of [c.a, c.b]) moveVertex(l, v, add(l.vertices[v]!, delta))
+  })
+
+/** Bends a wall into a curve, or a curve straight again (kernel/curve.ts). What hangs on it goes along. */
+export const cmdBendWall =
+  (wallId: string, bend: number): Recipe =>
+  (p) => {
+    const l = activeLevel(p) as Draft<Level>
+    if (!l.walls[wallId]) return
+    bendWall(l, wallId, bend, (spans) =>
+      spans.flatMap(({ wall, from, total }) => {
+        const a = l.vertices[wall.a]!
+        const b = l.vertices[wall.b]!
+        return Object.values(l.items)
+          .filter((i) => i.hostId === wall.id)
+          .map((item) => {
+            const f = toWallFrame({ x: item.position.x, z: item.position.z }, a, b)
+            const turn = item.rotationY - wallAngle(a, b)
+            return {
+              t: Math.min(1, Math.max(0, (from + f.u) / total)),
+              place: (id: string, u: number) => {
+                const w = l.walls[id]!
+                const [x, y] = [l.vertices[w.a]!, l.vertices[w.b]!]
+                const at = fromWallFrame({ u, s: f.s }, x, y)
+                item.hostId = id
+                item.position.x = at.x
+                item.position.z = at.z
+                item.rotationY = wallAngle(x, y) + turn
+              },
+            }
+          })
+      }),
+    )
+    syncRooms(l)
+  }
 
 export const cmdMoveVertex = (vertexId: string, to: Vec2, mergeInto?: string) =>
   onLevel((l) => {
@@ -138,18 +178,23 @@ export const cmdMoveVertex = (vertexId: string, to: Vec2, mergeInto?: string) =>
     if (mergeInto) mergeVertex(l, vertexId, mergeInto)
   })
 
-export const cmdDeleteWall = (wallId: string) => onLevel((l) => deleteWall(l, wallId))
+export const cmdDeleteWall = (wallId: string) =>
+  onLevel((l) => {
+    for (const id of wallAndCurve(l, wallId)) deleteWall(l, id)
+  })
 export const cmdDeleteVertex = (vertexId: string) => onLevel((l) => deleteVertex(l, vertexId))
 export const cmdSplitWall = (wallId: string, at: Vec2) => onLevel((l) => void splitWall(l, wallId, at))
 export const cmdSetWallLength = (wallId: string, length: number) => onLevel((l) => setWallLength(l, wallId, length))
 
 export const cmdUpdateWall = (wallId: string, patch: Partial<Pick<Wall, 'thickness' | 'height'>>) =>
   onLevel((l) => {
-    const w = l.walls[wallId]
-    if (!w) return
-    if (patch.thickness !== undefined) w.thickness = Math.min(1, Math.max(0.02, patch.thickness))
-    if (patch.height !== undefined) w.height = Math.min(10, Math.max(0.3, patch.height))
-    for (const o of Object.values(l.openings)) if (o.wallId === wallId) fitOpeningHeight(l, o)
+    for (const id of wallAndCurve(l, wallId)) {
+      const w = l.walls[id]
+      if (!w) continue
+      if (patch.thickness !== undefined) w.thickness = Math.min(1, Math.max(0.02, patch.thickness))
+      if (patch.height !== undefined) w.height = Math.min(10, Math.max(0.3, patch.height))
+      for (const o of Object.values(l.openings)) if (o.wallId === id) fitOpeningHeight(l, o)
+    }
   })
 
 export const cmdLockWalls = (locked: boolean) =>
@@ -367,6 +412,17 @@ export const cmdUpdateItem = (id: string, patch: { params?: Item['params']; lock
     if (patch.y !== undefined) moveItemsDraft(l, [{ id, x: item.position.x, z: item.position.z, y: Math.max(0, patch.y) }])
   }, false)
 
+/** Puts your own picture in frames, by its hash; null takes it out. */
+export const cmdSetPicture = (ids: readonly string[], picture: string | null) =>
+  onLevel((l) => {
+    for (const id of ids) {
+      const item = l.items[id]
+      if (!item) continue
+      if (picture) item.picture = picture
+      else delete item.picture
+    }
+  }, false)
+
 /** Changes lamps' own settings; `undefined` puts one back to usual. */
 export const cmdSetLamp = (ids: readonly string[], patch: LampSettings) =>
   onLevel((l) => {
@@ -418,8 +474,10 @@ export const cmdGroupItems = (ids: readonly string[], groupId: string | null) =>
 
 export const cmdSetWallFinish = (wallId: string, side: WallSide, finishId: string) =>
   onLevel((l) => {
-    const w = l.walls[wallId]
-    if (w) w.finish = { ...w.finish, [side]: finishId }
+    for (const id of wallAndCurve(l, wallId)) {
+      const w = l.walls[id]
+      if (w) w.finish = { ...w.finish, [side]: finishId }
+    }
   }, false)
 
 /** The side of each wall around a room that faces into it. */

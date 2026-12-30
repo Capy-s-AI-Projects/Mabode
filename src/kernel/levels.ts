@@ -76,7 +76,10 @@ export function floorFrom(from: Level, levelId: string, name: string, id: () => 
       const nw = id()
       walls[nw] = { id: nw, a: vertex(w.a), b: vertex(w.b), thickness: w.thickness }
     }
-  return { id: levelId, name, elevation: from.elevation, wallHeight: from.wallHeight, vertices, walls, openings: {}, items: {}, roomMeta: {} }
+  const curves: NonNullable<Level['curves']> = {}
+  for (const c of Object.values(from.curves ?? {}))
+    if ([c.a, c.b, ...c.via.map((p) => p.id)].every((v) => newId.has(v))) curves[id()] = { ...c, a: vertex(c.a), b: vertex(c.b), via: c.via.map((p) => ({ id: vertex(p.id), t: p.t })) }
+  return { ...(Object.keys(curves).length ? { curves } : {}), id: levelId, name, elevation: from.elevation, wallHeight: from.wallHeight, vertices, walls, openings: {}, items: {}, roomMeta: {} }
 }
 
 /** The floor area an item covers, as a rectangle turned with it (a little bigger by `margin`). */

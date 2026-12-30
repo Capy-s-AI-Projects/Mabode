@@ -17,6 +17,7 @@ import { useChart } from './light/useChart'
 import { buildCapGeometry, buildWallGeometry, WALL_GROUP } from './wallGeometry'
 import { materialFor } from './materials'
 import { DEFAULT_WALL_FINISH, textureOf } from '../catalog/finishes'
+import { wallAndCurve } from '../kernel/curve'
 import { cmdSetWallFinish } from '../document/commands'
 import type { Wall } from '../document/types'
 import { levelIn, useDocStore, useLevelScope } from '../state/documentStore'
@@ -175,11 +176,14 @@ export function Walls({ runtime, derived }: { runtime: CutRuntime; derived: Deri
   const selection = useViewStore((s) => s.selection)
   const scope = useLevelScope()
   const walls = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).walls)
-  const level = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).id)
+  const plan = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId))
+  const level = plan.id
+  // A curved wall is selected as one.
+  const picked = useMemo(() => (selection?.kind === 'wall' ? wallAndCurve(plan, selection.id) : []), [selection, plan])
   return (
     <group>
       {[...derived.solids.entries()].map(([id, solid]) => (
-        <WallMesh key={id} id={id} level={level} solid={solid} runtime={runtime} selected={selection?.kind === 'wall' && selection.id === id} finish={walls[id]?.finish} />
+        <WallMesh key={id} id={id} level={level} solid={solid} runtime={runtime} selected={picked.includes(id)} finish={walls[id]?.finish} />
       ))}
     </group>
   )
