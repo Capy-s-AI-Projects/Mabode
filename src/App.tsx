@@ -7,6 +7,7 @@ import { useSession } from './state/session'
 import { useViewStore, type Mode, type Tool } from './state/viewStore'
 import { deleteSelection, Inspector } from './ui/Inspector'
 import { duplicate, group, nudge, nudgeHeight, rotateQuarter, selectedItemIds, toggleLock, ungroup } from './ui/itemActions'
+import { keysTaken, useClipboardKeys } from './ui/clipboardKeys'
 import { NavControls } from './ui/NavControls'
 import { ShortcutsSheet, useShortcutsSheet } from './ui/Shortcuts'
 import { CommandPalette, usePalette } from './ui/CommandPalette'
@@ -41,13 +42,7 @@ function useShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target
       if (e.defaultPrevented) return
-      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLElement && t.isContentEditable)) return
-      // Menus handle their own arrows, Enter and Esc.
-      if (t instanceof HTMLElement && t.closest('[role=menu],[role=listbox]')) return
-      // The designer, the import dialog and the sheets have their own keys while open.
-      if (useDesigner.getState().open || useImporter.getState().open || useStartScreen.getState().open || useShortcutsSheet.getState().open || usePalette.getState().open) return
-      // Walk view has its own keys (WASD, arrows, Esc).
-      if (useViewStore.getState().view === 'walk') return
+      if (keysTaken(t)) return
       const view = useViewStore.getState()
       const doc = useDocStore.getState()
       const session = useSession.getState()
@@ -300,6 +295,7 @@ function useBlurFieldsOnPress() {
 
 export function App() {
   useShortcuts()
+  useClipboardKeys()
   useBlurFieldsOnPress()
   const ready = useDocStore((s) => !!s.project)
   const designing = useDesigner((s) => s.open)

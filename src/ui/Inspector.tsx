@@ -38,6 +38,7 @@ import { formatDims, formatSize } from '../kernel/units'
 import { describeItems } from '../document/labels'
 import { useViewStore, type Selection } from '../state/viewStore'
 import { NumberField } from './fields'
+import { LookButtons } from './LookButtons'
 
 const apply = (label: string, recipe: Recipe) => useDocStore.getState().apply(label, recipe)
 
@@ -276,6 +277,7 @@ function RoomInspector({ roomKey }: { roomKey: string }) {
         onPreview={(f) => previewLive(f ? cmdUpdateRoom(roomKey, { floor: f }) : null)}
       />
       <RoomWalls room={room} />
+      <LookButtons />
     </Panel>
   )
 }
@@ -379,6 +381,7 @@ function ItemInspector({ ids }: { ids: string[] }) {
           {locked ? 'Unlock' : 'Lock'}
         </ActionButton>
       </ActionRow>
+      <LookButtons />
     </>
   )
   if (items.length > 1) {

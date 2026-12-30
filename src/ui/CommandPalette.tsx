@@ -20,6 +20,7 @@ import { library } from '../storage/library'
 import { deleteSelection } from './Inspector'
 import { cmdSetUnits } from '../document/commands'
 import { duplicate, group, rotateQuarter, selectedItemIds, setPlacement, toggleLock, ungroup } from './itemActions'
+import { canCopy, canCopyLook, canPasteLook, copyLook, copySelection, cutSelection, pasteFromMenu, pasteLook } from './clipboardActions'
 import { useShortcutsSheet } from './Shortcuts'
 import { useStartScreen } from './StartScreen'
 import { useTips } from './Onboarding'
@@ -56,6 +57,11 @@ function actions(): Command[] {
 
   add({ id: 'undo', label: `Undo ${doc.past.at(-1)?.label.toLowerCase() ?? ''}`.trim(), section: 'Edit', keys: `${mod}Z`, run: () => useDocStore.getState().undo() }, doc.past.length > 0)
   add({ id: 'redo', label: `Redo ${doc.future[0]?.label.toLowerCase() ?? ''}`.trim(), section: 'Edit', keys: isMac ? '⇧⌘Z' : 'Ctrl+Y', run: () => useDocStore.getState().redo() }, doc.future.length > 0)
+  add({ id: 'copy', label: 'Copy', section: 'Edit', keys: `${mod}C`, also: 'clipboard', run: () => copySelection() }, canCopy())
+  add({ id: 'cut', label: 'Cut', section: 'Edit', keys: `${mod}X`, also: 'clipboard move', run: () => cutSelection() }, canCopy())
+  add({ id: 'paste', label: 'Paste', section: 'Edit', keys: `${mod}V`, also: 'clipboard', run: () => void pasteFromMenu() })
+  add({ id: 'copy-look', label: 'Copy look', section: 'Edit', keys: isMac ? '⌥⌘C' : 'Ctrl+Alt+C', also: 'style colours materials finish paint format', run: () => copyLook() }, canCopyLook())
+  add({ id: 'paste-look', label: 'Paste look', section: 'Edit', keys: isMac ? '⌥⌘V' : 'Ctrl+Alt+V', also: 'style colours materials finish paint format', run: () => pasteLook() }, canPasteLook())
   add({ id: 'dup', label: 'Duplicate', section: 'Edit', keys: `${mod}D`, also: 'copy', run: () => duplicate() }, hasItems())
   add({ id: 'rot', label: 'Turn 90°', section: 'Edit', keys: 'R', also: 'rotate', run: () => rotateQuarter() }, hasItems())
   add({ id: 'lock', label: 'Lock or unlock', section: 'Edit', keys: `${mod}L`, run: () => toggleLock() }, hasItems())
