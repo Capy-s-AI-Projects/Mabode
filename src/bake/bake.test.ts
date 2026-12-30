@@ -220,4 +220,44 @@ describe('light', () => {
     })
     a!.forEach((v, i) => i % 6 < 3 && expect(b![i]!).toBeCloseTo(v, 4))
   })
+
+  it('gets the light off a glaring step outside right, and without grain', () => {
+    // A black room, so all there is comes off the sunlit step, up through the window onto the ceiling.
+    const [w, h, d] = [4, 2.5, 4]
+    const pane: Portal = { room: 1, c: [2, 1.4, d], u: [0.8, 0, 0], v: [0, 0.6, 0], n: [0, 0, 1], clear: 1 }
+    const shell = box(0, 0, 0, w, h, d).slice(0, 18).concat(box(0, 0, 0, w, h, d).slice(36))
+    const piece = (x0: number, y0: number, x1: number, y1: number) => [x0, y0, d, x1, y0, d, x1, y1, d, x0, y0, d, x1, y1, d, x0, y1, d]
+    const wall = [...piece(0, 0, w, 0.8), ...piece(0, 2, w, h), ...piece(0, 0.8, 1.2, 2), ...piece(2.8, 0.8, w, 2)]
+    const step = [1.2, 0.7, 4.15, 2.8, 0.7, 4.15, 2.8, 0.7, 4.5, 1.2, 0.7, 4.15, 2.8, 0.7, 4.5, 1.2, 0.7, 4.5]
+    const corners = [...shell, ...wall, ...step]
+    const albedo = new Float32Array(corners.length / 3).fill(0)
+    albedo.fill(0.5, (corners.length - step.length) / 3)
+    const sc = scene(corners, [room(0, 0, w, d)], 0, { albedo, portals: [pane], sun: { x: 0, y: 1, z: 0, r: 20, g: 20, b: 20 }, env: { w: 2, h: 2, data: new Float32Array(12) } })
+    const l = solve(sc, 64, 1)
+
+    const n = 16
+    const chart: Chart = { room: 1, o: [0, h, 0], u: [1, 0, 0], v: [0, 0, 1], n: [0, -1, 0], w, h: d, tw: n, th: n, x: 0, y: 0, inside: true }
+    const sum = new Float32Array(n * n * 6)
+    for (let pass = 0; pass < 8; pass++) l.chart(chart, sum, 8, pass)
+    const got = (i: number, j: number) => sum[(j * n + i) * 6 + 4]! / 8
+
+    // The sum done the slow way: rays in every direction, counting those that land on the step.
+    const slow = (x: number, z: number, rays = 60000) => {
+      let on = 0
+      for (let k = 0; k < rays; k++) {
+        const q = Math.sqrt(rand())
+        const a = rand() * 2 * Math.PI
+        if (trace(l.bvh, x, h - 0.004, z, q * Math.cos(a), -Math.sqrt(1 - q * q), q * Math.sin(a), 60) && Math.abs(h - 0.004 - hit.t * Math.sqrt(1 - q * q) - 0.7) < 0.001) on++
+      }
+      return (on / rays) * 20 * 0.5
+    }
+    for (const [i, j] of [[8, 12], [5, 10], [11, 9], [8, 6]] as const) {
+      const near = (got(i, j) + got(i - 1, j) + got(i, j - 1) + got(i - 1, j - 1)) / 4
+      const right = slow((i / n) * w, (j / n) * d)
+      expect(near / right).toBeGreaterThan(0.85)
+      expect(near / right).toBeLessThan(1.15)
+      // Neighbours along the window differ little.
+      expect(Math.abs(got(i, j) - got(i - 1, j)) / near).toBeLessThan(0.25)
+    }
+  })
 })

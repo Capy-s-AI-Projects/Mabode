@@ -17,17 +17,27 @@
  */
 import { buildBvh, hit, trace, visibility, type Bvh } from './bvh'
 import { clampInside, insideOutline, probeGrids, roomAt } from './roomMap'
-import type { BakeScene, Chart, Probes, RoomMap } from './types'
+import type { BakeScene, Chart, Portal, Probes, RoomMap } from './types'
 
 const PATCH = 0.1
 const MASK_BITS = 18
 const PATCHES = 1 << MASK_BITS
 const EPS = 0.004
+/** How far outside a window sunlit things are lights of their own (metres). */
+const REACH = 3
 
 /** Low-discrepancy points: the k-th of a sequence that fills a square evenly. */
 const r2 = (k: number, a: number, b: number): [number, number] => [(a + k * 0.7548776662466927) % 1, (b + k * 0.5698402909980532) % 1]
 
 /** The same directions turned as a whole, differently for each pass, so passes add new information. */
+/** A number between 0 and 1 that looks random but is always the same for these four. */
+function mix(a: number, b: number, c: number, d: number): number {
+  let h = (Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b) ^ Math.imul(c + 1, 0xc2b2ae35) ^ Math.imul(d + 1, 0x27d4eb2f)) | 0
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39)
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296
+}
+
 function turned(dirs: Float32Array, pass: number): Float32Array {
   // About the vertical, then about a level axis, by steps that never repeat.
   const a = pass * 2.399963
@@ -57,6 +67,9 @@ export function sphere(n: number): Float32Array {
   return d
 }
 
+/** How far a pane reaches along a direction, from its middle. */
+const reach = (e: readonly number[], x: number, y: number, z: number) => Math.abs(e[0]! * x + e[1]! * y + e[2]! * z)
+
 export class Light {
   readonly bvh: Bvh
   private readonly normals: Float32Array
@@ -68,16 +81,19 @@ export class Light {
   private readonly keys = new Int32Array(PATCHES)
   private readonly slot = new Int32Array(PATCHES)
   private patches = 0
-  private at = new Float32Array(1 << 16) // x, y, z, nx, ny, nz, room, –
+  private at = new Float32Array(1 << 16) // x, y, z, nx, ny, nz, room, whether it is one of the spots
   private own = new Float32Array(3 << 13) // light from the sun and lamps
   private out = new Float32Array(3 << 13) // all light leaving, over π
   private tint = new Float32Array(3 << 13)
 
   private readonly portalsOf: number[][]
-  /** Sunlit spots indoors: place, the way they face, and the light they pass on (9 numbers each). */
+  /** Sunlit spots, indoors and just outside the windows: place, the way they face, and the light they pass on (9 numbers each). */
   private spots = new Float32Array(0)
-  /** Running total of how strong the spots are, to pick them at random by strength. */
-  private spotSum = new Float32Array(0)
+  /** How strong each spot is, and the room of the window it is at. */
+  private spotSize = new Float32Array(0)
+  private spotRoom = new Uint8Array(0)
+  /** Surfaces near windows and doorways, with the ones each is near (see findSills). */
+  private readonly sills = new Map<number, Portal[]>()
   private seed = 1
 
   constructor(
@@ -107,9 +123,9 @@ export class Light {
   /** Follows the sun in through every window to where it lands. */
   private findSpots() {
     const { sun, portals, albedo } = this.scene
-    if (sun.r + sun.g + sun.b <= 0) return
     const out: number[] = []
-    for (const p of portals) {
+    const rooms: number[] = []
+    for (const p of sun.r + sun.g + sun.b > 0 ? portals : []) {
       const facing = sun.x * p.n[0] + sun.y * p.n[1] + sun.z * p.n[2]
       if (facing <= 0.01) continue
       const w = 2 * Math.hypot(...p.u)
@@ -135,13 +151,160 @@ export class Light {
             nz = -nz
           }
           const f = (facing * area * see * p.clear * (1 - this.scene.clear[tri]!)) / Math.PI
+          rooms.push(p.room)
           out.push(x - sun.x * t + nx * 0.01, y - sun.y * t + ny * 0.01, z - sun.z * t + nz * 0.01, nx, ny, nz, sun.r * f * albedo[tri * 3]!, sun.g * f * albedo[tri * 3 + 1]!, sun.b * f * albedo[tri * 3 + 2]!)
         }
     }
+    this.findSills(out, rooms)
+    this.spotRoom = Uint8Array.from(rooms)
     this.spots = new Float32Array(out)
-    this.spotSum = new Float32Array(out.length / 9)
+    this.spotSize = new Float32Array(out.length / 9)
+    for (let i = 0; i < this.spotSize.length; i++) this.spotSize[i] = out[i * 9 + 6]! + out[i * 9 + 7]! + out[i * 9 + 8]!
+  }
+
+  /**
+   * What lies just outside the windows in the sun and under the sky: sills, steps, the outer frames.
+   * From indoors these are small and glaring, so rays that happen to land on them would leave clouds
+   * on the walls; as lights of their own they are never missed and never counted twice.
+   */
+  private findSills(out: number[], rooms: number[]) {
+    const { sun, portals, albedo, corners, clear } = this.scene
+    const found: number[] = []
+    const at: number[] = []
+    for (let tri = 0; tri < clear.length; tri++) {
+      if (clear[tri]! > 0.5) continue
+      const o = tri * 9
+      const ax = corners[o]!, ay = corners[o + 1]!, az = corners[o + 2]! // prettier-ignore
+      const ux = corners[o + 3]! - ax, uy = corners[o + 4]! - ay, uz = corners[o + 5]! - az // prettier-ignore
+      const vx = corners[o + 6]! - ax, vy = corners[o + 7]! - ay, vz = corners[o + 8]! - az // prettier-ignore
+      const size = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz))
+      const near = portals.filter((p) => Math.hypot(ax - p.c[0], ay - p.c[1], az - p.c[2]) < REACH + size)
+      if (!near.length) continue
+      const area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2
+      if (area < 1e-7) continue
+      this.sills.set(tri, near)
+      // About one to a patch; of the smallest pieces (leaves) only some, which stand in for the rest.
+      // The frame and sill right at a pane matter most, and are narrow.
+      const mx = ax + (ux + vx) / 3, my = ay + (uy + vy) / 3, mz = az + (uz + vz) / 3 // prettier-ignore
+      const beside = size < 3 && near.some((p) => Math.abs((mx - p.c[0]) * p.n[0] + (my - p.c[1]) * p.n[1] + (mz - p.c[2]) * p.n[2]) < 0.25)
+      const want = area / (beside ? 0.004 : PATCH * PATCH)
+      const chance = Math.min(1, Math.max(0.1, want))
+      const n = Math.max(1, Math.min(600, Math.ceil(want)))
+      for (const side of [1, -1]) {
+        const nx = this.normals[tri * 3]! * side, ny = this.normals[tri * 3 + 1]! * side, nz = this.normals[tri * 3 + 2]! * side // prettier-ignore
+        // Facing away from all of every pane: never seen from indoors.
+        if (!near.some((p) => reach(p.u, nx, ny, nz) + reach(p.v, nx, ny, nz) > (ax - p.c[0]) * nx + (ay - p.c[1]) * ny + (az - p.c[2]) * nz + 0.005)) continue
+        if (chance < 1 && this.rand() > chance) continue
+        const f = area / n / chance / Math.PI
+        const facing = Math.max(0, nx * sun.x + ny * sun.y + nz * sun.z)
+        const ja = this.rand()
+        const jb = this.rand()
+        for (let k = 0; k < n; k++) {
+          let [a, b] = r2(k, ja, jb)
+          if (a + b > 1) {
+            a = 1 - a
+            b = 1 - b
+          }
+          const x = ax + ux * a + vx * b + nx * EPS
+          const y = ay + uy * a + vy * b + ny * EPS
+          const z = az + uz * a + vz * b + nz * EPS
+          if (roomAt(this.map, x + nx * 0.05, y + ny * 0.01, z + nz * 0.05) !== 0 || this.sillAt(tri, x, y, z) !== 'outer') continue
+          const room = this.seenFrom(near, x, y, z, nx, ny, nz)
+          if (!room) continue
+          const see = facing > 0 && sun.r + sun.g + sun.b > 0 ? facing * visibility(this.bvh, x, y, z, sun.x, sun.y, sun.z, 200) : 0
+          this.outdoors(nx, ny, nz)
+          this.lamps(x, y, z, nx, ny, nz, 1, -1)
+          const e = this.arriving
+          const l = this.lampLight
+          at.push(room)
+          found.push(x, y, z, nx, ny, nz, (sun.r * see + e[0]! + l[0]!) * f * albedo[tri * 3]!, (sun.g * see + e[1]! + l[1]!) * f * albedo[tri * 3 + 1]!, (sun.b * see + e[2]! + l[2]!) * f * albedo[tri * 3 + 2]!)
+        }
+      }
+    }
+    // A hedge by the window is thousands of leaves: enough of them, each a little stronger.
+    const keep = Math.min(1, 2000 / (found.length / 9))
+    for (let i = 0; i < found.length; i += 9) {
+      if (keep < 1 && this.rand() > keep) continue
+      rooms.push(at[i / 9]!)
+      for (let c = 0; c < 9; c++) out.push(c < 6 ? found[i + c]! : found[i + c]! / keep)
+    }
+  }
+
+  /** The room of the nearest window a place outside can be seen through, or 0 when it cannot be seen from indoors. */
+  private seenFrom(near: readonly Portal[], x: number, y: number, z: number, nx: number, ny: number, nz: number): number {
+    let room = 0
+    let best = Infinity
+    for (const p of near) {
+      const d = Math.hypot(x - p.c[0], y - p.c[1], z - p.c[2])
+      if (d >= best) continue
+      for (let k = 0; k < 6; k++) {
+        const s = (this.rand() * 2 - 1) * 0.94
+        const t = (((k + this.rand()) / 6) * 2 - 1) * 0.94
+        // Just inside the pane.
+        const dx = p.c[0] + p.u[0] * s + p.v[0] * t - p.n[0] * 0.03 - x
+        const dy = p.c[1] + p.u[1] * s + p.v[1] * t - p.n[1] * 0.03 - y
+        const dz = p.c[2] + p.u[2] * s + p.v[2] * t - p.n[2] * 0.03 - z
+        if (dx * nx + dy * ny + dz * nz <= 0.002 || dx * p.n[0] + dy * p.n[1] + dz * p.n[2] >= 0) continue
+        if (visibility(this.bvh, x, y, z, dx, dy, dz, 0.999) <= 0) continue
+        best = d
+        room = p.room
+        break
+      }
+    }
+    return room
+  }
+
+  /** Whether a place outside is one of the spots: beyond the pane, or on its inner side, where the sun that came through is one. */
+  private sillAt(tri: number, x: number, y: number, z: number): 'outer' | 'inner' | null {
+    let inner = false
+    for (const p of this.sills.get(tri) ?? []) {
+      const dx = x - p.c[0], dy = y - p.c[1], dz = z - p.c[2] // prettier-ignore
+      if (dx * dx + dy * dy + dz * dz > REACH * REACH) continue
+      if (dx * p.n[0] + dy * p.n[1] + dz * p.n[2] > 0) return 'outer'
+      const beside = (e: readonly number[]) => Math.abs(dx * e[0]! + dy * e[1]! + dz * e[2]!) > 1.1 * (e[0]! ** 2 + e[1]! ** 2 + e[2]! ** 2)
+      if (!beside(p.u) && !beside(p.v)) inner = true
+    }
+    return inner ? 'inner' : null
+  }
+
+  /**
+   * Running total of how much each sunlit spot is likely to matter at a place (facing `n`, or any
+   * way), for picking them at random. None is ruled out, so that whatever is picked, the average is right.
+   */
+  private weigh(into: Float32Array, room: number, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
+    const s = this.spots
+    const flat = nx || ny || nz
     let sum = 0
-    for (let i = 0; i < this.spotSum.length; i++) this.spotSum[i] = sum += out[i * 9 + 6]! + out[i * 9 + 7]! + out[i * 9 + 8]!
+    for (let i = 0; i < into.length; i++) {
+      const o = i * 9
+      const dx = s[o]! - x, dy = s[o + 1]! - y, dz = s[o + 2]! - z // prettier-ignore
+      const d2 = dx * dx + dy * dy + dz * dz
+      const d = Math.sqrt(d2) || 1
+      const there = Math.max(0.04, -(dx * s[o + 3]! + dy * s[o + 4]! + dz * s[o + 5]!) / d)
+      const here = flat ? Math.max(0.04, (nx * dx + ny * dy + nz * dz) / d) : 1
+      // Through another room's window it only shows when a door is open.
+      const seen = this.spotRoom[i] === room ? 1 : 0.06
+      into[i] = sum += (this.spotSize[i]! * there * here * seen) / Math.max(0.25, d2)
+    }
+  }
+
+  /** Light from `picks` sunlit spots chosen by `sums` (see `weigh`), standing in for all of them. */
+  private pick(sums: Float32Array, picks: number, from: number | null, x: number, y: number, z: number, add: (spot: number, dx: number, dy: number, dz: number, weight: number) => void) {
+    const n = sums.length
+    const all = sums[n - 1]!
+    if (!(all > 0)) return
+    for (let k = 0; k < picks; k++) {
+      const want = ((k + (from ?? this.rand())) / picks) * all
+      let lo = 0
+      let hi = n - 1
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1
+        if (sums[mid]! < want) lo = mid + 1
+        else hi = mid
+      }
+      const chance = ((sums[lo]! - (lo ? sums[lo - 1]! : 0)) / all) * picks
+      if (chance > 0) this.spot(lo, x, y, z, (dx, dy, dz, w) => add(lo, dx, dy, dz, w / chance))
+    }
   }
 
   /** Light from one sunlit spot: calls `add` with the direction to it and how much of its light arrives. */
@@ -214,15 +377,17 @@ export class Light {
     const px = x + nx * EPS
     const py = y + ny * EPS
     const pz = z + nz * EPS
-    const room = roomAt(this.map, x + nx * 0.05, y + ny * 0.05, z + nz * 0.05)
-    this.at.set([px, py, pz, nx, ny, nz, room, 0], i * 8)
+    // A step off the surface, to be clear of the wall; hardly any up or down, or the underside of a door is below the floor.
+    const room = roomAt(this.map, x + nx * 0.05, y + ny * 0.01, z + nz * 0.05)
+    const sill = !this.scene.open && room === 0 ? this.sillAt(tri, x, y, z) : null
+    this.at.set([px, py, pz, nx, ny, nz, room, sill === 'outer' ? 1 : 0], i * 8)
     this.tint.set(this.scene.albedo.subarray(tri * 3, tri * 3 + 3), i * 3)
     // Sunlight, tried at a few spots on the patch so the edge of a sunbeam is not all or nothing.
     const s = this.scene.sun
     let r = 0, g = 0, b = 0 // prettier-ignore
     const facing = nx * s.x + ny * s.y + nz * s.z
     // Indoors with the ceilings on, sunlit spots are lights of their own (see findSpots).
-    if ((this.scene.open || room === 0) && facing > 0 && s.r + s.g + s.b > 0) {
+    if ((this.scene.open || (room === 0 && !sill)) && facing > 0 && s.r + s.g + s.b > 0) {
       let seen = 0
       for (let k = 0; k < 4; k++) {
         const jx = (k & 1 ? 0.25 : -0.25) * PATCH
@@ -287,6 +452,8 @@ export class Light {
   /** Works out the light leaving a patch from its own light and what the probes say arrives there. */
   private settle(i: number) {
     const a = i * 8
+    // Its light comes straight from the spots.
+    if (this.at[a + 7]) return void this.out.fill(0, i * 3, i * 3 + 3)
     this.irradiance(this.at[a + 6]!, this.at[a]!, this.at[a + 1]!, this.at[a + 2]!, this.at[a + 3]!, this.at[a + 4]!, this.at[a + 5]!)
     for (let c = 0; c < 3; c++) this.out[i * 3 + c] = ((this.own[i * 3 + c]! + this.arriving[c]!) * this.tint[i * 3 + c]!) / Math.PI
   }
@@ -353,13 +520,11 @@ export class Light {
    * Light from the sky through one portal, tried at `n × n` spots of the pane. Calls `add` with the
    * direction towards the pane, the light, and how big that part of the pane looks (steradians).
    */
-  private portal(i: number, x: number, y: number, z: number, n: number, add: (dx: number, dy: number, dz: number, weight: number) => void) {
+  private portal(i: number, x: number, y: number, z: number, n: number, add: (dx: number, dy: number, dz: number, weight: number) => void, jitterA = this.rand(), jitterB = this.rand()) {
     const { c, u, v, n: out, clear } = this.scene.portals[i]!
     // Only from the inside of the pane.
     if ((c[0] - x) * out[0] + (c[1] - y) * out[1] + (c[2] - z) * out[2] < 0.01) return
     const cell = (4 * Math.hypot(u[0], u[1], u[2]) * Math.hypot(v[0], v[1], v[2])) / (n * n)
-    const jitterA = this.rand()
-    const jitterB = this.rand()
     for (let a = 0; a < n; a++)
       for (let b = 0; b < n; b++) {
         const s = ((a + jitterA) / n) * 2 - 1
@@ -393,6 +558,7 @@ export class Light {
     const before = pass ? sh.slice() : null
     const landed = new Int32Array(total * rays).fill(-1)
     const base = new Float32Array(sh.length)
+    const near = new Float32Array(this.spotSize.length)
     grids.forEach((g, r) => {
       const room = rooms[r]!
       for (let iz = 0; iz < g.nz; iz++)
@@ -433,7 +599,10 @@ export class Light {
             if (!open)
               for (let i = 0; i < this.scene.portals.length; i++)
                 this.portal(i, x, y, z, this.scene.portals[i]!.room === r + 1 ? 4 : 2, (dx, dy, dz, w) => this.addTo(base, p * 12, dx, dy, dz, this.sky, w))
-            for (let i = 0; i < this.spotSum.length; i++) this.spot(i, x, y, z, (dx, dy, dz, w) => this.addTo(base, p * 12, dx, dy, dz, this.spots, w, i * 9 + 6))
+            if (near.length > 64) {
+              this.weigh(near, r + 1, x, y, z, 0, 0, 0)
+              this.pick(near, 64, null, x, y, z, (i, dx, dy, dz, w) => this.addTo(base, p * 12, dx, dy, dz, this.spots, w, i * 9 + 6))
+            } else for (let i = 0; i < near.length; i++) this.spot(i, x, y, z, (dx, dy, dz, w) => this.addTo(base, p * 12, dx, dy, dz, this.spots, w, i * 9 + 6))
             this.strayLamps(base, p * 12, x, y, z, r + 1)
           }
     })
@@ -569,7 +738,8 @@ export class Light {
     const mv = c.h / c.th
     const portals = this.portalsOf[c.room - 1] ?? []
     const others = this.scene.portals.map((_, i) => i).filter((i) => !portals.includes(i))
-    this.seed = (0x2545f491 ^ (pass * 7919 + c.x * 31 + c.y * 17)) | 1
+    const spot = c.x * 31 + c.y * 17
+    this.seed = (0x2545f491 ^ (pass * 7919 + spot)) | 1
     // Across the rays' spread: along the surface, or round the curve.
     let tux = ux
     let tuz = uz
@@ -581,12 +751,17 @@ export class Light {
       go += this.sky[1]! * w * f
       bo += this.sky[2]! * w * f
     }
+    const sums: Float32Array[] = []
     for (let ty = 0; ty < c.th; ty++)
       for (let tx = 0; tx < c.tw; tx++) {
         const o = (ty * c.tw + tx) * 6
+        // Every texel starts somewhere of its own, and its passes then spread evenly from there: that
+        // settles far sooner than trying new random places each time.
+        const spread = (dim: number) => r2(pass, mix(tx, ty, spot, dim), mix(tx, ty, spot, dim + 1))
         // Somewhere on the texel, a little in from the chart's edges.
-        const a = Math.min(c.w - 0.012, Math.max(0.012, (tx + this.rand()) * mu))
-        const b = Math.min(c.h - 0.012, Math.max(0.012, (ty + this.rand()) * mv))
+        const [ta, tb] = spread(0)
+        const a = Math.min(c.w - 0.012, Math.max(0.012, (tx + ta) * mu))
+        const b = Math.min(c.h - 0.012, Math.max(0.012, (ty + tb) * mv))
         let [ox, , oz] = c.o
         let along = a
         if (c.row) {
@@ -611,8 +786,9 @@ export class Light {
         if (c.inside && inner) [x, z] = clampInside(x, z, inner, 0.012)
         ro = go = bo = 0
         if (!this.scene.open) {
-          for (const i of portals) this.portal(i, x, y, z, 2, add)
-          for (const i of others) this.portal(i, x, y, z, 1, add)
+          const [pa, pb] = spread(2)
+          for (const i of portals) this.portal(i, x, y, z, 2, add, (pa + i * 0.381966) % 1, (pb + i * 0.276393) % 1)
+          for (const i of others) this.portal(i, x, y, z, 1, add, (pa + i * 0.381966) % 1, (pb + i * 0.276393) % 1)
         }
         this.lamps(x, y, z, nx, ny, nz, 2, -1)
         sum[o]! += ro + this.lampLight[0]!
@@ -620,33 +796,22 @@ export class Light {
         sum[o + 2]! += bo + this.lampLight[2]!
         // It is smoothed with the bounced light: it is just as soft.
         let sr = 0, sg = 0, sb = 0 // prettier-ignore
-        // A few of the sunlit spots, picked by how strong they are.
-        const spots = this.spotSum.length
-        if (spots) {
-          const all = this.spotSum[spots - 1]!
-          const picks = Math.min(12, spots)
-          for (let k = 0; k < picks; k++) {
-            const want = ((k + this.rand()) / picks) * all
-            let lo = 0
-            let hi = spots - 1
-            while (lo < hi) {
-              const mid = (lo + hi) >> 1
-              if (this.spotSum[mid]! < want) lo = mid + 1
-              else hi = mid
-            }
-            const q = lo * 9 + 6
-            const chance = ((this.spots[q]! + this.spots[q + 1]! + this.spots[q + 2]!) / all) * picks
-            this.spot(lo, x, y, z, (dx, dy, dz, w) => {
-              const f = (Math.max(0, nx * dx + ny * dy + nz * dz) * w) / chance
-              sr += this.spots[q]! * f
-              sg += this.spots[q + 1]! * f
-              sb += this.spots[q + 2]! * f
-            })
-          }
+        // A few of the sunlit spots, picked by how much they are likely to matter here.
+        if (this.spotSize.length) {
+          // Weighed anew every few texels.
+          const block = tx >> 3
+          if ((ty & 7) === 0 && (tx & 7) === 0) this.weigh((sums[block] ??= new Float32Array(this.spotSize.length)), c.room, x, y, z, nx, ny, nz)
+          this.pick(sums[block]!, 8, (mix(tx, ty, spot, 4) + pass * 0.6180339887498949) % 1, x, y, z, (i, dx, dy, dz, w) => {
+            const f = Math.max(0, nx * dx + ny * dy + nz * dz) * w
+            const q = i * 9 + 6
+            sr += this.spots[q]! * f
+            sg += this.spots[q + 1]! * f
+            sb += this.spots[q + 2]! * f
+          })
         }
         // Bounced light: rays spread like light leaving a matt surface, so each counts the same.
-        const ja = this.rand()
-        const jb = this.rand()
+        const ja = mix(tx, ty, spot, 5)
+        const jb = mix(tx, ty, spot, 6)
         let r = 0, g = 0, bl = 0 // prettier-ignore
         for (let k = 0; k < rays; k++) {
           const [e1, e2] = r2(k + pass * rays, ja, jb)

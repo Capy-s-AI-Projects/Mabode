@@ -12,7 +12,7 @@ import { LIT } from './shading'
 /** Leaves two processor cores for the app itself, and no more than four: a fanless laptop gets warm. */
 const HELPERS = () => Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2))
 const RAYS = 24
-const PASSES = 12
+const PASSES = 8
 /** The first pass good enough to look at. */
 const SHOW_FROM = 0
 
