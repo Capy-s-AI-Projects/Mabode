@@ -16,6 +16,7 @@ import { useNavStore } from '../state/navStore'
 import { useViewStore, wholeHouse } from '../state/viewStore'
 import { setGlow, setDetail } from './materials'
 import { onSceneChanged, shadowsChanged } from './sceneAccess'
+import { useWalk } from '../state/walkStore'
 import { usePlot } from './derived'
 import { show, solve, type Solved } from './light/baker'
 import { collect } from './light/collect'
@@ -199,6 +200,8 @@ export function RoomLight() {
   const sky = useSky()
   const on = lampsOn(lamps, sun) && !plan
   const solved = useRef<Solved | null>(null)
+  /** Whether the light being shown was worked out with the ceilings off. */
+  const litOpen = useRef(true)
   // A drawing has no use for reflections and soft shadows.
   const realistic = useNavStore((s) => s.realistic) && !plan
   useEffect(() => (realistic ? stopRefining : undefined), [realistic])
@@ -244,10 +247,12 @@ export function RoomLight() {
         SPACING,
       )
       solve(home, (out, last) => {
-        const first = !solved.current
+        // Rooms get a fraction of the light once their ceilings are on: brightness follows in the same
+        // frame, or they would be black (or white) for a moment.
+        if (!solved.current || i.open !== litOpen.current) EXPOSURE.jump = true
+        litOpen.current = i.open
         solved.current = out
         show(out)
-        if (first) EXPOSURE.jump = true
         if (last && inputs.current.realistic) refine(out, chartsFor(i.shown, home.map, i.walking), invalidate)
         invalidate()
       })
@@ -270,12 +275,21 @@ export function RoomLight() {
     [],
   )
 
+  // Coming out, the sun is in the rooms at once: too bright for eyes used to the indoors.
+  useLayoutEffect(() => {
+    if (open && !litOpen.current) EXPOSURE.jump = true
+  }, [open])
+
   // Exposure: by the room you stand in, or by the whole home from outside.
   const at = useMemo(() => new Vector3(), [])
   useFrame((_, dt) => {
     const s = solved.current
-    if (!s) return
+    // Going in, the light with the ceilings off stays up until the other is ready.
+    if (!s || (litOpen.current && !open)) return
     camera.getWorldPosition(at)
+    // On the way in from above: the room the walk starts in.
+    const walk = useWalk.getState()
+    if (walking && !walk.inside) at.set(walk.at.x, 1.2, walk.at.z)
     const room = walking ? roomAt(s.home.map, at.x, at.y, at.z) : 0
     const want = exposureFor(s, { inside: walking, open, room, sky })
     if (EXPOSURE.approach(want, dt)) invalidate()
