@@ -23,7 +23,7 @@ import { Ceilings, Floors } from './Floors'
 import { Items } from './Items'
 import { materialFor } from './materials'
 import { Openings } from './Openings'
-import { Roof } from './Roof'
+import { outsideFinish, Roof } from './Roof'
 import { shadowsChanged } from './sceneAccess'
 import { stairWells, type Well } from './stairs'
 import { Trims } from './Trims'
@@ -48,6 +48,22 @@ function useWholeHouse() {
 }
 
 const slabMaterial = new MeshStandardMaterial({ color: '#e8e5df', roughness: 0.95 })
+/** Its top and underside; the sides are drawn in the walls' finish instead (`edgeGeometry`). */
+const slabMaterials = [slabMaterial, new MeshStandardMaterial({ visible: false })]
+
+/** One side of a slab, from p to q along the outside, with the pattern in step with the wall below. */
+function edgeGeometry(p: Vec2, q: Vec2, thickness: number, reach: number): BufferGeometry {
+  const acrossX = Math.abs(q.x - p.x) >= Math.abs(q.z - p.z)
+  const at = [p, q, q, p]
+  const ys = [-thickness, -thickness, 0, 0]
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(at.flatMap((v, i) => [v.x, ys[i]!, v.z]), 3))
+  g.setAttribute('uv', new Float32BufferAttribute(at.flatMap((v, i) => [acrossX ? v.x : v.z, ys[i]! + reach]), 2))
+  // Outlines run counter-clockwise as seen from below, so this way round faces out.
+  g.setIndex([0, 2, 1, 0, 3, 2])
+  g.computeVertexNormals()
+  return g
+}
 
 /**
  * The floor under a storey above the ground: its outline (to the outside of the walls) `slab`
@@ -76,11 +92,22 @@ function Slab({ level, below }: { level: Level; below: Level | undefined }) {
     [level.vertices, level.walls, holes, thickness],
   )
   useEffect(() => () => geometries.forEach((g) => g.dispose()), [geometries])
+  // Outside, its edge is part of the wall: the same finish runs on from the walls below to those above.
+  const reach = below ? below.wallHeight + thickness : 0
+  const edges = useMemo(
+    () => outlinesOf(level).flatMap((o) => o.outer.map((p, i) => ({ geometry: edgeGeometry(p, o.outer[(i + 1) % o.outer.length]!, thickness, reach), finish: outsideFinish(level, o, i) }))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [level.vertices, level.walls, thickness, reach],
+  )
+  useEffect(() => () => edges.forEach((e) => e.geometry.dispose()), [edges])
   useLayoutEffect(shadowsChanged)
   return (
     <group>
       {geometries.map((g, i) => (
-        <mesh key={i} geometry={g} material={slabMaterial} castShadow receiveShadow raycast={() => null} />
+        <mesh key={i} geometry={g} material={slabMaterials} castShadow receiveShadow raycast={() => null} />
+      ))}
+      {edges.map((e, i) => (
+        <mesh key={i} geometry={e.geometry} material={materialFor(e.finish)} castShadow receiveShadow raycast={() => null} />
       ))}
       {wells.map((w, i) => (
         <Railing key={i} well={w} walls={walls} />

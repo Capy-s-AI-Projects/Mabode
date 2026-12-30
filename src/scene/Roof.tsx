@@ -22,8 +22,8 @@ function geometryOf(b: Buf): BufferGeometry {
   return g
 }
 
-/** The finish on the outside of the wall under side `edge` of an outline, so a gable carries it on. */
-function outsideFinish(level: Level, outline: Outline, edge: number): string {
+/** The finish on the outside of the wall along side `edge` of an outline: gables and floor edges carry it on. */
+export function outsideFinish(level: Level, outline: Outline, edge: number): string {
   const a = outline.vertexIds[edge]
   const b = outline.vertexIds[(edge + 1) % outline.vertexIds.length]
   for (const w of Object.values(level.walls)) {
