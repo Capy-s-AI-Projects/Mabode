@@ -323,7 +323,7 @@ export function App() {
         {!walking && <TopBar />}
         {!walking && <LeftRail />}
         {!walking && <Inspector />}
-        <div className="absolute bottom-[4.25rem] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+        <div className="absolute bottom-[4.25rem] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 max-[1320px]:left-[calc(50%-9.5rem)]">
           <PlanHint />
           <ArmedPill />
         </div>

@@ -359,7 +359,8 @@ export function TopBar() {
           <SaveStatus />
         </span>
       </header>
-      <div className="absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2">
+      {/* In the middle; in a narrower window beside Export, clear of a long name. */}
+      <div className="absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2 max-[1240px]:right-32 max-[1240px]:left-auto max-[1240px]:translate-x-0">
         <UndoRedo />
         <ViewSwitch />
         <RealisticSwitch />
