@@ -11,11 +11,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2, type Group } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { DEFAULT_ROOF_FINISH } from '../catalog/finishes'
 import type { Level, Project } from '../document/types'
 import { outlinesOf, slabOf } from '../kernel/levels'
 import { distanceToPolygonEdge, insetPolygon, pointInPolygon } from '../kernel/polygon'
-import { buildRoof } from '../kernel/roof'
 import type { Vec2 } from '../kernel/vec'
 import { activeLevel, LevelScope, useDocStore } from '../state/documentStore'
 import { useViewStore, wholeHouse } from '../state/viewStore'
@@ -25,6 +23,7 @@ import { Ceilings, Floors } from './Floors'
 import { Items } from './Items'
 import { materialFor } from './materials'
 import { Openings } from './Openings'
+import { Roof } from './Roof'
 import { shadowsChanged } from './sceneAccess'
 import { stairWells, type Well } from './stairs'
 import { Walls } from './Walls'
@@ -217,8 +216,19 @@ export function OtherLevels() {
       )}
       {plan && k > 0 && <PlanDim />}
       {k > 0 && (plan || build) && <FloorBelow level={levels[k - 1]!} />}
-      {whole && <Roof project={project} lift={-active.elevation} />}
+      {whole && <OnTop project={project} lift={-active.elevation} />}
     </>
+  )
+}
+
+/** The roof, for looking at only like the floors around the edited one. */
+function OnTop({ project, lift }: { project: Project; lift: number }) {
+  const group = useRef<Group>(null)
+  useLookOnly(group)
+  return (
+    <group ref={group}>
+      <Roof project={project} lift={lift} />
+    </group>
   )
 }
 
@@ -274,48 +284,6 @@ function FloorBelow({ level }: { level: Level }) {
       <lineSegments geometry={lines} raycast={() => null} renderOrder={2}>
         <lineBasicMaterial color={GHOST} transparent opacity={0.55} depthWrite={false} />
       </lineSegments>
-    </group>
-  )
-}
-
-function bufferOf(b: { positions: number[]; uvs: number[]; indices: number[] }): BufferGeometry {
-  const g = new BufferGeometry()
-  g.setAttribute('position', new Float32BufferAttribute(b.positions, 3))
-  g.setAttribute('uv', new Float32BufferAttribute(b.uvs, 2))
-  g.setIndex(b.indices)
-  g.computeVertexNormals()
-  return g
-}
-
-const ROOF_ENDS = '#f1eee8'
-
-/** The roof over the top floor's outline (docs/DESIGN.md §13.5), `lift` above the scene's origin. */
-function Roof({ project, lift }: { project: Project; lift: number }) {
-  const spec = project.roof
-  const top = project.levels.at(-1)!
-  const group = useRef<Group>(null)
-  useLookOnly(group)
-  const parts = useMemo(() => {
-    if (!spec || spec.type === 'none') return []
-    return outlinesOf(top).map((o) => {
-      const r = buildRoof(o.outer, spec)
-      return { roof: bufferOf(r.roof), ends: bufferOf(r.ends) }
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spec, top.vertices, top.walls])
-  useEffect(() => () => parts.forEach((p) => (p.roof.dispose(), p.ends.dispose())), [parts])
-  const material = useMemo(() => materialFor(spec?.finish ?? DEFAULT_ROOF_FINISH, [], { doubleSide: true }), [spec?.finish])
-  const ends = useMemo(() => materialFor(ROOF_ENDS, [], { doubleSide: true }), [])
-  useLayoutEffect(shadowsChanged)
-  if (!parts.length) return null
-  return (
-    <group ref={group} position-y={lift + top.elevation + top.wallHeight}>
-      {parts.map((p, i) => (
-        <group key={i}>
-          <mesh geometry={p.roof} material={material} castShadow receiveShadow />
-          <mesh geometry={p.ends} material={ends} castShadow receiveShadow />
-        </group>
-      ))}
     </group>
   )
 }

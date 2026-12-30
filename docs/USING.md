@@ -117,10 +117,11 @@ floors above are hidden, stairs stop at the top of the walls. In Walk
 view, walk up the stairs to go upstairs and into the stairwell to come back down.
 
 **Roof.** Style → *Roof*: none, flat, gable, hip or lean-to, how steep, how far it overhangs, and
-what covers it (clay tiles, slate, metal, membrane…) in any colour. The roof shows while that tab
-is open, in Walk view and with *Show the floors above and the roof*. Sloped roofs need a
-rectangular top floor for now;
-other shapes get a flat roof.
+what covers it (clay tiles, slate, metal, membrane…) in any colour. Every shape goes on any outline,
+L, T and U shapes too: a gable roof has an upright wall at the end of each wing, a hip roof slopes
+up from every side. Below that you set the colour of the boards along its edge and whether it has
+gutters and downpipes. The roof shows while that tab is open, in Walk view and with *Show the
+floors above and the roof*.
 
 **Tracing a floor plan.** On the start screen, *Trace a floor plan*; or Build → *Plan image* →
 *Add a plan image…*. Pick a PNG, JPG or WebP. Set the scale by clicking two points and typing the

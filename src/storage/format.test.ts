@@ -45,6 +45,13 @@ describe('floors and roofs in project files', () => {
     expect(Object.values(back.levels[0]!.openings).filter((o) => o.kind === 'door' && o.id !== door.id).every((o) => !o.closed)).toBe(true)
   })
 
+  it('keeps the trim colour and the choice of no gutters, and drops nonsense', () => {
+    const raw = JSON.parse(serializeProject(house()))
+    raw.roof = { type: 'gable', pitch: 30, overhang: 0.4, trim: '#2a2b2d', gutters: false }
+    expect(parseProject(JSON.stringify(raw)).roof).toEqual(raw.roof)
+    raw.roof = { type: 'gable', pitch: 30, overhang: 0.4, trim: 7, gutters: 'yes' }
+    expect(parseProject(JSON.stringify(raw)).roof).toEqual({ type: 'gable', pitch: 30, overhang: 0.4 })
+  })
   it('drops a roof it does not understand', () => {
     const raw = JSON.parse(serializeProject(house()))
     raw.roof = { type: 'dome', pitch: 'steep' }

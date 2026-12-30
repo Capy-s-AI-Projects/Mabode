@@ -113,6 +113,8 @@ export function parseProject(json: string): Project {
           pitch: Math.min(60, Math.max(5, num(r.pitch, DEFAULT_ROOF.pitch))),
           overhang: Math.min(2, Math.max(0, num(r.overhang, DEFAULT_ROOF.overhang))),
           ...(typeof r.finish === 'string' ? { finish: r.finish } : {}),
+          ...(typeof r.trim === 'string' ? { trim: r.trim } : {}),
+          ...(r.gutters === false ? { gutters: false } : {}),
         }
       : null
 
