@@ -26,6 +26,8 @@ export interface Project {
   assets?: Record<Id, AssetDef>
   /** Time of day and lamps (Light mode); defaults when absent. */
   light?: LightSettings
+  /** What lies around the home (docs/DESIGN.md §15); a garden when absent. */
+  surroundings?: 'garden' | 'plain' | 'town' | 'coast'
   /** Camera positions saved by name, to come back to and to export from. */
   views?: SavedView[]
   /** The roof on the top floor (docs/DESIGN.md §13.5); none when absent. */

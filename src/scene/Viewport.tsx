@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
-import { EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing'
-import { ToneMappingMode } from 'postprocessing'
-import { PMREMGenerator } from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { EffectComposer, N8AO } from '@react-three/postprocessing'
 import { BuildOverlays } from './BuildOverlays'
 import { CameraRig, type OrbitPose } from './CameraRig'
 import { CutawayController } from './Cutaway'
 import { CutRuntime } from './cutRuntime'
 import { useDerived } from './derived'
-import { Ceilings, Floors, Ground } from './Floors'
+import { Ceilings, Floors } from './Floors'
+import { Ground } from './Ground'
 import { WalkControls, WalkPicker } from './WalkControls'
-import { Atmosphere, Lamps, Sun } from './Lighting'
+import { Atmosphere, RoomLight, Sun } from './Lighting'
+import { GradeEffect } from './light/Grade'
 import { useViewStore } from '../state/viewStore'
 import { activeLevel, useDocStore } from '../state/documentStore'
 import { Items } from './Items'
@@ -31,23 +30,6 @@ import { ToolLayer } from './Tools'
 import { Walls } from './Walls'
 import { Underlay } from './Underlay'
 import { PlanGrid } from './PlanGrid'
-
-/** Soft, neutral image-based light that works offline (no HDR download). */
-function StudioEnvironment() {
-  const gl = useThree((s) => s.gl)
-  const scene = useThree((s) => s.scene)
-  useEffect(() => {
-    const pmrem = new PMREMGenerator(gl)
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    scene.environment = env
-    return () => {
-      scene.environment = null
-      env.dispose()
-      pmrem.dispose()
-    }
-  }, [gl, scene])
-  return null
-}
 
 function Scene() {
   const derived = useDerived()
@@ -69,9 +51,8 @@ function Scene() {
     <>
       <SceneAccessBridge />
       <Atmosphere />
-      <StudioEnvironment />
-      <Sun center={center} />
-      <Lamps />
+      <Sun bounds={derived.bounds} />
+      <RoomLight />
 
       <group position-y={-groundLift}>
         <Ground center={center} />
@@ -113,13 +94,14 @@ function Scene() {
   )
 }
 
-/** Ambient occlusion and tone mapping, lighter on the Smooth setting. */
+/** Contact shadows and the final exposure, lighter on the Smooth setting. */
 function Effects() {
   const smooth = useNavStore((s) => s.quality === 'smooth')
+  const grade = useMemo(() => new GradeEffect(), [])
   return (
     <EffectComposer multisampling={smooth ? 2 : 4} enableNormalPass={false}>
       <N8AO aoRadius={0.6} distanceFalloff={0.6} intensity={2.2} quality={smooth ? 'performance' : 'medium'} halfRes />
-      <ToneMapping mode={ToneMappingMode.AGX} />
+      <primitive object={grade} />
     </EffectComposer>
   )
 }

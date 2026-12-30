@@ -1,0 +1,675 @@
+/**
+ * The light solver (docs/DESIGN.md §15): how much light reaches any point of the home, straight from the sky,
+ * the sun and lamps and after bouncing between surfaces in their own colours.
+ *
+ * - Light from the sky enters a room only through its windows and outside doors ("portals"), which
+ *   are sampled directly; without that, small windows would leave the picture full of noise.
+ * - Sunbeams through those windows land in small, very bright spots. Those spots are found first and
+ *   treated as little lights of their own, for the same reason.
+ * - Where a ray lands, the light leaving that spot is worked out once and remembered ("patches",
+ *   about 10 cm across), so later rays landing there cost nothing more.
+ * - Rooms hold a grid of probes. Bounces are found by passing light between patches and probes a
+ *   few times: the probes light the patches, the patches light the probes.
+ *
+ * The direct light of the sun is left out of what it returns, as the scene draws that live with
+ * sharp shadows. So is the direct light of a room's own lamps in the probes; light maps include it.
+ * Pure: no three.js.
+ */
+import { buildBvh, hit, trace, visibility, type Bvh } from './bvh'
+import { clampInside, insideOutline, probeGrids, roomAt } from './roomMap'
+import type { BakeScene, Chart, Probes, RoomMap } from './types'
+
+const PATCH = 0.1
+const MASK_BITS = 18
+const PATCHES = 1 << MASK_BITS
+const EPS = 0.004
+
+/** Low-discrepancy points: the k-th of a sequence that fills a square evenly. */
+const r2 = (k: number, a: number, b: number): [number, number] => [(a + k * 0.7548776662466927) % 1, (b + k * 0.5698402909980532) % 1]
+
+/** The same directions turned as a whole, differently for each pass, so passes add new information. */
+function turned(dirs: Float32Array, pass: number): Float32Array {
+  // About the vertical, then about a level axis, by steps that never repeat.
+  const a = pass * 2.399963
+  const b = pass * 1.324718
+  const [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)]
+  const out = new Float32Array(dirs.length)
+  for (let i = 0; i < dirs.length; i += 3) {
+    const x = dirs[i]! * ca - dirs[i + 2]! * sa
+    const z = dirs[i]! * sa + dirs[i + 2]! * ca
+    const y = dirs[i + 1]!
+    out[i] = x
+    out[i + 1] = y * cb - z * sb
+    out[i + 2] = y * sb + z * cb
+  }
+  return out
+}
+
+/** Evenly spread directions over the whole sphere. */
+export function sphere(n: number): Float32Array {
+  const d = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (2 * i + 1) / n
+    const r = Math.sqrt(1 - y * y)
+    const a = i * 2.399963229728653
+    d.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3)
+  }
+  return d
+}
+
+export class Light {
+  readonly bvh: Bvh
+  private readonly normals: Float32Array
+  readonly probes: Probes
+  /** Probes that ended up inside something (their neighbours stand in for them). */
+  private valid: Uint8Array
+
+  // Patches: a hash table of small squares of surface.
+  private readonly keys = new Int32Array(PATCHES)
+  private readonly slot = new Int32Array(PATCHES)
+  private patches = 0
+  private at = new Float32Array(1 << 16) // x, y, z, nx, ny, nz, room, –
+  private own = new Float32Array(3 << 13) // light from the sun and lamps
+  private out = new Float32Array(3 << 13) // all light leaving, over π
+  private tint = new Float32Array(3 << 13)
+
+  private readonly portalsOf: number[][]
+  /** Sunlit spots indoors: place, the way they face, and the light they pass on (9 numbers each). */
+  private spots = new Float32Array(0)
+  /** Running total of how strong the spots are, to pick them at random by strength. */
+  private spotSum = new Float32Array(0)
+  private seed = 1
+
+  constructor(
+    readonly scene: BakeScene,
+    readonly map: RoomMap,
+  ) {
+    this.bvh = buildBvh(scene.corners, scene.clear)
+    const n = scene.corners.length / 9
+    this.normals = new Float32Array(n * 3)
+    const c = scene.corners
+    for (let i = 0; i < n; i++) {
+      const o = i * 9
+      const ax = c[o + 3]! - c[o]!, ay = c[o + 4]! - c[o + 1]!, az = c[o + 5]! - c[o + 2]! // prettier-ignore
+      const bx = c[o + 6]! - c[o]!, by = c[o + 7]! - c[o + 1]!, bz = c[o + 8]! - c[o + 2]! // prettier-ignore
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx // prettier-ignore
+      const l = Math.hypot(x, y, z) || 1
+      this.normals.set([x / l, y / l, z / l], i * 3)
+    }
+    const { grids, total } = probeGrids(scene.rooms, scene.spacing)
+    this.probes = { grids, sh: new Float32Array(total * 12) }
+    this.valid = new Uint8Array(total)
+    // Portals of the room itself first; those of other rooms shine in through open doorways.
+    this.portalsOf = [...scene.rooms.keys()].map((r) => scene.portals.map((_, i) => i).filter((i) => scene.portals[i]!.room === r + 1))
+    if (!scene.open) this.findSpots()
+  }
+
+  /** Follows the sun in through every window to where it lands. */
+  private findSpots() {
+    const { sun, portals, albedo } = this.scene
+    if (sun.r + sun.g + sun.b <= 0) return
+    const out: number[] = []
+    for (const p of portals) {
+      const facing = sun.x * p.n[0] + sun.y * p.n[1] + sun.z * p.n[2]
+      if (facing <= 0.01) continue
+      const w = 2 * Math.hypot(...p.u)
+      const h = 2 * Math.hypot(...p.v)
+      const nu = Math.max(2, Math.min(16, Math.round(w / 0.14)))
+      const nv = Math.max(2, Math.min(16, Math.round(h / 0.14)))
+      const area = (w * h) / (nu * nv)
+      for (let i = 0; i < nu; i++)
+        for (let j = 0; j < nv; j++) {
+          const a = ((i + this.rand()) / nu) * 2 - 1
+          const b = ((j + this.rand()) / nv) * 2 - 1
+          const x = p.c[0] + p.u[0] * a + p.v[0] * b
+          const y = p.c[1] + p.u[1] * a + p.v[1] * b
+          const z = p.c[2] + p.u[2] * a + p.v[2] * b
+          const see = visibility(this.bvh, x, y, z, sun.x, sun.y, sun.z, 200)
+          if (see <= 0 || !trace(this.bvh, x, y, z, -sun.x, -sun.y, -sun.z, 60)) continue
+          const t = hit.t
+          const tri = hit.tri
+          let nx = this.normals[tri * 3]!, ny = this.normals[tri * 3 + 1]!, nz = this.normals[tri * 3 + 2]! // prettier-ignore
+          if (nx * sun.x + ny * sun.y + nz * sun.z < 0) {
+            nx = -nx
+            ny = -ny
+            nz = -nz
+          }
+          const f = (facing * area * see * p.clear * (1 - this.scene.clear[tri]!)) / Math.PI
+          out.push(x - sun.x * t + nx * 0.01, y - sun.y * t + ny * 0.01, z - sun.z * t + nz * 0.01, nx, ny, nz, sun.r * f * albedo[tri * 3]!, sun.g * f * albedo[tri * 3 + 1]!, sun.b * f * albedo[tri * 3 + 2]!)
+        }
+    }
+    this.spots = new Float32Array(out)
+    this.spotSum = new Float32Array(out.length / 9)
+    let sum = 0
+    for (let i = 0; i < this.spotSum.length; i++) this.spotSum[i] = sum += out[i * 9 + 6]! + out[i * 9 + 7]! + out[i * 9 + 8]!
+  }
+
+  /** Light from one sunlit spot: calls `add` with the direction to it and how much of its light arrives. */
+  private spot(i: number, x: number, y: number, z: number, add: (dx: number, dy: number, dz: number, weight: number) => void) {
+    const s = this.spots
+    const o = i * 9
+    const dx = s[o]! - x, dy = s[o + 1]! - y, dz = s[o + 2]! - z // prettier-ignore
+    const d2 = dx * dx + dy * dy + dz * dz
+    if (d2 > 225) return
+    const d = Math.sqrt(d2)
+    const cos = -(dx * s[o + 3]! + dy * s[o + 4]! + dz * s[o + 5]!) / d
+    if (cos <= 0) return
+    const see = visibility(this.bvh, x, y, z, dx, dy, dz, 0.999)
+    if (see > 0) add(dx / d, dy / d, dz / d, (cos * see) / Math.max(0.09, d2))
+  }
+
+  private rand() {
+    // xorshift: quick, and the same every time.
+    let s = this.seed
+    s ^= s << 13
+    s ^= s >>> 17
+    s ^= s << 5
+    this.seed = s
+    return (s >>> 0) / 4294967296
+  }
+
+  /** The sky (or the ground, looking down) in a direction, into `sky`. */
+  private readonly sky = new Float32Array(3)
+  private env(x: number, y: number, z: number) {
+    const { w, h, data } = this.scene.env
+    const col = Math.min(w - 1, Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 0.5) * w))
+    const row = Math.min(h - 1, Math.floor((Math.acos(Math.max(-1, Math.min(1, y))) / Math.PI) * h))
+    const o = (row * w + col) * 3
+    this.sky[0] = data[o]!
+    this.sky[1] = data[o + 1]!
+    this.sky[2] = data[o + 2]!
+  }
+
+  /** The patch of surface at a hit, made on first use. */
+  private patch(x: number, y: number, z: number, nx: number, ny: number, nz: number, tri: number): number {
+    const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz) // prettier-ignore
+    const face = ax > ay && ax > az ? (nx > 0 ? 0 : 1) : ay > az ? (ny > 0 ? 2 : 3) : nz > 0 ? 4 : 5
+    // Half a millimetre along the surface's normal keeps flat surfaces from splitting between two layers.
+    const ix = Math.floor((x + nx * 0.01) / PATCH)
+    const iy = Math.floor((y + ny * 0.01) / PATCH)
+    const iz = Math.floor((z + nz * 0.01) / PATCH)
+    const key = ((ix & 1023) | ((iz & 1023) << 10) | ((iy & 255) << 20) | (face << 28)) + 1 || 1
+    let h = (Math.imul(key, 0x9e3779b1) >>> (32 - MASK_BITS)) & (PATCHES - 1)
+    for (let tries = 0; ; tries++) {
+      const k = this.keys[h]
+      if (k === key) return this.slot[h]!
+      if (k === 0) break
+      if (tries > 64) return this.slot[h]!
+      h = (h + 1) & (PATCHES - 1)
+    }
+    const i = this.patches++
+    if (i * 8 + 8 > this.at.length) {
+      const grown = (a: Float32Array<ArrayBuffer>) => {
+        const b = new Float32Array(a.length * 2)
+        b.set(a)
+        return b
+      }
+      this.at = grown(this.at)
+      this.own = grown(this.own)
+      this.out = grown(this.out)
+      this.tint = grown(this.tint)
+    }
+    this.keys[h] = key
+    this.slot[h] = i
+    const px = x + nx * EPS
+    const py = y + ny * EPS
+    const pz = z + nz * EPS
+    const room = roomAt(this.map, x + nx * 0.05, y + ny * 0.05, z + nz * 0.05)
+    this.at.set([px, py, pz, nx, ny, nz, room, 0], i * 8)
+    this.tint.set(this.scene.albedo.subarray(tri * 3, tri * 3 + 3), i * 3)
+    // Sunlight, tried at a few spots on the patch so the edge of a sunbeam is not all or nothing.
+    const s = this.scene.sun
+    let r = 0, g = 0, b = 0 // prettier-ignore
+    const facing = nx * s.x + ny * s.y + nz * s.z
+    // Indoors with the ceilings on, sunlit spots are lights of their own (see findSpots).
+    if ((this.scene.open || room === 0) && facing > 0 && s.r + s.g + s.b > 0) {
+      let seen = 0
+      for (let k = 0; k < 4; k++) {
+        const jx = (k & 1 ? 0.25 : -0.25) * PATCH
+        const jz = (k & 2 ? 0.25 : -0.25) * PATCH
+        const [tx, ty, tz] = face < 2 ? [0, jx, jz] : face < 4 ? [jx, 0, jz] : [jx, jz, 0]
+        seen += visibility(this.bvh, px + tx, py + ty, pz + tz, s.x, s.y, s.z, 200)
+      }
+      const k = (facing * seen) / 4
+      r += s.r * k
+      g += s.g * k
+      b += s.b * k
+    }
+    this.lamps(px, py, pz, nx, ny, nz, 1, -1)
+    this.own[i * 3] = r + this.lampLight[0]!
+    this.own[i * 3 + 1] = g + this.lampLight[1]!
+    this.own[i * 3 + 2] = b + this.lampLight[2]!
+    this.settle(i)
+    return i
+  }
+
+  /** Light from lamps on a small surface, with shadows, into `lampLight`; lamps in room `skip` are left out. */
+  private readonly lampLight = new Float32Array(3)
+  private lamps(x: number, y: number, z: number, nx: number, ny: number, nz: number, samples: number, skip: number) {
+    const out = this.lampLight.fill(0)
+    for (const l of this.scene.lamps) {
+      if (l.room === skip) continue
+      const cx = l.x - x, cy = l.y - y, cz = l.z - z // prettier-ignore
+      const c2 = cx * cx + cy * cy + cz * cz
+      if (c2 > 144) continue
+      // The shade next to a bulb is glaring: for passing light on, nothing counts as closer than this.
+      const least = samples > 1 ? 0.01 : 0.16
+      let sum = 0
+      for (let k = 0; k < samples; k++) {
+        // Somewhere on the glowing part.
+        let dx = cx, dy = cy, dz = cz // prettier-ignore
+        if (samples > 1) {
+          const u = this.rand() * 2 - 1
+          const a = this.rand() * 6.2831853
+          const q = Math.sqrt(1 - u * u) * l.size
+          dx += Math.cos(a) * q
+          dy += u * l.size
+          dz += Math.sin(a) * q
+        }
+        const d = Math.sqrt(Math.max(1e-4, dx * dx + dy * dy + dz * dz))
+        const d2 = Math.max(least, d * d)
+        const facing = (nx * dx + ny * dy + nz * dz) / d
+        if (facing <= 0) continue
+        const e = -dy / d // from the lamp: up is positive
+        const share = l.side * (1 - e * e) + (e > 0 ? l.up : l.down) * e * e
+        const f = (facing * share) / d2
+        if (f * Math.max(l.r, l.g, l.b) < 1e-4) continue
+        // Stop short of the bulb, so the lamp's own shade does not black it out.
+        sum += f * visibility(this.bvh, x, y, z, dx, dy, dz, Math.max(0.3, 1 - (l.size + 0.12) / d))
+      }
+      sum /= samples
+      out[0]! += l.r * sum
+      out[1]! += l.g * sum
+      out[2]! += l.b * sum
+    }
+  }
+
+  /** Works out the light leaving a patch from its own light and what the probes say arrives there. */
+  private settle(i: number) {
+    const a = i * 8
+    this.irradiance(this.at[a + 6]!, this.at[a]!, this.at[a + 1]!, this.at[a + 2]!, this.at[a + 3]!, this.at[a + 4]!, this.at[a + 5]!)
+    for (let c = 0; c < 3; c++) this.out[i * 3 + c] = ((this.own[i * 3 + c]! + this.arriving[c]!) * this.tint[i * 3 + c]!) / Math.PI
+  }
+
+  /** Light arriving on a surface according to the probes, into `arriving`. */
+  readonly arriving = new Float32Array(3)
+  irradiance(room: number, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
+    const e = this.arriving
+    if (room === 0) {
+      // Outside: the open sky and ground.
+      this.outdoors(nx, ny, nz)
+      return
+    }
+    e.fill(0)
+    const g = this.probes.grids[room - 1]
+    if (!g) return
+    const clampTo = (v: number, n: number) => (v < 0 ? 0 : v > n - 1.0001 ? n - 1.0001 : v)
+    const fx = clampTo((x + nx * 0.15 - g.x) / g.sx, g.nx)
+    const fy = clampTo((y + ny * 0.15 - g.y) / g.sy, g.ny)
+    const fz = clampTo((z + nz * 0.15 - g.z) / g.sz, g.nz)
+    const ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz) // prettier-ignore
+    const sh = this.probes.sh
+    for (let k = 0; k < 8; k++) {
+      const wx = k & 1 ? fx - ix : 1 - fx + ix
+      const wy = k & 2 ? fy - iy : 1 - fy + iy
+      const wz = k & 4 ? fz - iz : 1 - fz + iz
+      const w = wx * wy * wz
+      if (w === 0) continue
+      const p = (g.at + ix + (k & 1) + g.nx * (iy + ((k >> 1) & 1) + g.ny * (iz + ((k >> 2) & 1)))) * 12
+      for (let c = 0; c < 3; c++) e[c]! += w * Math.max(0, sh[p + c * 4]! + sh[p + c * 4 + 1]! * nx + sh[p + c * 4 + 2]! * ny + sh[p + c * 4 + 3]! * nz)
+    }
+  }
+
+  private skySh: Float32Array | null = null
+  /** The open sky's light as one probe (12 numbers), for everything outside. */
+  outside(): Float32Array {
+    if (this.skySh) return this.skySh
+    const n = 512
+    const dirs = sphere(n)
+    const sh = new Float32Array(12)
+    for (let k = 0; k < n; k++) {
+      const x = dirs[k * 3]!, y = dirs[k * 3 + 1]!, z = dirs[k * 3 + 2]! // prettier-ignore
+      this.env(x, y, z)
+      this.addTo(sh, 0, x, y, z, this.sky, (4 * Math.PI) / n)
+    }
+    return (this.skySh = sh)
+  }
+  private outdoors(nx: number, ny: number, nz: number) {
+    const sh = this.outside()
+    for (let c = 0; c < 3; c++) this.arriving[c] = Math.max(0, sh[c * 4]! + sh[c * 4 + 1]! * nx + sh[c * 4 + 2]! * ny + sh[c * 4 + 3]! * nz)
+  }
+
+  private addTo(sh: Float32Array, o: number, x: number, y: number, z: number, light: ArrayLike<number>, weight: number, from = 0) {
+    for (let c = 0; c < 3; c++) {
+      const l = light[from + c]! * weight
+      sh[o + c * 4]! += l / 4
+      sh[o + c * 4 + 1]! += (l * x) / 2
+      sh[o + c * 4 + 2]! += (l * y) / 2
+      sh[o + c * 4 + 3]! += (l * z) / 2
+    }
+  }
+
+  /**
+   * Light from the sky through one portal, tried at `n × n` spots of the pane. Calls `add` with the
+   * direction towards the pane, the light, and how big that part of the pane looks (steradians).
+   */
+  private portal(i: number, x: number, y: number, z: number, n: number, add: (dx: number, dy: number, dz: number, weight: number) => void) {
+    const { c, u, v, n: out, clear } = this.scene.portals[i]!
+    // Only from the inside of the pane.
+    if ((c[0] - x) * out[0] + (c[1] - y) * out[1] + (c[2] - z) * out[2] < 0.01) return
+    const cell = (4 * Math.hypot(u[0], u[1], u[2]) * Math.hypot(v[0], v[1], v[2])) / (n * n)
+    const jitterA = this.rand()
+    const jitterB = this.rand()
+    for (let a = 0; a < n; a++)
+      for (let b = 0; b < n; b++) {
+        const s = ((a + jitterA) / n) * 2 - 1
+        const t = ((b + jitterB) / n) * 2 - 1
+        const dx = c[0] + u[0] * s + v[0] * t - x
+        const dy = c[1] + u[1] * s + v[1] * t - y
+        const dz = c[2] + u[2] * s + v[2] * t - z
+        const d2 = dx * dx + dy * dy + dz * dz
+        const d = Math.sqrt(d2)
+        const cos = (dx * out[0] + dy * out[1] + dz * out[2]) / d
+        if (cos <= 0.001) continue
+        const weight = Math.min(6, (cell * cos) / d2) * clear
+        if (weight < 1e-6) continue
+        const see = visibility(this.bvh, x, y, z, dx / d, dy / d, dz / d, 60)
+        if (see <= 0) continue
+        this.env(dx / d, dy / d, dz / d)
+        add(dx / d, dy / d, dz / d, weight * see)
+      }
+  }
+
+  /**
+   * Solves the probes. `rays` go out from each; `bounces` is how many times light is passed on.
+   * Returns the finished probes.
+   */
+  solve(rays = 96, bounces = 4, pass = 0): Probes {
+    const { rooms, open } = this.scene
+    const { grids, sh } = this.probes
+    const total = sh.length / 12
+    const dirs = pass ? turned(sphere(rays), pass) : sphere(rays)
+    // Further passes are averaged with the ones before.
+    const before = pass ? sh.slice() : null
+    const landed = new Int32Array(total * rays).fill(-1)
+    const base = new Float32Array(sh.length)
+    grids.forEach((g, r) => {
+      const room = rooms[r]!
+      for (let iz = 0; iz < g.nz; iz++)
+        for (let iy = 0; iy < g.ny; iy++)
+          for (let ix = 0; ix < g.nx; ix++) {
+            const p = g.at + ix + g.nx * (iy + g.ny * iz)
+            const x = g.x + ix * g.sx
+            const y = g.y + iy * g.sy
+            const z = g.z + iz * g.sz
+            if (!insideOutline(x, z, room.inner)) continue
+            let inside = 0
+            for (let k = 0; k < rays; k++) {
+              const dx = dirs[k * 3]!, dy = dirs[k * 3 + 1]!, dz = dirs[k * 3 + 2]! // prettier-ignore
+              if (!trace(this.bvh, x, y, z, dx, dy, dz, 60)) {
+                if (open) {
+                  this.env(dx, dy, dz)
+                  this.addTo(base, p * 12, dx, dy, dz, this.sky, (4 * Math.PI) / rays)
+                }
+                continue
+              }
+              const t = hit.t
+              const tri = hit.tri
+              let nx = this.normals[tri * 3]!, ny = this.normals[tri * 3 + 1]!, nz = this.normals[tri * 3 + 2]! // prettier-ignore
+              if (nx * dx + ny * dy + nz * dz > 0) {
+                if (t < 0.4) inside++
+                nx = -nx
+                ny = -ny
+                nz = -nz
+              }
+              landed[p * rays + k] = this.patch(x + dx * t, y + dy * t, z + dz * t, nx, ny, nz, tri)
+            }
+            if (inside > rays * 0.35) {
+              landed.fill(-1, p * rays, (p + 1) * rays)
+              base.fill(0, p * 12, p * 12 + 12)
+              continue
+            }
+            this.valid[p] = 1
+            if (!open)
+              for (let i = 0; i < this.scene.portals.length; i++)
+                this.portal(i, x, y, z, this.scene.portals[i]!.room === r + 1 ? 4 : 2, (dx, dy, dz, w) => this.addTo(base, p * 12, dx, dy, dz, this.sky, w))
+            for (let i = 0; i < this.spotSum.length; i++) this.spot(i, x, y, z, (dx, dy, dz, w) => this.addTo(base, p * 12, dx, dy, dz, this.spots, w, i * 9 + 6))
+            this.strayLamps(base, p * 12, x, y, z, r + 1)
+          }
+    })
+    // Pass light round: probes → patches → probes.
+    for (let bounce = 0; bounce < bounces; bounce++) {
+      if (bounce > 0) for (let i = 0; i < this.patches; i++) this.settle(i)
+      sh.set(base)
+      for (let p = 0; p < total; p++) {
+        if (!this.valid[p]) continue
+        for (let k = 0; k < rays; k++) {
+          const i = landed[p * rays + k]!
+          if (i >= 0) this.addTo(sh, p * 12, dirs[k * 3]!, dirs[k * 3 + 1]!, dirs[k * 3 + 2]!, this.out, (4 * Math.PI) / rays, i * 3)
+        }
+      }
+      this.fill()
+      this.smooth()
+    }
+    if (before) for (let i = 0; i < sh.length; i++) sh[i] = (before[i]! * pass + sh[i]!) / (pass + 1)
+    for (let i = 0; i < this.patches; i++) this.settle(i)
+    return this.probes
+  }
+
+  /** Lamps in other rooms shining in through a doorway. (A room's own lamps are drawn live.) */
+  private strayLamps(sh: Float32Array, o: number, x: number, y: number, z: number, room: number) {
+    for (const l of this.scene.lamps) {
+      if (l.room === room) continue
+      const dx = l.x - x, dy = l.y - y, dz = l.z - z // prettier-ignore
+      const d2 = dx * dx + dy * dy + dz * dz
+      if (d2 > 100) continue
+      const d = Math.sqrt(d2)
+      const see = visibility(this.bvh, x, y, z, dx, dy, dz, Math.max(0.3, 1 - (l.size + 0.12) / d))
+      if (see <= 0) continue
+      const e = -dy / d
+      const f = ((l.side * (1 - e * e) + (e > 0 ? l.up : l.down) * e * e) / Math.max(0.04, d2)) * see
+      this.addTo(sh, o, dx / d, dy / d, dz / d, [l.r, l.g, l.b], f)
+    }
+  }
+
+  /** Probes inside walls or furniture take the average of their neighbours, spreading out until none are left. */
+  private fill() {
+    const { grids, sh } = this.probes
+    for (const g of grids) {
+      const n = g.nx * g.ny * g.nz
+      const known = this.valid.slice(g.at, g.at + n)
+      for (let round = 0; round < 24 && known.includes(0); round++) {
+        const now = known.slice()
+        let any = false
+        for (let iz = 0; iz < g.nz; iz++)
+          for (let iy = 0; iy < g.ny; iy++)
+            for (let ix = 0; ix < g.nx; ix++) {
+              const p = ix + g.nx * (iy + g.ny * iz)
+              if (known[p]) continue
+              let count = 0
+              const o = (g.at + p) * 12
+              sh.fill(0, o, o + 12)
+              const add = (ok: boolean, q: number) => {
+                if (!ok || !known[q]) return
+                count++
+                for (let c = 0; c < 12; c++) sh[o + c]! += sh[(g.at + q) * 12 + c]!
+              }
+              add(ix > 0, p - 1)
+              add(ix < g.nx - 1, p + 1)
+              add(iy > 0, p - g.nx)
+              add(iy < g.ny - 1, p + g.nx)
+              add(iz > 0, p - g.nx * g.ny)
+              add(iz < g.nz - 1, p + g.nx * g.ny)
+              if (!count) continue
+              for (let c = 0; c < 12; c++) sh[o + c]! /= count
+              now[p] = 1
+              any = true
+            }
+        known.set(now)
+        if (!any) break
+      }
+    }
+  }
+
+  /** Evens out neighbouring probes a little, which hides the grain of tracing only so many rays. */
+  private smooth() {
+    const { grids, sh } = this.probes
+    for (const g of grids) {
+      const steps = [
+        [g.nx, 1],
+        [g.ny, g.nx],
+        [g.nz, g.nx * g.ny],
+      ] as const
+      const total = g.nx * g.ny * g.nz
+      for (const [n, step] of steps) {
+        const line = new Float32Array(n * 12)
+        for (let start = 0; start < total; start++) {
+          if (Math.floor(start / step) % n !== 0) continue
+          for (let i = 0; i < n; i++) line.set(sh.subarray((g.at + start + i * step) * 12, (g.at + start + i * step) * 12 + 12), i * 12)
+          for (let i = 0; i < n; i++) {
+            const a = Math.max(0, i - 1) * 12
+            const b = Math.min(n - 1, i + 1) * 12
+            const o = (g.at + start + i * step) * 12
+            for (let c = 0; c < 12; c++) sh[o + c] = line[i * 12 + c]! * 0.6 + (line[a + c]! + line[b + c]!) * 0.2
+          }
+        }
+      }
+    }
+  }
+
+  /** Average light in each room (red, green, blue: what an ordinary surface gets), for choosing the exposure. */
+  brightness(): Float32Array {
+    const { grids, sh } = this.probes
+    const out = new Float32Array(grids.length * 3)
+    grids.forEach((g, r) => {
+      const sum = [0, 0, 0]
+      let n = 0
+      for (let p = g.at; p < g.at + g.nx * g.ny * g.nz; p++) {
+        if (!this.valid[p]) continue
+        // The middle of the range as the eye sees it, not the average: a sunlit corner counts for little.
+        for (let c = 0; c < 3; c++) sum[c]! += Math.log(1e-4 + sh[p * 12 + c * 4]!)
+        n++
+      }
+      if (n) for (let c = 0; c < 3; c++) out[r * 3 + c] = Math.exp(sum[c]! / n)
+    })
+    return out
+  }
+
+  /**
+   * One pass over a chart's light map: adds `rays` more samples per texel to `sum` (6 numbers per
+   * texel: straight from sky and lamps, then bounced). Call it again to sharpen the result.
+   */
+  chart(c: Chart, sum: Float32Array, rays: number, pass: number) {
+    const inner = this.scene.rooms[c.room - 1]?.inner
+    const [nx, ny, nz] = c.n
+    // Two directions along the surface.
+    const [ux, uy, uz] = c.u
+    const [vx, vy, vz] = c.v
+    const mu = c.w / c.tw
+    const mv = c.h / c.th
+    const portals = this.portalsOf[c.room - 1] ?? []
+    const others = this.scene.portals.map((_, i) => i).filter((i) => !portals.includes(i))
+    this.seed = (0x2545f491 ^ (pass * 7919 + c.x * 31 + c.y * 17)) | 1
+    let ro = 0, go = 0, bo = 0 // prettier-ignore
+    const add = (dx: number, dy: number, dz: number, w: number) => {
+      const f = nx * dx + ny * dy + nz * dz
+      if (f <= 0) return
+      ro += this.sky[0]! * w * f
+      go += this.sky[1]! * w * f
+      bo += this.sky[2]! * w * f
+    }
+    for (let ty = 0; ty < c.th; ty++)
+      for (let tx = 0; tx < c.tw; tx++) {
+        const o = (ty * c.tw + tx) * 6
+        // Somewhere on the texel, a little in from the chart's edges.
+        const a = Math.min(c.w - 0.012, Math.max(0.012, (tx + this.rand()) * mu))
+        const b = Math.min(c.h - 0.012, Math.max(0.012, (ty + this.rand()) * mv))
+        let x = c.o[0] + ux * a + vx * b + nx * EPS
+        const y = c.o[1] + uy * a + vy * b + ny * EPS
+        let z = c.o[2] + uz * a + vz * b + nz * EPS
+        if (c.inside && inner) [x, z] = clampInside(x, z, inner, 0.012)
+        ro = go = bo = 0
+        if (!this.scene.open) {
+          for (const i of portals) this.portal(i, x, y, z, 2, add)
+          for (const i of others) this.portal(i, x, y, z, 1, add)
+        }
+        // A few of the sunlit spots, picked by how strong they are.
+        const spots = this.spotSum.length
+        if (spots) {
+          const all = this.spotSum[spots - 1]!
+          const picks = Math.min(6, spots)
+          for (let k = 0; k < picks; k++) {
+            const want = ((k + this.rand()) / picks) * all
+            let lo = 0
+            let hi = spots - 1
+            while (lo < hi) {
+              const mid = (lo + hi) >> 1
+              if (this.spotSum[mid]! < want) lo = mid + 1
+              else hi = mid
+            }
+            const q = lo * 9 + 6
+            const chance = ((this.spots[q]! + this.spots[q + 1]! + this.spots[q + 2]!) / all) * picks
+            this.spot(lo, x, y, z, (dx, dy, dz, w) => {
+              const f = (Math.max(0, nx * dx + ny * dy + nz * dz) * w) / chance
+              ro += this.spots[q]! * f
+              go += this.spots[q + 1]! * f
+              bo += this.spots[q + 2]! * f
+            })
+          }
+        }
+        this.lamps(x, y, z, nx, ny, nz, 2, -1)
+        sum[o]! += ro + this.lampLight[0]!
+        sum[o + 1]! += go + this.lampLight[1]!
+        sum[o + 2]! += bo + this.lampLight[2]!
+        // Bounced light: rays spread like light leaving a matt surface, so each counts the same.
+        const ja = this.rand()
+        const jb = this.rand()
+        let r = 0, g = 0, bl = 0 // prettier-ignore
+        for (let k = 0; k < rays; k++) {
+          const [e1, e2] = r2(k + pass * rays, ja, jb)
+          const q = Math.sqrt(e1)
+          const phi = 6.283185307179586 * e2
+          const s = q * Math.cos(phi)
+          const t = q * Math.sin(phi)
+          const up = Math.sqrt(Math.max(0, 1 - e1))
+          const dx = ux * s + vx * t + nx * up
+          const dy = uy * s + vy * t + ny * up
+          const dz = uz * s + vz * t + nz * up
+          if (!trace(this.bvh, x, y, z, dx, dy, dz, 60)) {
+            if (this.scene.open) {
+              this.env(dx, dy, dz)
+              r += this.sky[0]!
+              g += this.sky[1]!
+              bl += this.sky[2]!
+            }
+            continue
+          }
+          const d = hit.t
+          const tri = hit.tri
+          let hx = this.normals[tri * 3]!, hy = this.normals[tri * 3 + 1]!, hz = this.normals[tri * 3 + 2]! // prettier-ignore
+          if (hx * dx + hy * dy + hz * dz > 0) {
+            hx = -hx
+            hy = -hy
+            hz = -hz
+          }
+          const i = this.patch(x + dx * d, y + dy * d, z + dz * d, hx, hy, hz, tri) * 3
+          r += this.out[i]!
+          g += this.out[i + 1]!
+          bl += this.out[i + 2]!
+        }
+        const w = Math.PI / rays
+        sum[o + 3]! += r * w
+        sum[o + 4]! += g * w
+        sum[o + 5]! += bl * w
+      }
+  }
+
+  /** Takes over probes solved elsewhere (each worker traces its own light maps from the same probes). */
+  adopt(sh: Float32Array) {
+    this.probes.sh.set(sh)
+  }
+
+  get size() {
+    return { triangles: this.bvh.ids.length, patches: this.patches, probes: this.probes.sh.length / 12 }
+  }
+}

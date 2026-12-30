@@ -1,10 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo } from 'react'
-import { MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three'
+import { ExtrudeGeometry, FrontSide, MeshBasicMaterial, MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import type { Room } from '../document/types'
 import { useViewStore } from '../state/viewStore'
 import { focusSphere, roomSphere } from './CameraRig'
-import { useSun } from './Lighting'
 import { materialFor } from './materials'
 import { cmdUpdateRoom } from '../document/commands'
 import { levelIn, useDocStore, useLevelScope } from '../state/documentStore'
@@ -16,6 +15,10 @@ import { isArmed, pressFor, wasClick } from './pressing'
 import { shadowsChanged } from './sceneAccess'
 import { useTrace } from '../state/underlay'
 
+/** Not drawn, but stops the sun. */
+const LID = new MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+LID.shadowSide = FrontSide
+const LID_HEIGHT = 0.12
 
 const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Room; selected: boolean; holes: readonly Vec2[][] }) {
   const controls = useThree((s) => s.controls)
@@ -107,21 +110,24 @@ export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
         // Turned to face down; (x, z) here so the turn does not mirror it.
         const g = new ShapeGeometry(new Shape(r.polygon.map((p) => new Vector2(p.x, p.z))))
         g.rotateX(Math.PI / 2)
-        return { key: r.key, g }
+        // A lid with some thickness keeps the sun out where a thin sheet would let a line of it in.
+        const lid = new ExtrudeGeometry(new Shape(r.polygon.map((p) => new Vector2(p.x, -p.z))), { depth: LID_HEIGHT, bevelEnabled: false })
+        lid.rotateX(-Math.PI / 2)
+        return { key: r.key, g, lid }
       }),
     [rooms],
   )
-  useEffect(() => () => geometries.forEach((x) => x.g.dispose()), [geometries])
-  // Lit from below in reality (bounced daylight); a little glow stands in for that, fading at night.
-  const daylight = useSun().daylight
-  const material = useMemo(() => new MeshStandardMaterial({ color: '#f4f2ee', emissive: '#f4f2ee', roughness: 1 }), [])
+  useEffect(() => () => geometries.forEach((x) => (x.g.dispose(), x.lid.dispose())), [geometries])
+  const material = useMemo(() => new MeshStandardMaterial({ color: '#f4f2ee', roughness: 1 }), [])
   useLayoutEffect(shadowsChanged)
-  material.emissiveIntensity = 0.04 + 0.46 * daylight
   useEffect(() => () => material.dispose(), [material])
   return (
     <group position-y={height}>
-      {geometries.map(({ key, g }) => (
-        <mesh key={key} geometry={g} material={material} receiveShadow raycast={() => null} />
+      {geometries.map(({ key, g, lid }) => (
+        <group key={key}>
+          <mesh geometry={g} material={material} castShadow receiveShadow raycast={() => null} />
+          <mesh geometry={lid} material={LID} castShadow raycast={() => null} userData={{ noBake: true }} />
+        </group>
       ))}
     </group>
   )
@@ -143,24 +149,5 @@ export function Floors({ rooms }: { rooms: Room[] }) {
         <RoomFloor key={r.key} room={r} selected={!scope && selection?.kind === 'room' && selection.id === r.key} holes={holes} />
       ))}
     </group>
-  )
-}
-
-/** A large neutral ground so the home does not float in space. */
-export function Ground({ center }: { center: { x: number; z: number } }) {
-  const select = useViewStore((s) => s.select)
-  return (
-    <mesh
-      rotation-x={-Math.PI / 2}
-      position={[center.x, -0.005, center.z]}
-      receiveShadow
-      onClick={(e) => {
-        e.stopPropagation()
-        if (wasClick(e) && !isArmed()) select(null)
-      }}
-    >
-      <circleGeometry args={[300, 64]} />
-      <meshStandardMaterial color="#e4e0d9" roughness={1} />
-    </mesh>
   )
 }

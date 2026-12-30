@@ -47,6 +47,8 @@ SETS = {
     'leather': {'make': polyhaven('brown_leather'), 'px': 1024},
     # Plants. The UVs of leaves run 0..1, so the tile is "one metre".
     'leaf': {'make': leaf, 'px': 1024, 'normal_px': 512, 'arm_px': 256},
+    # Outside
+    'lawn': {'make': ambientcg('Grass004', size=(2.4, 2.4), even=0.85), 'px': 1024, 'arm': False},
     # Walls and floors
     'planks': {'make': polyhaven('laminate_floor_03', rotate=True)},
     'plaster': {'make': polyhaven('beige_wall_001'), 'px': 1024, 'contrast': 0.5},

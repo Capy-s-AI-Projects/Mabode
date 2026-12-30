@@ -6,9 +6,10 @@
  *
  * Materials are shared per (finish, clipping planes): wall-hosted things clip with their wall.
  */
-import { CanvasTexture, Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Plane, type Texture } from 'three'
+import { CanvasTexture, Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Plane, type Texture, FrontSide } from 'three'
 import { finish } from '../catalog/finishes'
 import type { Finish, Pattern, TwoTonePattern } from '../catalog/types'
+import { lightMaterial } from './light/shading'
 import { dropOtherDetail, loadSet, setTextureDetail, swatchesVersion, swatchImage, TEXTURE_SETS, type Detail } from './textures'
 
 const SIZE = 512
@@ -728,8 +729,8 @@ function patternTexture(p: Pattern): Texture | null {
 const materials = new Map<string, MeshStandardMaterial>()
 
 /** A shared material for a finish (id or colour), clipped by `planes` when given. */
-export function materialFor(finishId: string, planes: readonly Plane[] = [], opts: { doubleSide?: boolean; tag?: string } = {}): MeshStandardMaterial {
-  const key = `${finishId}|${planes.map(planeId).join(',')}|${opts.doubleSide ? 2 : 1}|${opts.tag ?? ''}`
+export function materialFor(finishId: string, planes: readonly Plane[] = [], opts: { doubleSide?: boolean; tag?: string; wall?: boolean } = {}): MeshStandardMaterial {
+  const key = `${finishId}|${planes.map(planeId).join(',')}|${opts.doubleSide ? 2 : 1}|${opts.wall ? 'w' : ''}|${opts.tag ?? ''}`
   let m = materials.get(key)
   if (m) return m
   const f = finish(finishId)
@@ -741,6 +742,11 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
   }
   m = f.sheen ? new MeshPhysicalMaterial({ ...settings, sheen: f.sheen, sheenRoughness: 0.45, sheenColor: new Color(f.color).lerp(WHITE, 0.35) }) : new MeshStandardMaterial(settings)
   if (opts.doubleSide) m.side = DoubleSide
+  // Walls stop the sun with the side it shines on. (By default the far side does, which leaves a thin
+  // bright line where a wall meets the floor.)
+  if (opts.wall) m.shadowSide = FrontSide
+  // The colour light bounces off it with, whatever its texture does to `color` (see light/collect.ts).
+  m.userData.tone = new Color(f.color).lerp(new Color(f.secondary ?? f.color), f.twoTone ? 0.35 : 0)
   if (f.twoTone && f.pattern && isTwoTone(f.pattern)) printPattern(m, f)
   else if (f.pattern && !f.texture) {
     const tex = patternTexture(f.pattern)
@@ -827,6 +833,7 @@ function printPattern(m: MeshStandardMaterial, f: Finish) {
     groundColor: { value: new Color(f.color) },
   }
   m.onBeforeCompile = (shader) => {
+    lightMaterial(m, shader)
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vFigureUv;\nuniform float figureScale;')

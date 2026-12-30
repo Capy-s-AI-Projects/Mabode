@@ -179,6 +179,16 @@ export function startDrag(start: { clientX: number; clientY: number; pointerType
 export function shadowsChanged() {
   const s = scene()
   if (s) s.gl.shadowMap.needsUpdate = true
+  for (const l of changes) l()
+}
+
+const changes = new Set<() => void>()
+/** Told whenever something that casts a shadow changed, so the light in the rooms can follow. */
+export function onSceneChanged(l: () => void) {
+  changes.add(l)
+  return () => {
+    changes.delete(l)
+  }
 }
 
 /** A small PNG of the current view for the project file, or null if the scene is not ready. */

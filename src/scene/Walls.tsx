@@ -76,7 +76,7 @@ const WallMesh = memo(function WallMesh({ id, solid, runtime, selected, finish }
   const left = (previewSide === 'left' && brushFinish) || (finish?.left ?? DEFAULT_WALL_FINISH)
   const right = (previewSide === 'right' && brushFinish) || (finish?.right ?? DEFAULT_WALL_FINISH)
   const materials = useMemo(
-    () => [materialFor(left, [plane], { tag: id }), materialFor(right, [plane], { tag: id }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: id })],
+    () => [materialFor(left, [plane], { tag: id, wall: true }), materialFor(right, [plane], { tag: id, wall: true }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: id, wall: true })],
     [left, right, plane, id],
   )
   useEffect(invalidate, [selected, invalidate])

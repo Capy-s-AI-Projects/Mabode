@@ -167,7 +167,7 @@ const OpeningModel = memo(function OpeningModel({ opening, a, b, thickness, plan
       onDoubleClick={stop}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
-      userData={opening.kind === 'door' ? { doorId: opening.id } : undefined}
+      userData={{ ...(opening.kind === 'door' ? { doorId: opening.id } : {}), ...(opening.kind === 'window' || !opening.closed ? { portal: { hw: opening.width / 2 - 0.05, hh: opening.height / 2 - 0.05, y: opening.height / 2, clear: opening.kind === 'window' ? 0.72 : 1 } } : {}) }}
     >
       {parts.map((p, i) => (
         <mesh key={i} position={p.pos} scale={p.size} material={materials[p.mat]} raycast={raycast} castShadow={p.mat !== 'glass'} receiveShadow>
