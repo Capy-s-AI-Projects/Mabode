@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo } from 'react'
-import { ExtrudeGeometry, FrontSide, MeshBasicMaterial, MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three'
+import { ExtrudeGeometry, FrontSide, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import type { Room } from '../document/types'
 import { useViewStore } from '../state/viewStore'
@@ -105,9 +105,8 @@ const RoomFloor = memo(function RoomFloor({ room, level, selected, holes }: { ro
   )
 })
 
-function Ceiling({ geometry, chart }: { geometry: ShapeGeometry; chart: string }) {
-  const material = useMemo(() => new MeshStandardMaterial({ color: '#f4f2ee', roughness: 1 }), [])
-  useEffect(() => () => material.dispose(), [material])
+function Ceiling({ geometry, chart, finish }: { geometry: ShapeGeometry; chart: string; finish: string }) {
+  const material = useMemo(() => materialFor(finish, [], { tag: chart }), [finish, chart])
   useChart(material, chart)
   return <mesh geometry={geometry} material={material} castShadow receiveShadow raycast={() => null} />
 }
@@ -125,7 +124,7 @@ export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
         // A lid with some thickness keeps the sun out where a thin sheet would let a line of it in.
         const lid = new ExtrudeGeometry(new Shape(r.polygon.map((p) => new Vector2(p.x, -p.z))), { depth: LID_HEIGHT, bevelEnabled: false })
         lid.rotateX(-Math.PI / 2)
-        return { key: r.key, g, lid }
+        return { key: r.key, g, lid, finish: r.ceiling }
       }),
     [rooms],
   )
@@ -133,9 +132,9 @@ export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
   useLayoutEffect(shadowsChanged)
   return (
     <group position-y={height}>
-      {geometries.map(({ key, g, lid }) => (
+      {geometries.map(({ key, g, lid, finish }) => (
         <group key={key}>
-          <Ceiling geometry={g} chart={ceilingKey(level, key)} />
+          <Ceiling geometry={g} chart={ceilingKey(level, key)} finish={finish} />
           <mesh geometry={lid} material={LID} castShadow raycast={() => null} userData={{ noBake: true }} />
         </group>
       ))}

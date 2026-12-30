@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, PencilRuler, Copy, DoorClosed, DoorOpen, FlipHorizontal2, FlipVertical2, Group, Lock, RotateCw, Scissors, Trash2, Ungroup, Unlock, Upload, X } from 'lucide-react'
+import { PencilRuler, Copy, DoorClosed, DoorOpen, FlipHorizontal2, FlipVertical2, Group, Lock, RotateCw, Scissors, Trash2, Ungroup, Unlock, Upload, X } from 'lucide-react'
 import { pickModelFiles } from '../state/importer'
 import type { ReactNode } from 'react'
 import {
@@ -24,8 +24,8 @@ import type { Item, ItemPlacement, Room } from '../document/types'
 import { slotFinish } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
 import { FLOOR_TEXTURES, specialTexture, texturesFor, WALL_TEXTURES } from '../catalog/finishes'
-import { finishPreview } from '../scene/materials'
-import { describeFinish, FinishEditor } from './ColourPicker'
+import { FinishSection, finishLive, previewLive } from './FinishSection'
+import { RoomTrimSection } from './RoomTrimSection'
 import { duplicate, group, rotateQuarter, setPlacement, toggleLock, ungroup } from './itemActions'
 import { canOpenInDesigner, designFromItem } from '../state/designer'
 import { wallLength, wallsAt } from '../kernel/graph'
@@ -38,49 +38,12 @@ import { formatDims, formatSize } from '../kernel/units'
 import { describeItems } from '../document/labels'
 import { useViewStore, type Selection } from '../state/viewStore'
 import { NumberField } from './fields'
+import { LampSection } from './LampSection'
+import { isLamp } from '../scene/light/lamps'
 import { LookButtons } from './LookButtons'
 import { lookOfRoom } from '../document/look'
 
 const apply = (label: string, recipe: Recipe) => useDocStore.getState().apply(label, recipe)
-
-/**
- * One surface's finish, collapsed to a line ("Upholstery · Woven fabric · Oatmeal" with a picture)
- * and opened to the texture list and colours.
- */
-function FinishSection({
-  label,
-  value,
-  textures,
-  startOpen = false,
-  onPick,
-  onPreview,
-}: {
-  label: string
-  value: string
-  textures: readonly string[]
-  startOpen?: boolean
-  onPick: (value: string) => void
-  onPreview?: (value: string | null) => void
-}) {
-  const [open, setOpen] = useState(startOpen)
-  return (
-    <div className="rounded-lg ring-1 ring-line">
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-sunken" aria-expanded={open}>
-        <img src={finishPreview(value, 56)} alt="" className="h-8 w-8 shrink-0 rounded-md ring-1 ring-black/10" draggable={false} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs text-muted">{label}</span>
-          <span className="block truncate text-ink">{describeFinish(value)}</span>
-        </span>
-        <ChevronDown size={14} className={`shrink-0 text-muted ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <div className="px-2 pt-1 pb-2.5">
-          <FinishEditor value={value} textures={textures} onPick={onPick} onPreview={onPreview} />
-        </div>
-      )}
-    </div>
-  )
-}
 
 /** All the walls of a room at once (their sides facing into it). */
 function RoomWalls({ room }: { room: Room }) {
@@ -88,20 +51,6 @@ function RoomWalls({ room }: { room: Room }) {
   const value = lookOfRoom(useLevel(), room).walls
   const paint = (f: string) => finishLive('Change the walls', cmdPaintRoomWalls(room.polygon, f))
   return <FinishSection label="All its walls" value={value} textures={WALL_TEXTURES} onPick={paint} onPreview={(f) => previewLive(f ? cmdPaintRoomWalls(room.polygon, f) : null)} />
-}
-
-/** Shows a colour live while the colour picker moves; one undo step when it closes. */
-function previewLive(recipe: Recipe | null) {
-  const doc = useDocStore.getState()
-  if (!recipe) return void (doc.txBase && doc.cancel())
-  if (!doc.txBase) doc.begin()
-  doc.preview(recipe)
-}
-function finishLive(label: string, recipe: Recipe) {
-  const doc = useDocStore.getState()
-  if (!doc.txBase) return apply(label, recipe)
-  doc.preview(recipe)
-  doc.commit(label)
 }
 
 function Panel({ title, subtitle, children, onDelete }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode; onDelete?: () => void }) {
@@ -276,6 +225,7 @@ function RoomInspector({ roomKey }: { roomKey: string }) {
         onPreview={(f) => previewLive(f ? cmdUpdateRoom(roomKey, { floor: f }) : null)}
       />
       <RoomWalls room={room} />
+      <RoomTrimSection room={room} />
       <LookButtons />
     </Panel>
   )
@@ -388,6 +338,7 @@ function ItemInspector({ ids }: { ids: string[] }) {
     return (
       <Panel title={`${items.length} items`} subtitle={grouped ? 'Grouped' : 'Shift-click to add or remove'} onDelete={() => deleteSelection({ kind: 'items', ids })}>
         <PlacementControl ids={ids} value={kinds.size === 1 ? [...kinds][0]! : null} />
+        {items.every((i) => isLamp(i.assetId)) && <LampSection lamps={items} />}
         {actions}
       </Panel>
     )
@@ -411,6 +362,7 @@ function ItemInspector({ ids }: { ids: string[] }) {
         <NumberField label="Height above floor" value={item.position.y} unit="cm" min={0} max={10} onCommit={(v) => apply(`Raise ${(item.label ?? asset?.name ?? 'item').toLowerCase()}`, cmdUpdateItem(item.id, { y: v }))} />
       )}
       {placementOf(item, asset) === 'free' && <p className="text-xs text-muted">Drag the coloured arrows to move it along one direction, up and down too. Snapping and overlaps are off.</p>}
+      {isLamp(item.assetId) && <LampSection lamps={items} />}
       {asset?.materialSlots.map((slot, i) => {
         const set = (f: string) => cmdSetItemMaterial([item.id], slot.slot, f)
         return (

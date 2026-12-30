@@ -8,13 +8,13 @@ import { slotFinish } from '../catalog/manifest'
 import type { AssetDef } from '../catalog/types'
 import type { Vec2 } from '../kernel/vec'
 import { cmdPaintRoomWalls, cmdUpdateRoom, roomWallSides } from './commands'
-import type { Item, Level, RoomKey } from './types'
+import type { Item, Level, RoomKey, RoomTrim } from './types'
 import type { Recipe } from '../state/documentStore'
 
 export type RoomLook = Extract<Look, { kind: 'room' }>
 export type Look =
   | { kind: 'item'; name: string; slots: Record<string, string> }
-  | { kind: 'room'; name: string; floor: string; walls: string }
+  | { kind: 'room'; name: string; floor: string; walls: string; ceiling?: string; trim?: RoomTrim }
 
 /** The finish of every part of an item that can be changed; null when it has none. */
 export function lookOfItem(item: Item, asset: AssetDef): Look | null {
@@ -35,7 +35,7 @@ export function lookFor(asset: AssetDef, look: Look): Record<string, string> | n
 }
 
 /** A room's floor, and the finish most of its walls have (measured along them). */
-export function lookOfRoom(level: Level, room: { name: string; floor: string; polygon: Vec2[] }): RoomLook {
+export function lookOfRoom(level: Level, room: { name: string; floor: string; polygon: Vec2[]; ceiling?: string; trim?: RoomTrim }): RoomLook {
   const metres = new Map<string, number>()
   for (const { wallId, side } of roomWallSides(level, room.polygon)) {
     const w = level.walls[wallId]!
@@ -45,13 +45,13 @@ export function lookOfRoom(level: Level, room: { name: string; floor: string; po
     metres.set(f, (metres.get(f) ?? 0) + Math.hypot(b.x - a.x, b.z - a.z))
   }
   const walls = [...metres].sort((a, b) => b[1] - a[1])[0]?.[0] ?? DEFAULT_WALL_FINISH
-  return { kind: 'room', name: room.name.toLowerCase(), floor: room.floor, walls }
+  return { kind: 'room', name: room.name.toLowerCase(), floor: room.floor, walls, ...(room.ceiling ? { ceiling: room.ceiling } : {}), ...(room.trim ? { trim: room.trim } : {}) }
 }
 
-/** Gives a room another room's floor and walls. */
+/** Gives a room another room's floor, walls, ceiling and trim. */
 export const cmdPasteRoomLook =
   (key: RoomKey, polygon: Vec2[], look: RoomLook): Recipe =>
   (p) => {
-    cmdUpdateRoom(key, { floor: look.floor })(p)
+    cmdUpdateRoom(key, { floor: look.floor, ...(look.ceiling ? { ceiling: look.ceiling } : {}), ...(look.trim ? { trim: look.trim } : {}) })(p)
     cmdPaintRoomWalls(polygon, look.walls)(p)
   }

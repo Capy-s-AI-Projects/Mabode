@@ -6,11 +6,9 @@
  * Brightness is relative: a clear sky at noon is about 1, the sun lays about 5 on the ground.
  */
 import { BackSide, Color, DataTexture, FloatType, HalfFloatType, Mesh, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
+import { SURROUNDINGS, type Surroundings } from '../../document/types'
 import type { SunState } from '../../kernel/sun'
 import { LIT } from './shading'
-
-export type Surroundings = 'garden' | 'plain' | 'town' | 'coast'
-export const SURROUNDINGS: Surroundings[] = ['garden', 'plain', 'town', 'coast']
 
 interface Key {
   /** The sun's height in degrees. */

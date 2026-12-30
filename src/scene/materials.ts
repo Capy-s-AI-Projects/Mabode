@@ -9,6 +9,8 @@
 import { CanvasTexture, Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Plane, type Texture, FrontSide } from 'three'
 import { finish } from '../catalog/finishes'
 import type { Finish, Pattern, TwoTonePattern } from '../catalog/types'
+import type { LampSettings } from '../document/types'
+import { bulbLight, shines } from './light/lamps'
 import { lightMaterial } from './light/shading'
 import { dropOtherDetail, loadSet, setTextureDetail, swatchesVersion, swatchImage, TEXTURE_SETS, type Detail } from './textures'
 
@@ -729,8 +731,8 @@ function patternTexture(p: Pattern): Texture | null {
 const materials = new Map<string, MeshStandardMaterial>()
 
 /** A shared material for a finish (id or colour), clipped by `planes` when given. */
-export function materialFor(finishId: string, planes: readonly Plane[] = [], opts: { doubleSide?: boolean; tag?: string; wall?: boolean } = {}): MeshStandardMaterial {
-  const key = `${finishId}|${planes.map(planeId).join(',')}|${opts.doubleSide ? 2 : 1}|${opts.wall ? 'w' : ''}|${opts.tag ?? ''}`
+export function materialFor(finishId: string, planes: readonly Plane[] = [], opts: { doubleSide?: boolean; tag?: string; wall?: boolean; lamp?: LampSettings } = {}): MeshStandardMaterial {
+  const key = `${finishId}|${planes.map(planeId).join(',')}|${opts.doubleSide ? 2 : 1}|${opts.wall ? 'w' : ''}|${opts.tag ?? ''}|${opts.lamp && finish(finishId).emissive ? JSON.stringify(opts.lamp) : ''}`
   let m = materials.get(key)
   if (m) return m
   const f = finish(finishId)
@@ -769,8 +771,10 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
   }
   if (f.emissive) {
     m.emissive.set(f.emissive)
-    m.emissiveIntensity = glow
-    glowing.add(m)
+    // The shade takes the colour of the bulb behind it.
+    if (opts.lamp?.colour) m.emissive.multiply(new Color(bulbLight(opts.lamp))).multiplyScalar(1.15)
+    glowing.set(m, opts.lamp ?? {})
+    m.emissiveIntensity = glowOf(opts.lamp ?? {})
   }
   materials.set(key, m)
   return m
@@ -854,12 +858,15 @@ function printPattern(m: MeshStandardMaterial, f: Finish) {
 }
 
 /** Lamp shades and screens glow more when the lamps are on (Light mode). */
-const glowing = new Set<MeshStandardMaterial>()
-let glow = 1
-export function setGlow(intensity: number) {
-  if (intensity === glow) return
-  glow = intensity
-  for (const m of glowing) m.emissiveIntensity = intensity
+const glowing = new Map<MeshStandardMaterial, LampSettings>()
+const GLOW = { on: 0.25, off: 0.002 }
+/** Full while thumbnails are drawn before the scene has set it. */
+let glow: boolean | null = null
+const glowOf = (lamp: LampSettings) => (glow === null ? 1 : shines(lamp, glow) ? GLOW.on * Math.sqrt(lamp.level ?? 1) : GLOW.off)
+export function setGlow(on: boolean) {
+  if (on === glow) return
+  glow = on
+  for (const [m, lamp] of glowing) m.emissiveIntensity = glowOf(lamp)
 }
 
 const planeIds = new WeakMap<Plane, number>()

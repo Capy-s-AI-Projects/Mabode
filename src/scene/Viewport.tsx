@@ -27,6 +27,7 @@ import { MeasureTool } from './MeasureTool'
 import { OtherLevels } from './Levels'
 import { initTextures, onTextures } from './textures'
 import { ToolLayer } from './Tools'
+import { Trims } from './Trims'
 import { Walls } from './Walls'
 import { Underlay } from './Underlay'
 import { PlanGrid } from './PlanGrid'
@@ -59,6 +60,7 @@ function Scene() {
         <PlanGrid bounds={derived.bounds} />
       </group>
       <Floors rooms={derived.rooms} />
+      <Trims derived={derived} ceilings={walking} />
       <OtherLevels />
       <Walls runtime={runtime} derived={derived} />
       <Openings runtime={runtime} />

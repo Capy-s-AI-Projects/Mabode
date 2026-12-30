@@ -15,7 +15,7 @@ import { EDGE_IDS } from '../kernel/filletBox'
 import { newId } from '../kernel/ids'
 import type { Vec2 } from '../kernel/vec'
 import { childrenOf } from './commands'
-import type { Item, ItemPlacement, Level, Opening, Project } from './types'
+import { readLamp, type Item, type ItemPlacement, type Level, type Opening, type Project } from './types'
 
 /** Which floor of which home something was copied from: pasting there again puts it beside the original. */
 export interface ClipSource {
@@ -178,6 +178,8 @@ function readItem(x: unknown, known: (assetId: string) => boolean): Item | null 
   const label = text(x.label, 120)
   if (label) item.label = label
   if (PLACEMENTS.includes(x.placement as ItemPlacement)) item.placement = x.placement as ItemPlacement
+  const lamp = readLamp(x.lamp)
+  if (lamp) item.lamp = lamp
   return item
 }
 

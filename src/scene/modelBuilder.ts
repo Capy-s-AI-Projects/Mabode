@@ -30,6 +30,7 @@ import { designModels, designParts, ORIGINAL } from '../catalog/design'
 import { slotFinish, type CatalogItem } from '../catalog/manifest'
 import { catalogModelOf, designOf } from '../catalog/models'
 import type { Dims, Part } from '../catalog/types'
+import type { LampSettings } from '../document/types'
 import { EDGE_IDS, filletBox } from '../kernel/filletBox'
 import { materialFor } from './materials'
 import { catalogPiece, glbMaterial, glbPiece, loadGlb, peekGlb } from './glbModels'
@@ -403,7 +404,7 @@ function glbMeshes(asset: CatalogItem, dims: Dims, planes: readonly Plane[]): Mo
  * Meshes for an item: geometry per slot with the item's finishes. A design made from an imported
  * model keeps `glb` (so its file travels with projects) but is built from its design.
  */
-export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<string, string> | undefined, planes: readonly Plane[] = []): ModelMesh[] {
+export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<string, string> | undefined, planes: readonly Plane[] = [], lamp?: LampSettings): ModelMesh[] {
   if (asset.glb && !asset.design) return glbMeshes(asset, dims, planes)
   const out: ModelMesh[] = []
   for (const s of builtModel(asset, dims)) {
@@ -419,7 +420,7 @@ export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<st
     const geometry = slotGeometry(s)
     if (!geometry) continue
     // Imported pieces can be open surfaces (leaves, a sheet), so they show from both sides.
-    const material = materialFor(f, planes, { doubleSide: s.slot === 'shade' || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces })
+    const material = materialFor(f, planes, { doubleSide: s.slot === 'shade' || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp })
     out.push({ slot: s.slot, geometry, material, castShadow: shadow })
   }
   return out

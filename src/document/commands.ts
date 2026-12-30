@@ -26,7 +26,7 @@ import type { AssetDef, Dims } from '../catalog/types'
 import { detectRooms, reconcileRoomMeta } from '../kernel/rooms'
 import { floorToFloor, restack } from '../kernel/levels'
 import { activeLevel, useDocStore, type Recipe } from '../state/documentStore'
-import { DEFAULT_FLOOR, DEFAULT_LIGHT, type Item, type ItemPlacement, type LightSettings, type Level, type Opening, type OpeningKind, type Project, type RoomMeta, type SavedView, type Wall, type WallSide } from './types'
+import { DEFAULT_FLOOR, DEFAULT_LIGHT, type Item, type ItemPlacement, type LampSettings, type LightSettings, type Level, type Opening, type OpeningKind, type Project, type RoomMeta, type SavedView, type Surroundings, type Wall, type WallSide } from './types'
 import { newId } from '../kernel/ids'
 
 export const EXTERIOR_THICKNESS = 0.2
@@ -207,12 +207,18 @@ export const cmdDeleteOpening = (id: string) =>
 
 // Rooms, items, project -------------------------------------------------------------------------
 
-export const cmdUpdateRoom = (key: string, patch: Partial<Pick<RoomMeta, 'name' | 'floor'>>) =>
+export const cmdUpdateRoom = (key: string, patch: Partial<Pick<RoomMeta, 'name' | 'floor' | 'ceiling' | 'trim'>>) =>
   onLevel((l) => {
     const m = l.roomMeta[key]
     if (m) Object.assign(m, patch)
   }, false)
 
+
+/** Gives every room of the floor the same ceiling, skirting and cornice. */
+export const cmdTrimAllRooms = (patch: Pick<RoomMeta, 'ceiling' | 'trim'>) =>
+  onLevel((l) => {
+    for (const m of Object.values(l.roomMeta)) Object.assign(m, patch)
+  }, false)
 
 /** Metric or feet and inches; the document keeps metres either way. */
 export const cmdSetUnits =
@@ -359,6 +365,18 @@ export const cmdUpdateItem = (id: string, patch: { params?: Item['params']; lock
       else delete item.label
     }
     if (patch.y !== undefined) moveItemsDraft(l, [{ id, x: item.position.x, z: item.position.z, y: Math.max(0, patch.y) }])
+  }, false)
+
+/** Changes lamps' own settings; `undefined` puts one back to usual. */
+export const cmdSetLamp = (ids: readonly string[], patch: LampSettings) =>
+  onLevel((l) => {
+    for (const id of ids) {
+      const item = l.items[id]
+      if (!item) continue
+      const lamp = Object.fromEntries(Object.entries({ ...item.lamp, ...patch }).filter(([, v]) => v !== undefined)) as LampSettings
+      if (Object.keys(lamp).length) item.lamp = lamp
+      else delete item.lamp
+    }
   }, false)
 
 /** How an item is placed: its own choice, or its catalog entry's. */
@@ -540,6 +558,10 @@ export const cmdSetLight =
   (p) => {
     p.light = { ...DEFAULT_LIGHT, ...p.light, ...patch }
   }
+
+export const cmdSetSurroundings = (surroundings: Surroundings): Recipe => (p) => {
+  p.surroundings = surroundings
+}
 
 /** Saved viewpoints (docs/DESIGN.md §13.2): added at the end, removed or renamed by id. */
 export const cmdSaveView = (view: SavedView): Recipe => (p) => {

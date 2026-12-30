@@ -5,12 +5,10 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Color, Object3D, PMREMGenerator, Vector3, type CubeTexture, type DirectionalLight, type WebGLRenderTarget } from 'three'
+import { Object3D, PMREMGenerator, Vector3, type CubeTexture, type DirectionalLight, type WebGLRenderTarget } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { getAsset } from '../catalog/assets'
-import { itemDims } from '../document/commands'
-import { DEFAULT_LIGHT, type Item } from '../document/types'
-import type { BakeLamp, BakeScene } from '../bake/types'
+import { DEFAULT_LIGHT } from '../document/types'
+import type { BakeScene } from '../bake/types'
 import { roomAt } from '../bake/roomMap'
 import { sunAt, type SunState } from '../kernel/sun'
 import { activeLevel, useDocStore } from '../state/documentStore'
@@ -22,6 +20,7 @@ import { show, solve, type Solved } from './light/baker'
 import { collect } from './light/collect'
 import { EXPOSURE, exposureFor } from './light/exposure'
 import { chartsFor } from './light/charts'
+import { lampsOf } from './light/lamps'
 import { Reflections } from './light/Reflections'
 import { dropMaps, refine, stopRefining } from './light/refine'
 import { LIT, lightScene, STUDIO } from './light/shading'
@@ -58,49 +57,6 @@ export function useSky(): SkyState {
   const sun = useSceneSun()
   const surroundings = useDocStore((s) => s.project.surroundings) ?? 'garden'
   return useMemo(() => skyAt(sun, surroundings), [sun, surroundings])
-}
-
-/** What each kind of lamp sends out: how strong, how much goes up, sideways and down, how big it glows. */
-const LAMP: Record<string, { power: number; up: number; side: number; down: number; size: number }> = {
-  floorLamp: { power: 0.3, up: 1, side: 0.42, down: 0.8, size: 0.11 },
-  tableLamp: { power: 0.2, up: 1, side: 0.42, down: 0.9, size: 0.08 },
-  pendant: { power: 0.4, up: 0.35, side: 0.4, down: 1, size: 0.1 },
-  sconce: { power: 0.16, up: 1, side: 0.4, down: 1, size: 0.06 },
-  flushLight: { power: 0.42, up: 0.05, side: 0.75, down: 1, size: 0.14 },
-  semiFlush: { power: 0.42, up: 0.3, side: 0.75, down: 1, size: 0.14 },
-  downlight: { power: 0.42, up: 0, side: 0.12, down: 1, size: 0.04 },
-  spotBar: { power: 0.5, up: 0, side: 0.2, down: 1, size: 0.06 },
-  chandelier: { power: 0.45, up: 0.9, side: 0.85, down: 0.75, size: 0.2 },
-  linearPendant: { power: 0.45, up: 0.1, side: 0.35, down: 1, size: 0.16 },
-}
-/** Warm white, as bulbs at home usually are. */
-const BULB = new Color('#ffd2a0')
-
-/** Where a lamp's bulb is, for each kind of lamp. */
-function bulb(item: Item, generator: string): [number, number, number] {
-  const { h, d } = itemDims(item)
-  const { x, y, z } = item.position
-  switch (generator) {
-    case 'pendant':
-      return [x, y + h * 0.15, z]
-    case 'sconce':
-      return [x + Math.sin(item.rotationY) * d * 0.3, y + h * 0.55, z + Math.cos(item.rotationY) * d * 0.3]
-    case 'tableLamp':
-      return [x, y + h * 0.72, z]
-    // Ceiling lights shine from just below their diffuser, lens or spots (the item's bottom).
-    case 'flushLight':
-    case 'semiFlush':
-    case 'downlight':
-      return [x, y - 0.04, z]
-    case 'spotBar':
-    case 'linearPendant':
-      return [x, y - 0.06, z]
-    case 'chandelier':
-      // Among the candle bulbs, in the middle of the ring of arms.
-      return [x, y + h * 0.37, z]
-    default:
-      return [x, y + h * 0.85, z]
-  }
 }
 
 /** The sky behind the home and what it lights. */
@@ -218,20 +174,6 @@ export function Sun({ bounds }: { bounds: { minX: number; maxX: number; minZ: nu
   )
 }
 
-/** Every lamp of every floor shown, in the scene's own space. */
-function lampsOf(levels: { items: Record<string, Item>; y: number }[]): Omit<BakeLamp, 'room'>[] {
-  return levels.flatMap(({ items, y }) =>
-    Object.values(items).flatMap((it) => {
-      const g = getAsset(it.assetId)?.model.generator
-      const kind = g ? LAMP[g] : undefined
-      if (!g || !kind) return []
-      const at = bulb(it, g)
-      const { power, up, side, down, size } = kind
-      return [{ x: at[0], y: at[1] + y, z: at[2], r: BULB.r * power, g: BULB.g * power, b: BULB.b * power, up, side, down, size }]
-    }),
-  )
-}
-
 /** How long the home has to be left alone before its light is worked out again. */
 const SETTLE_MS = 180
 const SPACING = 0.55
@@ -263,7 +205,7 @@ export function RoomLight() {
   }, [realistic, invalidate])
 
   useEffect(() => {
-    setGlow(on ? 0.09 : 0.002)
+    setGlow(on)
     invalidate()
   }, [on, invalidate])
 
@@ -294,7 +236,7 @@ export function RoomLight() {
         scene,
         i.shown,
         i.open,
-        i.on ? lampsOf(i.shown.map(({ level, y }) => ({ items: level.items, y }))) : [],
+        lampsOf(i.shown.map(({ level, y }) => ({ items: level.items, y })), i.on),
         s,
         { w, h, data },
         SPACING,

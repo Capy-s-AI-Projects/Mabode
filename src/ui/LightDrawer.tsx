@@ -2,9 +2,9 @@
  * Light mode (docs/DESIGN.md §6 step 6): time of day, which way north is, and the lamps. Dragging a
  * slider is one undo step.
  */
-import { Compass, Moon, Sun as SunIcon, Sunrise, Sunset, X } from 'lucide-react'
-import { cmdSetLight } from '../document/commands'
-import type { LightSettings } from '../document/types'
+import { Building2, Compass, Moon, Square, Sun as SunIcon, Sunrise, Sunset, Trees, Waves, X } from 'lucide-react'
+import { cmdSetLight, cmdSetSurroundings } from '../document/commands'
+import type { LightSettings, Surroundings } from '../document/types'
 import { formatTime, sunAt } from '../kernel/sun'
 import { lampsOn, useLight } from '../scene/Lighting'
 import { useDocStore } from '../state/documentStore'
@@ -28,6 +28,13 @@ const slide = (label: string) => () => {
   window.addEventListener('pointercancel', done)
 }
 
+const OUTSIDE: { value: Surroundings; label: string; icon: typeof Trees }[] = [
+  { value: 'garden', label: 'Garden', icon: Trees },
+  { value: 'town', label: 'Town', icon: Building2 },
+  { value: 'coast', label: 'Coast', icon: Waves },
+  { value: 'plain', label: 'Plain', icon: Square },
+]
+
 const PRESETS = [
   { label: 'Morning', time: 8, icon: Sunrise },
   { label: 'Midday', time: 13, icon: SunIcon },
@@ -45,6 +52,7 @@ function partOfDay(h: number) {
 
 export function LightDrawer() {
   const light = useLight()
+  const outside = useDocStore((s) => s.project.surroundings) ?? 'garden'
   const sun = sunAt(light.time, light.north)
   const on = lampsOn(light.lamps, sun)
   const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`
@@ -109,7 +117,7 @@ export function LightDrawer() {
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-muted">Floor, table, wall and ceiling lamps light up their surroundings.</p>
+        <p className="text-[11px] text-muted">Select a lamp to switch it by itself, or to change its brightness and bulb.</p>
       </section>
 
       <section className="space-y-2 border-t border-line pt-3">
@@ -133,6 +141,25 @@ export function LightDrawer() {
           className="w-full accent-accent"
         />
         <p className="text-[11px] text-muted">Which way north points on the plan (0° is the top of the screen), so the sun comes in through the right windows.</p>
+      </section>
+
+      <section className="space-y-2 border-t border-line pt-3">
+        <span className="text-xs font-medium text-muted">Outside</span>
+        <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label="What is outside">
+          {OUTSIDE.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={outside === o.value}
+              onClick={() => useDocStore.getState().apply('Change what is outside', cmdSetSurroundings(o.value))}
+              className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] ${outside === o.value ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-sunken hover:text-ink'}`}
+            >
+              <o.icon size={16} />
+              {o.label}
+            </button>
+          ))}
+        </div>
       </section>
     </div>
   )

@@ -52,9 +52,9 @@ const ItemModel = memo(function ItemModel({ item, asset, runtime, onWall, clip }
   // Models load in the background; the item shows as boxes of its parts' sizes until then.
   const loaded = useModels(asset ? modelsOf(asset) : NO_MODELS)
   const meshes = useMemo(
-    () => (asset ? modelMeshes(asset, dims, item.materialOverrides, planes) : []),
+    () => (asset ? modelMeshes(asset, dims, item.materialOverrides, planes, item.lamp) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [asset, dims.w, dims.d, dims.h, item.materialOverrides, planes, loaded],
+    [asset, dims.w, dims.d, dims.h, item.materialOverrides, planes, item.lamp, loaded],
   )
   const raycast = useMemo(() => (planes[0] ? CutRuntime.clippedRaycast(planes[0]) : undefined), [planes])
   useLayoutEffect(shadowsChanged)

@@ -26,6 +26,7 @@ import { Openings } from './Openings'
 import { Roof } from './Roof'
 import { shadowsChanged } from './sceneAccess'
 import { stairWells, type Well } from './stairs'
+import { Trims } from './Trims'
 import { Walls } from './Walls'
 
 /** Layer for things drawn but never picked: the camera shows it, the pointer's raycaster does not. */
@@ -183,6 +184,7 @@ function OtherFloor({ level, below, dy, walking }: { level: Level; below: Level 
     <LevelScope.Provider value={level.id}>
       <group ref={group} position-y={dy}>
         <Floors rooms={derived.rooms} />
+        <Trims derived={derived} ceilings={walking} />
         <Walls runtime={runtime} derived={derived} />
         <Openings runtime={runtime} />
         <Items runtime={runtime} />

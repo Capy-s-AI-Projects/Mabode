@@ -3,7 +3,7 @@
  * rooms joined with their metadata. Memoised on the parts of the level they depend on, so moving a
  * piece of furniture does not recompute walls (and the same inputs always give the same object).
  */
-import { DEFAULT_FLOOR, type Level, type Room } from '../document/types'
+import { DEFAULT_CEILING, DEFAULT_FLOOR, DEFAULT_TRIM, type Level, type Room } from '../document/types'
 import type { CutWall } from '../kernel/cutaway'
 import { detectRooms } from '../kernel/rooms'
 import { computeWallFootprints, type WallFootprint } from '../kernel/wallFootprint'
@@ -48,6 +48,8 @@ export function deriveLevel(level: Level): Derived {
       key: r.key,
       name: meta?.name ?? 'Room',
       floor: meta?.floor ?? DEFAULT_FLOOR,
+      ceiling: meta?.ceiling ?? DEFAULT_CEILING,
+      trim: meta?.trim ?? DEFAULT_TRIM,
       polygon: r.polygon,
       vertexIds: r.vertexIds,
       area: r.area,

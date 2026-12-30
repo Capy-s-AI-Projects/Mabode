@@ -296,3 +296,12 @@ describe('copy look', () => {
     expect(doc().past).toHaveLength(2)
   })
 })
+
+describe('lamp settings', () => {
+  it('keeps what makes sense and drops the rest', async () => {
+    const { readLamp } = await import('./types')
+    expect(readLamp({ on: false, level: 9, colour: 'cool' })).toEqual({ on: false, level: 2, colour: 'cool' })
+    expect(readLamp({ on: 'yes', level: 'x', colour: 'pink' })).toBeNull()
+    expect(readLamp(null)).toBeNull()
+  })
+})

@@ -27,7 +27,7 @@ export interface Project {
   /** Time of day and lamps (Light mode); defaults when absent. */
   light?: LightSettings
   /** What lies around the home (docs/DESIGN.md §15); a garden when absent. */
-  surroundings?: 'garden' | 'plain' | 'town' | 'coast'
+  surroundings?: Surroundings
   /** Camera positions saved by name, to come back to and to export from. */
   views?: SavedView[]
   /** The roof on the top floor (docs/DESIGN.md §13.5); none when absent. */
@@ -163,6 +163,28 @@ export interface Item {
    * ('surface'), or 'free': anywhere at all, even in mid-air, with no snapping or overlap warnings.
    */
   placement?: ItemPlacement
+  /** A lamp's own settings; absent means it goes on and off with the others, at full strength. */
+  lamp?: LampSettings
+}
+
+export interface LampSettings {
+  /** Always on or always off; with the other lamps when absent. */
+  on?: boolean
+  /** How bright, where 1 is usual. */
+  level?: number
+  colour?: 'candle' | 'warm' | 'neutral' | 'cool'
+}
+
+/** A lamp's settings read from a file or the clipboard; null when nothing useful is there. */
+export function readLamp(raw: unknown): LampSettings | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const { on, level, colour } = raw as Record<string, unknown>
+  const lamp: LampSettings = {
+    ...(typeof on === 'boolean' ? { on } : {}),
+    ...(typeof level === 'number' && Number.isFinite(level) ? { level: Math.min(2, Math.max(0.1, level)) } : {}),
+    ...(colour === 'candle' || colour === 'warm' || colour === 'neutral' || colour === 'cool' ? { colour } : {}),
+  }
+  return Object.keys(lamp).length ? lamp : null
 }
 
 /** Floor, on top of furniture, on a wall, from the ceiling, or anywhere (free). */
@@ -171,10 +193,32 @@ export type ItemPlacement = 'floor' | 'surface' | 'wall' | 'ceiling' | 'free'
 /** Canonical cycle of vertex ids around a room. */
 export type RoomKey = string
 
+/** What lies around the home, seen through the windows and lighting it. */
+export type Surroundings = 'garden' | 'plain' | 'town' | 'coast'
+export const SURROUNDINGS: Surroundings[] = ['garden', 'plain', 'town', 'coast']
+
+export interface RoomTrim {
+  skirting: 'none' | 'plain' | 'classic'
+  /** Metres. */
+  height: number
+  cornice: 'none' | 'cove' | 'classic'
+  /** Finish of the skirting and the cornice. */
+  finish: string
+  /** Beams under the ceiling: how many, which way they run, and their finish. */
+  beams?: { count: number; along: 'x' | 'z'; finish: string }
+}
+
+export const DEFAULT_CEILING = '#f4f2ee'
+export const DEFAULT_TRIM: RoomTrim = { skirting: 'plain', height: 0.08, cornice: 'none', finish: '#f4f2ee' }
+
 export interface RoomMeta {
   name: string
   /** Floor finish id or a colour. */
   floor: string
+  /** Ceiling finish id or a colour; white when absent. */
+  ceiling?: string
+  /** Skirting boards, cornice and beams; plain skirting when absent (docs/DESIGN.md §15). */
+  trim?: RoomTrim
   /** A point inside the room, used to keep its name when walls change and its key moves on. */
   anchor: Vec2
 }
@@ -184,6 +228,8 @@ export interface Room {
   key: RoomKey
   name: string
   floor: string
+  ceiling: string
+  trim: RoomTrim
   /** Wall centre-line polygon, and the corners it runs through. */
   polygon: Vec2[]
   vertexIds: string[]
