@@ -105,7 +105,8 @@ export function ViewBar() {
     )
 
   return (
-    <div className="panel pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 px-2 py-1.5 text-sm">
+    // In the middle, or in a narrower window in the middle of what the buttons in the corner leave.
+    <div className="panel pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 px-2 py-1.5 text-sm max-[1320px]:left-[calc(50%-9.5rem)]">
       <span className="hidden pl-2 text-muted lg:inline">Walls</span>
       <ToggleGroup.Root
         type="single"

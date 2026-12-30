@@ -127,6 +127,20 @@ export function plotOf(level: Level): Bounds {
 }
 const plotOfLevel = new WeakMap<Level, Bounds>()
 
+/** The corners of the home's walls and of what is outside it, for fitting it into the view. */
+export function plotPoints(level: Level): { x: number; z: number }[] {
+  const points = Object.values(level.vertices).map(({ x, z }) => ({ x, z }))
+  const b = derivedFor(level).bounds
+  for (const it of Object.values(level.items)) {
+    const { x, z } = it.position
+    if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) continue
+    const { w, d } = itemDims(it)
+    const [c, s] = [Math.cos(it.rotationY), Math.sin(it.rotationY)]
+    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) points.push({ x: x + (i * w * c + j * d * s) / 2, z: z + (j * d * c - i * w * s) / 2 })
+  }
+  return points
+}
+
 function measurePlot(level: Level): Bounds {
   const b = { ...derivedFor(level).bounds }
   const down = (v: number) => Math.floor(v * 2) / 2

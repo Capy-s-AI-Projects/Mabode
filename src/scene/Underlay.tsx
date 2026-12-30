@@ -16,7 +16,7 @@ import { addTracePoint, cancelStep, setScaleDistance, useTrace } from '../state/
 import { useViewStore } from '../state/viewStore'
 import { getUnderlay } from '../storage/underlays'
 import { parseLength } from './BuildOverlays'
-import { fitSphere } from './navigation'
+import { fitShape } from './navigation'
 import { controls, floorPoint, startDrag } from './sceneAccess'
 
 const ACCENT = '#3b82f6'
@@ -340,7 +340,7 @@ function CameraRoom({ u, img }: { u: UnderlayDoc; img: Loaded }) {
     // Let the hand-over to the Plan camera finish first (and the new pivot area apply).
     setTimeout(() => {
       const now = controls()
-      if (now && now.camera instanceof OrthographicCamera) fitSphere(now, sphere)
+      if (now && now.camera instanceof OrthographicCamera) fitShape(now, sphere)
     }, 120)
   }, [c, camera, frameAt]) // eslint-disable-line react-hooks/exhaustive-deps
   return null

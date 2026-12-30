@@ -213,13 +213,13 @@ const OpeningModel = memo(function OpeningModel({ opening, a, b, thickness, abov
     >
       {frame && <mesh geometry={frame} material={frameFinish} {...cast} />}
       {leaves && <mesh geometry={leaves} material={leafFinish} {...cast} />}
-      {panes && <mesh geometry={panes} material={glass} raycast={raycast} />}
+      {panes && <mesh geometry={panes} material={glass} receiveShadow raycast={raycast} />}
       {moving &&
         !plan &&
         shape.leaves().map((l, i) => (
           <group key={i} ref={(g) => void (parts.current[i] = g)} matrixAutoUpdate={false}>
             <mesh geometry={l.solid} material={leafFinish} {...cast} />
-            {l.glass && <mesh geometry={l.glass} material={glass} raycast={raycast} />}
+            {l.glass && <mesh geometry={l.glass} material={glass} receiveShadow raycast={raycast} />}
           </group>
         ))}
       {(plan || look.style === 'open') && (

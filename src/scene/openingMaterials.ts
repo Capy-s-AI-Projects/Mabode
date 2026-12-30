@@ -84,7 +84,13 @@ const PANE = /* glsl */ `
 float glassNV = saturate( dot( normal, normalize( vViewPosition ) ) );
 float glassF = pow( 1.0 - glassNV, 5.0 );
 // Two sheets of glass, each with a front and a back.
-outgoingLight = totalSpecular * mix( 2.6, 1.0, glassF ) + totalDiffuse * opacity;
+#ifdef FROSTED
+vec3 glassTint = totalDiffuse;
+#else
+// Sunlight goes through clean glass; lighting the pane with it would hang a pale film over the view.
+vec3 glassTint = reflectedLight.indirectDiffuse;
+#endif
+outgoingLight = totalSpecular * mix( 2.6, 1.0, glassF ) + glassTint * opacity;
 diffuseColor.a = opacity + ( 1.0 - opacity ) * mix( 0.09, 1.0, glassF );
 #ifdef FROSTED
 if ( litOn == 1 ) {

@@ -19,10 +19,10 @@ import { activeLevel, useDocStore, useLevel } from '../state/documentStore'
 import { outlinesOf } from '../kernel/levels'
 import { buildRoof } from '../kernel/roof'
 import { useViewStore } from '../state/viewStore'
-import { usePlot, type Derived } from './derived'
+import { plotPoints, usePlot, type Derived } from './derived'
 import { reducedMotion } from '../state/walkStore'
 import { ease } from '../kernel/motion'
-import { configureControls, fitSphere, flyTo } from './navigation'
+import { configureControls, fitShape, flyTo } from './navigation'
 import { getAsset } from '../catalog/assets'
 
 const FOV = 38
@@ -39,10 +39,6 @@ export function itemsSphere(items: Item[]): Sphere {
   const s = box.getBoundingSphere(new Sphere())
   s.radius = Math.max(1.2, s.radius * 1.6)
   return s
-}
-
-export function homeSphere(b: Derived['bounds'], span?: { low: number; high: number }): Sphere {
-  return new Box3(new Vector3(b.minX, span?.low ?? 0, b.minZ), new Vector3(b.maxX, span?.high ?? b.height, b.maxZ)).getBoundingSphere(new Sphere())
 }
 
 /**
@@ -129,7 +125,7 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
         })
       } else if (!initialised.current) {
         initialised.current = true
-        const center = homeSphere(bounds).center
+        const center = new Vector3((bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2)
         void c.setLookAt(center.x + 10, 9.5, center.z + 12.5, center.x, 0.6, center.z, false)
       }
     }
@@ -226,7 +222,12 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
     if (frameRequest.target === 'home') {
       // With the whole house showing, every floor and the roof (docs/DESIGN.md §13.5).
       const v = useViewStore.getState()
-      fitSphere(c, homeSphere(plot, v.showAbove || v.roofShown ? houseSpan() : undefined))
+      const whole = v.showAbove || v.roofShown
+      const { low, high } = whole ? houseSpan() : { low: 0, high: plot.height }
+      const corners = (whole ? useDocStore.getState().project.levels : [level]).flatMap(plotPoints)
+      // An empty plan has no corners yet: show the plot.
+      if (!corners.length) corners.push({ x: plot.minX, z: plot.minZ }, { x: plot.maxX, z: plot.maxZ })
+      fitShape(c, corners.flatMap(({ x, z }) => [new Vector3(x, low, z), new Vector3(x, high, z)]))
       return
     }
     const sel = useViewStore.getState().selection

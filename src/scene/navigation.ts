@@ -11,7 +11,8 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { CameraControlsImpl } from '@react-three/drei'
-import { OrthographicCamera, PerspectiveCamera, Vector3, type Sphere } from 'three'
+import { Box3, OrthographicCamera, PerspectiveCamera, Sphere, Vector3 } from 'three'
+import { viewFit } from '../kernel/fit'
 import { gestureToDeltaY, PINCH_GAIN, wheelIntent, type WheelStreak } from '../kernel/wheel'
 import { useNavStore } from '../state/navStore'
 import { useSession } from '../state/session'
@@ -142,10 +143,13 @@ function freeArea(canvas: HTMLElement) {
 }
 
 /**
- * Glides so `sphere` fills the part of the view the panels leave free, keeping the current angle.
- * (The orbit pivot then sits a little beside the sphere's centre, so it shows in the free part.)
+ * Glides so `shape` fills the part of the view the panels leave free, keeping the current angle.
+ * (The orbit pivot then sits a little beside its centre, so it shows in the free part.) Points are
+ * fitted one by one, so a low, wide home fills the view; a sphere leaves air round it.
  */
-export function fitSphere(c: CameraControlsImpl, sphere: Sphere, smooth = true) {
+export function fitShape(c: CameraControlsImpl, shape: Sphere | Vector3[], smooth = true) {
+  const box = shape instanceof Sphere ? null : new Box3().setFromPoints(shape)
+  const sphere = shape instanceof Sphere ? shape : box!.getBoundingSphere(new Sphere())
   const s = scene()
   if (!s) return void c.fitToSphere(sphere, smooth)
   const area = freeArea(s.gl.domElement)
@@ -157,7 +161,7 @@ export function fitSphere(c: CameraControlsImpl, sphere: Sphere, smooth = true) 
   const dropPx = (area.top + area.bottom) / 2 - area.height / 2
   const cam = s.camera
   if (cam instanceof OrthographicCamera) {
-    const zoom = Math.min(c.maxZoom, Math.max(c.minZoom, Math.min(free, tall) / (2 * sphere.radius)))
+    const zoom = Math.min(c.maxZoom, Math.max(c.minZoom, box ? Math.min(free / (box.max.x - box.min.x), tall / (box.max.z - box.min.z)) * 0.92 : Math.min(free, tall) / (2 * sphere.radius)))
     // Plan view looks down with north up: screen right is +x.
     void c.moveTo(sphere.center.x - shiftPx / zoom, sphere.center.y, sphere.center.z - dropPx / zoom, smooth)
     void c.zoomTo(zoom, smooth)
@@ -167,12 +171,17 @@ export function fitSphere(c: CameraControlsImpl, sphere: Sphere, smooth = true) 
   // Fit the free part's own shape: its width limits only when it is narrower than it is tall.
   const vfov = (cam.fov * Math.PI) / 180
   const across = 2 * Math.atan(Math.tan(vfov / 2) * (Math.min(free, tall) / area.height))
-  const distance = Math.min(c.maxDistance, sphere.radius / Math.sin(across / 2))
   const away = c.getPosition(new Vector3()).sub(c.getTarget(new Vector3())).normalize()
   const right = new Vector3().crossVectors(away.clone().negate(), new Vector3(0, 1, 0)).normalize()
-  const metresPerPx = (2 * distance * Math.tan((cam.fov * Math.PI) / 360)) / area.height
   const up = new Vector3().crossVectors(right, away.clone().negate())
-  const target = sphere.center.clone().addScaledVector(right, -shiftPx * metresPerPx).addScaledVector(up, dropPx * metresPerPx)
+  const tan = Math.tan(vfov / 2) / area.height
+  const fit = !(shape instanceof Sphere) ? viewFit(shape, sphere.center, right, up, away.clone().negate(), tan * free, tan * tall, 1.08) : null
+  const distance = Math.min(c.maxDistance, fit ? fit.distance : sphere.radius / Math.sin(across / 2))
+  const metresPerPx = (2 * distance * Math.tan((cam.fov * Math.PI) / 360)) / area.height
+  const target = sphere.center
+    .clone()
+    .addScaledVector(right, (fit?.x ?? 0) - shiftPx * metresPerPx)
+    .addScaledVector(up, (fit?.y ?? 0) + dropPx * metresPerPx)
   const position = target.clone().addScaledVector(away, distance)
   void c.setLookAt(position.x, position.y, position.z, target.x, target.y, target.z, smooth)
   void c.setFocalOffset(0, 0, 0, smooth)
@@ -185,7 +194,7 @@ export function flyTo(sphere: Sphere, label?: string) {
   const position = c.getPosition(new Vector3())
   const target = c.getTarget(new Vector3())
   useNavStore.getState().setBack({ position: { x: position.x, y: position.y, z: position.z }, target: { x: target.x, y: target.y, z: target.z } })
-  fitSphere(c, sphere)
+  fitShape(c, sphere)
   if (label) useSession.getState().notify(`Showing ${label}`, { label: 'Back', run: goBack })
 }
 
