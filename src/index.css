@@ -47,7 +47,17 @@ kbd {
   background: var(--color-sunken);
 }
 
-/* Walk view with a captured mouse on desktop: the hidden cursor touches nothing on its way. */
+/* The blink of white when a photo is taken in Walk view. */
+@keyframes walk-flash {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Walk view with the cursor held still on desktop: the hidden cursor touches nothing. */
 .walk-capture,
 .walk-capture * {
   cursor: none !important;

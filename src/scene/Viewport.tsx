@@ -9,6 +9,7 @@ import { useDerived } from './derived'
 import { Ceilings, Floors } from './Floors'
 import { Ground } from './Ground'
 import { WalkControls, WalkPicker } from './WalkControls'
+import { Overhead } from './walk/Overhead'
 import { Atmosphere, RoomLight, Sun } from './Lighting'
 import { GradeEffect } from './light/Grade'
 import { useViewStore } from '../state/viewStore'
@@ -66,7 +67,9 @@ function Scene() {
       <HintMarkers />
       {walking ? (
         <>
-          <Ceilings rooms={derived.rooms} height={wallHeight} />
+          <Overhead>
+            <Ceilings rooms={derived.rooms} height={wallHeight} />
+          </Overhead>
           <WalkControls derived={derived} orbit={orbit} />
         </>
       ) : (

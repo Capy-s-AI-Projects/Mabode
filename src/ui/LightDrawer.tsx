@@ -4,29 +4,11 @@
  */
 import { Compass, Moon, Sun as SunIcon, Sunrise, Sunset, X } from 'lucide-react'
 import { cmdSetLight } from '../document/commands'
-import type { LightSettings } from '../document/types'
 import { formatTime, sunAt } from '../kernel/sun'
 import { lampsOn, useLight } from '../scene/Lighting'
 import { useDocStore } from '../state/documentStore'
 import { useViewStore } from '../state/viewStore'
-
-/** Live while dragging (one undo step when let go); a single change otherwise. */
-function change(patch: Partial<LightSettings>) {
-  const doc = useDocStore.getState()
-  if (doc.txBase) doc.preview(cmdSetLight(patch))
-  else doc.apply('Change light', cmdSetLight(patch))
-}
-/** A slider drag is one undo step. It ends wherever the pointer is let go, even outside the slider. */
-const slide = (label: string) => () => {
-  useDocStore.getState().begin()
-  const done = () => {
-    window.removeEventListener('pointerup', done)
-    window.removeEventListener('pointercancel', done)
-    if (useDocStore.getState().txBase) useDocStore.getState().commit(label)
-  }
-  window.addEventListener('pointerup', done)
-  window.addEventListener('pointercancel', done)
-}
+import { change, partOfDay, slide, slideKeys } from './lightControls'
 
 const PRESETS = [
   { label: 'Morning', time: 8, icon: Sunrise },
@@ -34,14 +16,6 @@ const PRESETS = [
   { label: 'Evening', time: 19.25, icon: Sunset },
   { label: 'Night', time: 22, icon: Moon },
 ]
-
-function partOfDay(h: number) {
-  if (h < 5 || h >= 21.5) return 'Night'
-  if (h < 11) return 'Morning'
-  if (h < 15) return 'Midday'
-  if (h < 18) return 'Afternoon'
-  return 'Evening'
-}
 
 export function LightDrawer() {
   const light = useLight()
@@ -72,7 +46,7 @@ export function LightDrawer() {
           value={light.time}
           onPointerDown={slide('Change time of day')}
           onChange={(e) => change({ time: Number(e.target.value) })}
-          onKeyDown={(e) => e.stopPropagation()}
+          {...slideKeys('Change time of day')}
           aria-label="Time of day"
           className="w-full accent-accent"
         />
@@ -128,7 +102,7 @@ export function LightDrawer() {
           value={light.north}
           onPointerDown={slide('Turn north')}
           onChange={(e) => change({ north: Number(e.target.value) })}
-          onKeyDown={(e) => e.stopPropagation()}
+          {...slideKeys('Turn north')}
           aria-label="Which way north points"
           className="w-full accent-accent"
         />

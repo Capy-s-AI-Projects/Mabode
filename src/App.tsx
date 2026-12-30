@@ -22,9 +22,9 @@ import './state/assetSync'
 import './state/changeNotices'
 import { useMine } from './state/mine'
 import { useDesigner } from './state/designer'
-import { mouseBound, useWalkLook } from './scene/walkLook'
 import { StartScreen, useStartScreen } from './ui/StartScreen'
 import { Onboarding } from './ui/Onboarding'
+import { WalkScreen } from './ui/walk/WalkScreen'
 import { beginImport, useImporter } from './state/importer'
 import { formatOf } from './import/normalise'
 
@@ -302,7 +302,6 @@ export function App() {
   const importing = useImporter((s) => s.open)
   const homePage = useStartScreen((s) => s.open)
   const walking = useViewStore((s) => s.view === 'walk')
-  const bound = useWalkLook((s) => mouseBound(s.mode))
   useEffect(() => {
     void useSession.getState().init().then(() => useMine.getState().load())
     // Bring the library index up to date with this version's catalog in the background.
@@ -316,7 +315,9 @@ export function App() {
       <Viewport />
       {/* Above the scene's own labels (dimensions, distances: z-index up to 45), so panels cover them. */}
       <div className="pointer-events-none absolute inset-0 z-[46]">
-        <TopBar />
+        {/* On a walk the editor makes way for the home (the rest hides itself). */}
+        {walking && <WalkScreen />}
+        {!walking && <TopBar />}
         {!walking && <LeftRail />}
         {!walking && <Inspector />}
         <div className="absolute bottom-[4.25rem] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
@@ -324,11 +325,10 @@ export function App() {
           <ArmedPill />
         </div>
         <Onboarding />
-        <ViewBar />
+        {!walking && <ViewBar />}
         <NavControls />
       </div>
       <MarqueeBox />
-      {walking && bound && <div className="pointer-events-none fixed top-1/2 left-1/2 z-30 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-1 ring-black/50" aria-hidden />}
       {designing && (
         <Suspense fallback={<div className="fixed inset-0 z-40 bg-canvas" />}>
           <Designer />

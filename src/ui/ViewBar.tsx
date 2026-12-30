@@ -5,7 +5,6 @@ import type { WallMode } from '../kernel/cutaway'
 import type { Room } from '../document/types'
 import { useViewStore } from '../state/viewStore'
 import { useDerived } from '../scene/derived'
-import { mouseBound, useWalkLook } from '../scene/walkLook'
 import { roomSphere } from '../scene/CameraRig'
 import { flyTo, goToView, saveView } from '../scene/navigation'
 import { useDocStore } from '../state/documentStore'
@@ -93,31 +92,6 @@ export function ViewBar() {
   const focusedRoomKey = useViewStore((s) => s.focusedRoomKey)
   const view = useViewStore((s) => s.view)
   const picking = useViewStore((s) => s.walkPick)
-  const look = useWalkLook((s) => s.mode)
-
-  if (view === 'walk') {
-    const bound = mouseBound(look)
-    return (
-      <div className="panel pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5 text-sm">
-        <span className="min-w-24 font-medium text-ink">{rooms.find((r) => r.key === focusedRoomKey)?.name ?? 'Outside'}</span>
-        <span className="text-xs whitespace-nowrap text-muted">
-          <kbd>W</kbd>
-          <kbd>A</kbd>
-          <kbd>S</kbd>
-          <kbd>D</kbd> or arrows to walk · {bound ? 'move the mouse to look · click to go to the ring, or on a door to open or shut it' : 'drag to look · click the floor to go there, or a door to open or shut it'}
-        </span>
-        {bound ? (
-          <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-ink">
-            <kbd>Esc</kbd> to leave
-          </span>
-        ) : (
-          <button type="button" onClick={() => useViewStore.getState().setView('3d')} className="flex items-center gap-1.5 rounded-lg bg-sunken px-2.5 py-1 whitespace-nowrap text-ink hover:bg-line">
-            Leave <kbd>Esc</kbd>
-          </button>
-        )}
-      </div>
-    )
-  }
 
   if (picking)
     return (

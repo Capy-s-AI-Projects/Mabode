@@ -26,6 +26,7 @@ import { Openings } from './Openings'
 import { Roof } from './Roof'
 import { shadowsChanged } from './sceneAccess'
 import { stairWells, type Well } from './stairs'
+import { Overhead } from './walk/Overhead'
 import { Walls } from './Walls'
 
 /** Layer for things drawn but never picked: the camera shows it, the pointer's raycaster does not. */
@@ -211,12 +212,18 @@ export function OtherLevels() {
   return (
     <>
       {k > 0 && <Slab level={active} below={levels[k - 1]} />}
-      {levels.map((l, i) =>
-        i === k || (i > k && !whole) ? null : <OtherFloor key={l.id} level={l} below={levels[i - 1]} dy={l.elevation - active.elevation} walking={walking} />,
-      )}
+      {levels.map((l, i) => {
+        if (i === k || (i > k && !whole)) return null
+        const floor = <OtherFloor key={l.id} level={l} below={levels[i - 1]} dy={l.elevation - active.elevation} walking={walking} />
+        return i > k ? <Overhead key={l.id}>{floor}</Overhead> : floor
+      })}
       {plan && k > 0 && <PlanDim />}
       {k > 0 && (plan || build) && <FloorBelow level={levels[k - 1]!} />}
-      {whole && <OnTop project={project} lift={-active.elevation} />}
+      {whole && (
+        <Overhead>
+          <OnTop project={project} lift={-active.elevation} />
+        </Overhead>
+      )}
     </>
   )
 }

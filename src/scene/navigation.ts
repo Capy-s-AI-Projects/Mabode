@@ -232,28 +232,33 @@ export function QualityWatch() {
   const ctl = useThree((s) => s.controls)
   useEffect(() => {
     if (!(ctl instanceof CameraControlsImpl)) return
-    let last = 0
-    const gaps: number[] = []
-    const onUpdate = () => {
-      const now = performance.now()
-      const gap = now - last
-      last = now
-      const nav = useNavStore.getState()
-      if (nav.qualityChosen || nav.quality !== 'balanced') return
-      // Only frames that follow one another while moving count (not the first after a pause).
-      if (gap > 250) return
-      gaps.push(gap)
-      if (gaps.length < 90) return
-      const sorted = [...gaps].sort((a, b) => a - b)
-      gaps.length = 0
-      if (sorted[Math.floor(sorted.length / 2)]! < 34) return
-      nav.setQuality('smooth', true)
-      useSession.getState().notify('The view switched to Smooth to keep up. Change it in the ? sheet.', { label: 'Keep it sharp', run: () => useNavStore.getState().setQuality('balanced') })
-    }
+    const watch = frameWatch()
+    const onUpdate = () => watch(performance.now())
     ctl.addEventListener('update', onUpdate)
     return () => ctl.removeEventListener('update', onUpdate)
   }, [ctl])
   return null
+}
+
+/** Call for each frame drawn while the camera moves (walking too); see `QualityWatch`. */
+export function frameWatch() {
+  let last = 0
+  const gaps: number[] = []
+  return (now: number) => {
+    const gap = now - last
+    last = now
+    const nav = useNavStore.getState()
+    if (nav.qualityChosen || nav.quality !== 'balanced') return
+    // Only frames that follow one another while moving count (not the first after a pause).
+    if (gap > 250) return
+    gaps.push(gap)
+    if (gaps.length < 90) return
+    const sorted = [...gaps].sort((a, b) => a - b)
+    gaps.length = 0
+    if (sorted[Math.floor(sorted.length / 2)]! < 34) return
+    nav.setQuality('smooth', true)
+    useSession.getState().notify('The view switched to Smooth to keep up. Change it in the ? sheet.', { label: 'Keep it sharp', run: () => useNavStore.getState().setQuality('balanced') })
+  }
 }
 
 /** WebKit's trackpad gesture events (Safari and the macOS app); not in the DOM typings. */
