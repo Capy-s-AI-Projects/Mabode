@@ -7,9 +7,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Html } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { cmdAddOpening, cmdAddRectangle, cmdAddWall } from '../document/commands'
-import { clampOpenings, nearestWall, wallLength } from '../kernel/graph'
+import { nearestWall } from '../kernel/graph'
 import { newId } from '../kernel/ids'
 import { PRESETS, sizeOf } from '../kernel/openings'
+import { alongRow, freeSpot, rowLength } from '../kernel/openingSpots'
 import { snapPoint, type SnapResult } from '../kernel/snap'
 import { add, length, normalize, scale, sub, type Vec2 } from '../kernel/vec'
 import { activeLevel, currentUnits, snapReferences, useDocStore, useLevel } from '../state/documentStore'
@@ -291,12 +292,11 @@ function OpeningTool({ kind }: { kind: 'door' | 'window' }) {
     const l = level()
     const hit = nearestWall(l, p, Math.max(0.35, pixelTolerance(p, 20)))
     if (!hit) return null
-    const { width } = sizeOf(preset, wallLength(l, hit.wall))
-    // Clamp like the command will, so the ghost shows where the opening really goes.
-    const probe = { vertices: l.vertices, walls: { [hit.wall.id]: hit.wall }, openings: { g: { id: 'g', wallId: hit.wall.id, offset: hit.offset, width } } }
-    if (wallLength(l, hit.wall) < width + 0.1 - 1e-6) return null
-    clampOpenings(probe, hit.wall.id)
-    return { wallId: hit.wall.id, offset: Math.round(probe.openings.g.offset / 0.05) * 0.05 }
+    const { width } = sizeOf(preset, rowLength(l, hit.wall.id))
+    const at = alongRow(l, hit.wall.id, hit.offset)
+    // Beside what is there already, in steps of 5 cm where there is room for that.
+    const spot = freeSpot(l, hit.wall.id, Math.round(at / 0.05) * 0.05, width)
+    return spot && Math.abs(spot.at - at) < width + 1 ? spot : null
   }
 
   useCanvasPointer({
@@ -325,7 +325,7 @@ function OpeningTool({ kind }: { kind: 'door' | 'window' }) {
   const b = lvl.vertices[w.b]!
   const dir = normalize(sub(b, a))
   const c = add(a, scale(dir, ghost.offset))
-  const size = sizeOf(preset, wallLength(lvl, w))
+  const size = sizeOf(preset, rowLength(lvl, w.id))
   return (
     <mesh position={[c.x, size.sill + size.height / 2, c.z]} rotation-y={Math.atan2(-dir.z, dir.x)} raycast={() => null} renderOrder={6}>
       <boxGeometry args={[size.width, size.height, w.thickness + 0.06]} />

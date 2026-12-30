@@ -127,7 +127,7 @@ export interface Fixed {
  * windows keep their place along it, and so does everything in `fixed`. The piece in the middle of
  * where the given wall was keeps its name.
  */
-export function bendWall(g: CurvedGraph, wallId: string, bend: number, fixedOn: (walls: { wall: GWall; from: number; total: number }[]) => Fixed[] = () => [], ids: IdFactory = newId) {
+export function bendWall(g: CurvedGraph, wallId: string, bend: number, fixedOn: (walls: { wall: GWall; t: (offset: number) => number }[]) => Fixed[] = () => [], ids: IdFactory = newId) {
   const old = curveAt(g, wallId)
   const walls = (old && curveWalls(g, old)) || [g.walls[wallId]!]
   if (!walls[0]) return
@@ -135,19 +135,19 @@ export function bendWall(g: CurvedGraph, wallId: string, bend: number, fixedOn: 
   const curve = old ? g.curves![old]! : null
   const a = curve?.a ?? first.a
   const b = curve?.b ?? first.b
+  // How far along the whole row (0–1) a place on each piece is: by the arc, so nothing creeps when a
+  // curve is laid out again and again.
   const lengths = walls.map((w) => wallLength(g, w))
-  const total = lengths.reduce((s, v) => s + v, 0)
-  let from = 0
+  const ends = curve ? [0, ...curve.via.map((p) => p.t), 1] : [0, 1]
+  const corners = curve ? [curve.a, ...curve.via.map((p) => p.id)] : [a]
   const spans = walls.map((wall, i) => {
-    const s = { wall, from, total }
-    from += lengths[i]!
-    return s
+    const [t0, t1] = [ends[i]!, ends[i + 1]!]
+    const f = (u: number) => u / (lengths[i]! || 1)
+    return { wall, t0, t1, t: (u: number) => t0 + (t1 - t0) * (wall.a === corners[i] ? f(u) : 1 - f(u)) }
   })
-  /** Distance along the whole row of a place on one piece, whichever way round that piece is. */
-  const along = (s: (typeof spans)[number], offset: number) => s.from + (s.wall.a === (curve ? [curve.a, ...curve.via.map((p) => p.id)][walls.indexOf(s.wall)] : a) ? offset : wallLength(g, s.wall) - offset)
   const picked = spans.find((s) => s.wall.id === wallId)
-  const middle = picked ? (picked.from + wallLength(g, picked.wall) / 2) / total : 0.5
-  const openings = spans.flatMap((s) => openingsOn(g, s.wall.id).map((o) => ({ o, t: along(s, o.offset) / total })))
+  const middle = picked ? (picked.t0 + picked.t1) / 2 : 0.5
+  const openings = spans.flatMap((s) => openingsOn(g, s.wall.id).map((o) => ({ o, t: s.t(o.offset) })))
   const fixed = fixedOn(spans)
   // Corners along it where other walls join stay corners.
   const pins = (curve?.via ?? []).filter((p) => wallsAt(g, p.id).length > 2)
@@ -171,6 +171,11 @@ export function bendWall(g: CurvedGraph, wallId: string, bend: number, fixedOn: 
         return [Math.max(0, mid - dt), Math.min(1, mid + dt)] as [number, number]
       })
       .sort((p, q) => p[0] - q[0])
+    // Side by side, never into each other.
+    const shift = (f: [number, number], by: number) => ((f[0] += by), (f[1] += by))
+    for (let i = 1; i < flats.length; i++) shift(flats[i]!, Math.max(0, flats[i - 1]![1] - flats[i]![0]))
+    for (let i = flats.length - 1; i >= 0; i--) shift(flats[i]!, Math.min(0, (flats[i + 1]?.[0] ?? 1) - flats[i]![1]))
+    if (flats[0] && flats[0][0] < 0) flats[0][0] = 0
     const cuts = [...stops.keys()].sort((p, q) => p - q)
     const free: [number, number][] = []
     let at = 0
@@ -197,8 +202,10 @@ export function bendWall(g: CurvedGraph, wallId: string, bend: number, fixedOn: 
   })
   const made: { id: string; t0: number; t1: number }[] = []
   for (let i = 0; i + 1 < row.length; i++) {
-    // The piece in the same place keeps the wall's name, so it stays selected while it bends.
-    const id = middle >= row[i]!.t && middle < row[i + 1]!.t ? wallId : ids('w')
+    // Pieces keep the names of what was in the same place, the given wall first: it stays selected while it bends.
+    const [t0, t1] = [row[i]!.t, row[i + 1]!.t]
+    const was = spans.find((s) => s.wall.id !== wallId && !g.walls[s.wall.id] && (t0 + t1) / 2 >= s.t0 && (t0 + t1) / 2 < s.t1)
+    const id = middle >= t0 && middle < t1 ? wallId : (was?.wall.id ?? ids('w'))
     g.walls[id] = { ...first, id, a: row[i]!.id, b: row[i + 1]!.id }
     made.push({ id, t0: row[i]!.t, t1: row[i + 1]!.t })
   }

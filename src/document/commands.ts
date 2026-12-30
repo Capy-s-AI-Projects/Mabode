@@ -19,6 +19,7 @@ import {
   wallLength,
 } from '../kernel/graph'
 import { bendWall, curveAt, syncCurves, wallAndCurve } from '../kernel/curve'
+import { rowLength } from '../kernel/openingSpots'
 import { DOOR_PRESETS, outdoorSide, sizeOf, STYLES, WINDOW_PRESETS, type OpeningLook, type Preset } from '../kernel/openings'
 import { fromWallFrame, toWallFrame, wallAngle, type PlanBox } from '../kernel/placement'
 import { pointInPolygon } from '../kernel/polygon'
@@ -135,36 +136,41 @@ export const cmdMoveWall = (wallId: string, delta: Vec2) =>
     for (const v of [c.a, c.b]) moveVertex(l, v, add(l.vertices[v]!, delta))
   })
 
-/** Bends a wall into a curve, or a curve straight again (kernel/curve.ts). What hangs on it goes along. */
+/** Bends a wall, or the curve it is part of; what hangs on it goes along. */
+function bend(l: Draft<Level>, wallId: string, amount: number) {
+  bendWall(l, wallId, amount, (spans) =>
+    spans.flatMap(({ wall, t }) => {
+      const a = l.vertices[wall.a]!
+      const b = l.vertices[wall.b]!
+      return Object.values(l.items)
+        .filter((i) => i.hostId === wall.id)
+        .map((item) => {
+          const f = toWallFrame({ x: item.position.x, z: item.position.z }, a, b)
+          const turn = item.rotationY - wallAngle(a, b)
+          return {
+            t: Math.min(1, Math.max(0, t(f.u))),
+            place: (id: string, u: number) => {
+              const w = l.walls[id]!
+              const [x, y] = [l.vertices[w.a]!, l.vertices[w.b]!]
+              const at = fromWallFrame({ u, s: f.s }, x, y)
+              item.hostId = id
+              item.position.x = at.x
+              item.position.z = at.z
+              item.rotationY = wallAngle(x, y) + turn
+            },
+          }
+        })
+    }),
+  )
+}
+
+/** Bends a wall into a curve, or a curve straight again (kernel/curve.ts). */
 export const cmdBendWall =
-  (wallId: string, bend: number): Recipe =>
+  (wallId: string, amount: number): Recipe =>
   (p) => {
     const l = activeLevel(p) as Draft<Level>
     if (!l.walls[wallId]) return
-    bendWall(l, wallId, bend, (spans) =>
-      spans.flatMap(({ wall, from, total }) => {
-        const a = l.vertices[wall.a]!
-        const b = l.vertices[wall.b]!
-        return Object.values(l.items)
-          .filter((i) => i.hostId === wall.id)
-          .map((item) => {
-            const f = toWallFrame({ x: item.position.x, z: item.position.z }, a, b)
-            const turn = item.rotationY - wallAngle(a, b)
-            return {
-              t: Math.min(1, Math.max(0, (from + f.u) / total)),
-              place: (id: string, u: number) => {
-                const w = l.walls[id]!
-                const [x, y] = [l.vertices[w.a]!, l.vertices[w.b]!]
-                const at = fromWallFrame({ u, s: f.s }, x, y)
-                item.hostId = id
-                item.position.x = at.x
-                item.position.z = at.z
-                item.rotationY = wallAngle(x, y) + turn
-              },
-            }
-          })
-      }),
-    )
+    bend(l, wallId, amount)
     syncRooms(l)
   }
 
@@ -214,6 +220,18 @@ function fitOpeningHeight(l: Draft<Level>, o: Draft<Opening>) {
   o.height = Math.max(0.2, Math.min(o.height, h - o.sill))
 }
 
+/**
+ * After a door or window was put in, moved, resized or taken out: keeps it on its wall. A curve is laid
+ * out again, with a flat piece where each opening is.
+ */
+function settleOpenings(l: Draft<Level>, wallId: string) {
+  const curve = curveAt(l, wallId)
+  if (curve) {
+    bend(l, wallId, l.curves![curve]!.bend)
+    syncRooms(l)
+  } else clampOpenings(l, wallId)
+}
+
 /** Which way a new door opens: French and folding doors to the garden, others into the home. */
 function opensToOther(l: Draft<Level>, wallId: string, offset: number, outward: boolean): boolean {
   const w = l.walls[wallId]!
@@ -230,7 +248,7 @@ export const cmdAddOpening = (kind: OpeningKind, wallId: string, offset: number,
     if (!l.walls[wallId]) return
     const p = preset ?? (kind === 'door' ? DOOR_PRESETS : WINDOW_PRESETS)[0]!
     const s = STYLES[p.style]
-    const size = sizeOf(p, wallLength(l, l.walls[wallId]!))
+    const size = sizeOf(p, rowLength(l, wallId))
     l.openings[id] = {
       id,
       wallId,
@@ -245,16 +263,18 @@ export const cmdAddOpening = (kind: OpeningKind, wallId: string, offset: number,
       // Doors to the outside are put in shut; those between rooms stand open.
       ...(['front', 'french', 'patio', 'folding', 'garage'].includes(p.style) ? { closed: true } : {}),
     }
-    clampOpenings(l, wallId)
+    settleOpenings(l, wallId)
     fitOpeningHeight(l, l.openings[id]!)
   }, false)
 
-export const cmdMoveOpening = (id: string, offset: number) =>
+/** Slides an opening along its wall, or to another wall (further round a curve). */
+export const cmdMoveOpening = (id: string, offset: number, wallId?: string) =>
   onLevel((l) => {
     const o = l.openings[id]
     if (!o) return
+    if (wallId && l.walls[wallId]) o.wallId = wallId
     o.offset = offset
-    clampOpenings(l, o.wallId)
+    settleOpenings(l, o.wallId)
   }, false)
 
 export const cmdUpdateOpening = (id: string, patch: Partial<Pick<Opening, 'width' | 'height' | 'sill' | 'flipSide' | 'flipHinge' | 'closed'> & OpeningLook>) =>
@@ -266,13 +286,16 @@ export const cmdUpdateOpening = (id: string, patch: Partial<Pick<Opening, 'width
     for (const k of Object.keys(patch) as (keyof typeof patch)[]) if (patch[k] === undefined) delete o[k]
     if (o.kind === 'door') o.sill = 0
     o.width = Math.max(0.3, o.width)
-    clampOpenings(l, o.wallId)
+    if (patch.width !== undefined) settleOpenings(l, o.wallId)
     fitOpeningHeight(l, o)
   }, false)
 
 export const cmdDeleteOpening = (id: string) =>
   onLevel((l) => {
+    const wallId = l.openings[id]?.wallId
     delete l.openings[id]
+    // The flat piece it had becomes part of the curve again.
+    if (wallId && curveAt(l, wallId)) settleOpenings(l, wallId)
   }, false)
 
 // Rooms, items, project -------------------------------------------------------------------------
@@ -622,7 +645,7 @@ export const cmdPasteOpening = (opening: Opening) =>
   onLevel((l) => {
     if (!l.walls[opening.wallId]) return
     l.openings[opening.id] = { ...opening }
-    clampOpenings(l, opening.wallId)
+    settleOpenings(l, opening.wallId)
     fitOpeningHeight(l, l.openings[opening.id]!)
   }, false)
 

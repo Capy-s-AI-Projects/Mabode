@@ -6,6 +6,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import { cmdMoveOpening, cmdMoveVertex, cmdMoveWall, cmdTransformRoom, roomParts } from '../document/commands'
 import { nearestVertex, wallsAt } from '../kernel/graph'
+import { alongRow, freeSpot, nearestAlong } from '../kernel/openingSpots'
 import { snapPoint, type Guide } from '../kernel/snap'
 import { dot, normalize, perp, scale, sub, type Vec2 } from '../kernel/vec'
 import { activeLevel, cornersBelow, currentUnits, useDocStore } from '../state/documentStore'
@@ -122,18 +123,18 @@ export function dragOpening(e: ThreeEvent<PointerEvent>, openingId: string) {
   const w = o && l.walls[o.wallId]
   const start = floorPoint(e.clientX, e.clientY)
   if (!o || !w || !start) return
-  const a = l.vertices[w.a]!
-  const dir = normalize(sub(l.vertices[w.b]!, a))
-  const grab = dot(sub(start, a), dir) - o.offset
+  // Along the wall, or all the way round a curved one.
+  const grab = nearestAlong(l, w.id, start) - alongRow(l, w.id, o.offset)
   const doc = useDocStore.getState()
   doc.begin()
   startDrag(e, {
     onMove: (ev) => {
       const p = floorPoint(ev.clientX, ev.clientY)
       if (!p) return
-      let offset = dot(sub(p, a), dir) - grab
-      if (!ev.altKey) offset = Math.round(offset / grid()) * grid()
-      doc.preview(cmdMoveOpening(openingId, offset))
+      let at = nearestAlong(l, w.id, p) - grab
+      if (!ev.altKey) at = Math.round(at / grid()) * grid()
+      const spot = freeSpot(l, w.id, at, o.width, openingId)
+      if (spot) doc.preview(cmdMoveOpening(openingId, spot.offset, spot.wallId))
     },
     onEnd: (moved) => {
       if (moved) useDocStore.getState().commit(o.kind === 'door' ? 'Move door' : 'Move window')

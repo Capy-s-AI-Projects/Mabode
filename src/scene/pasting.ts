@@ -9,9 +9,9 @@ import { hasKneeSpace, liesFlat, tucksUnder } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
 import { itemBox, itemDims, placementOf, type ItemPose } from '../document/commands'
 import type { Item, Level, Opening } from '../document/types'
-import { OPENING_END_MARGIN, wallLength } from '../kernel/graph'
 import { axes, bounds, facing, onFace, overlaps, slideOnWall, snapToWall, wallFaces, type PlanBox, type WallFace } from '../kernel/placement'
 import { pointInPolygon } from '../kernel/polygon'
+import { freeSpot, nearestAlong } from '../kernel/openingSpots'
 import { distanceToSegment, dot, normalize, sub, type Vec2 } from '../kernel/vec'
 import { derivedFor } from './derived'
 import { inside, surfaceTop } from './placement'
@@ -296,20 +296,11 @@ export function planPaste(items: readonly Item[], level: Level, target: PasteTar
 export function planOpening(level: Level, o: Pick<Opening, 'width'>, p: Vec2, only?: string): { wallId: string; offset: number } | null {
   const walls = Object.values(level.walls)
     .filter((w) => !only || w.id === only)
-    .map((w) => ({ w, a: level.vertices[w.a]!, b: level.vertices[w.b]! }))
-    .sort((x, y) => distanceToSegment(p, x.a, x.b) - distanceToSegment(p, y.a, y.b))
-  for (const { w, a, b } of walls) {
-    const len = wallLength(level, w)
-    const lo = o.width / 2 + OPENING_END_MARGIN
-    const hi = len - o.width / 2 - OPENING_END_MARGIN
-    if (lo > hi + 1e-9) continue
-    const others = Object.values(level.openings).filter((x) => x.wallId === w.id)
-    const want = Math.min(hi, Math.max(lo, dot(sub(p, a), normalize(sub(b, a)))))
-    const gap = (x: Opening) => (x.width + o.width) / 2 + OPENING_END_MARGIN
-    const spots = [want, ...others.flatMap((x) => [x.offset - gap(x), x.offset + gap(x)])]
-      .filter((s) => s >= lo - 1e-9 && s <= hi + 1e-9 && others.every((x) => Math.abs(x.offset - s) >= gap(x) - 1e-6))
-      .sort((x, y) => Math.abs(x - want) - Math.abs(y - want))
-    if (spots.length) return { wallId: w.id, offset: spots[0]! }
+    .map((w) => ({ id: w.id, d: distanceToSegment(p, level.vertices[w.a]!, level.vertices[w.b]!) }))
+    .sort((x, y) => x.d - y.d)
+  for (const { id } of walls) {
+    const spot = freeSpot(level, id, nearestAlong(level, id, p), o.width)
+    if (spot) return { wallId: spot.wallId, offset: spot.offset }
   }
   return null
 }
