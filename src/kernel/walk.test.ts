@@ -141,3 +141,90 @@ describe('which way to face when a walk starts', () => {
     expect(viewDistance({ x: 2, z: 2 }, -Math.PI / 2, o())).toBeCloseTo(5.9, 1)
   })
 })
+
+describe('sliding', () => {
+  it('slides along a wall at any angle', () => {
+    // A wall at 30° to the axes; walking into it at a slant.
+    const u = { x: Math.cos(0.52), z: Math.sin(0.52) }
+    const slanted: Obstacles = { walls: [{ a: { x: -u.x * 5, z: -u.z * 5 }, b: { x: u.x * 5, z: u.z * 5 }, half: 0.1 }], furniture: [] }
+    const from = { x: 0, z: 1 }
+    const end = walk(from, { x: 1.5, z: -1 }, slanted)
+    expect(blocked(end, slanted)).toBe(false)
+    // What is left is the part of the move along the wall, and it was reached early on.
+    const along = (end.x - from.x) * u.x + (end.z - from.z) * u.z
+    expect(along).toBeCloseTo(1.5 * u.x - u.z, 1)
+    expect(Math.abs(end.x * -u.z + end.z * u.x)).toBeCloseTo(0.3, 2)
+  })
+
+  it('goes the same way in one long move or many short ones', () => {
+    const once = walk({ x: 1, z: 1 }, { x: 4, z: 1 }, o())
+    let p = { x: 1, z: 1 }
+    for (let i = 0; i < 100; i++) p = walk(p, { x: 0.04, z: 0.01 }, o())
+    expect(Math.hypot(p.x - once.x, p.z - once.z)).toBeLessThan(0.02)
+  })
+
+  it('stands still in a corner', () => {
+    let p = walk({ x: 1, z: 1 }, { x: -3, z: -3 }, o())
+    const q = walk(p, { x: -0.03, z: -0.02 }, o())
+    expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeLessThan(0.005)
+    p = walk(q, { x: 0.5, z: 0.5 }, o())
+    expect(p.x).toBeCloseTo(q.x + 0.5, 3)
+  })
+
+  it('slips past the edge of a doorway met a little off centre', () => {
+    // The gap runs from z = 1.55 to 2.45; a person is 40 cm wide.
+    const end = walk({ x: 3, z: 1.62 }, { x: 2, z: 0.12 }, o())
+    expect(end.x).toBeGreaterThan(4.5)
+  })
+
+  it('fits through a narrow door', () => {
+    const narrow: Obstacles = { walls: wallPieces(vertices, walls, [{ wallId: 'BE', offset: 2, width: 0.6 }]), furniture: [] }
+    expect(walk({ x: 3, z: 2.05 }, { x: 2, z: 0 }, narrow).x).toBeGreaterThan(4.9)
+  })
+
+  it('walks out of something it was set down in, no faster than it walks', () => {
+    const table = { x: 2, z: 2, hw: 0.6, hd: 0.6, rot: 0.4 }
+    const a = walk({ x: 2.1, z: 2 }, { x: 0.03, z: 0 }, o([table]))
+    expect(Math.hypot(a.x - 2.1, a.z - 2)).toBeLessThan(0.08)
+    let p = a
+    for (let i = 0; i < 60; i++) p = walk(p, { x: 0.03, z: 0 }, o([table]))
+    expect(blocked(p, o([table]))).toBe(false)
+  })
+})
+
+describe('steps and stairs', () => {
+  // A flight up along −z between z = 3 and z = 1, one metre wide, at x = 1 to 2.
+  const ground = (p: { x: number; z: number }) => (p.x >= 1 && p.x <= 2 && p.z >= 1 && p.z <= 3 ? ((3 - p.z) / 2) * 2.6 : 0)
+  const stairs: Obstacles = { walls: [], furniture: [], ground }
+
+  it('climbs from the foot', () => {
+    expect(walk({ x: 1.5, z: 3.5 }, { x: 0, z: -2 }, stairs).z).toBeCloseTo(1.5)
+  })
+
+  it('does not climb from the side, nor walk off the side', () => {
+    const under = walk({ x: 0.5, z: 1.5 }, { x: 1, z: 0 }, stairs)
+    expect(under.x).toBeLessThan(1.001)
+    const top = { x: 1.5, z: 1.4 }
+    expect(walk(top, { x: 1.5, z: 0 }, stairs, undefined, ground(top)).x).toBeLessThan(2.001)
+  })
+
+  it('keeps climbing along the side when heading at a slant', () => {
+    const from = { x: 1.5, z: 2.6 }
+    const end = walk(from, { x: 0.9, z: -0.9 }, stairs, undefined, ground(from))
+    expect(end.z).toBeLessThan(1.95)
+    expect(end.x).toBeLessThan(2.001)
+  })
+
+  it('finds the way round to the foot of the stairs', () => {
+    const route = findPath({ x: 3, z: 1.4 }, { x: 1.5, z: 2 }, stairs)!
+    expect(route.length).toBeGreaterThan(1)
+    let p = { x: 3, z: 1.4 }
+    let y = 0
+    for (const q of route) {
+      expect(clearLine(p, q, stairs, undefined, y)).toBe(true)
+      p = q
+      y = ground(q)
+    }
+    expect(p).toEqual({ x: 1.5, z: 2 })
+  })
+})
