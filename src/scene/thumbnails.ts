@@ -7,14 +7,29 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { getAsset } from '../catalog/assets'
 import { modelGroup } from './modelBuilder'
 import { loadGlb } from './glbModels'
-import { controls } from './sceneAccess'
+import { controls, scene } from './sceneAccess'
 import { useDocStore } from '../state/documentStore'
 
 const SIZE = 192
 let renderer: WebGLRenderer | null = null
 let stage: { scene: Scene; camera: PerspectiveCamera } | null = null
 const cache = new Map<string, string>()
-const queue: { id: string; resolve: (url: string) => void }[] = []
+/** One picture to draw: a catalog item, or something else that brings its own way to be drawn. */
+interface Job {
+  key: string
+  id?: string
+  draw?: () => Shot
+  resolve: (url: string) => void
+}
+/** A model on the stage, with what to frame when that is not all of it. */
+export interface Shot {
+  model: Object3D
+  frame: Box3
+  background: string
+  /** Called once it is drawn, to throw away what was made for it. */
+  done: () => void
+}
+const queue: Job[] = []
 let running = false
 
 function setup() {
@@ -49,14 +64,14 @@ export function renderObject(model: Object3D, front = false, background?: string
   return renderer!.domElement.toDataURL('image/png')
 }
 
-function drawObject(model: Object3D, view: 'front' | 'above' | 'below' = 'above', background?: string) {
+function drawObject(model: Object3D, view: 'front' | 'above' | 'below' = 'above', background?: string, frame?: Box3) {
   if (!renderer) setup()
   const { scene, camera } = stage!
   const bg = scene.background as Color
   const saved = bg.clone()
   if (background) bg.set(background)
   scene.add(model)
-  const box = new Box3().setFromObject(model)
+  const box = frame ?? new Box3().setFromObject(model)
   const size = box.getSize(new Vector3())
   const centre = box.getCenter(new Vector3())
   const radius = Math.max(size.length() / 2, 0.05)
@@ -78,7 +93,16 @@ function snapshot(): Promise<string> {
 }
 
 /** Thumbnails wait while the camera moves or something is dragged, so the 3D view keeps its frames. */
-const busy = () => !!controls()?.active || !!useDocStore.getState().txBase
+const busy = () => cameraMoves() || !!useDocStore.getState().txBase
+
+let lastView = ''
+/** The controls can go on saying they are active after the camera has come to rest, so see whether it moved. */
+function cameraMoves(): boolean {
+  const view = scene()?.camera.matrixWorld.elements.map((v) => v.toFixed(4)).join() ?? ''
+  const moved = view !== lastView
+  lastView = view
+  return moved && !!controls()?.active
+}
 
 function pump() {
   if (running) return
@@ -94,17 +118,22 @@ function pump() {
       return
     }
     // Imported models load from storage first.
-    const hash = getAsset(job.id)?.glb?.hash
+    const hash = job.id && getAsset(job.id)?.glb?.hash
     if (hash) await loadGlb(hash)
-    let url = cache.get(keyOf(job.id))
+    let url = cache.get(job.key)
     if (url === undefined) {
       try {
-        draw(job.id)
+        if (job.draw) {
+          const { model, frame, background, done } = job.draw()
+          drawObject(model, 'front', background, frame)
+          done()
+        } else draw(job.id!)
         url = await snapshot()
-      } catch {
+      } catch (e) {
+        if (import.meta.env.DEV) console.warn('No picture', job.key, e)
         url = ''
       }
-      cache.set(keyOf(job.id), url)
+      cache.set(job.key, url)
     }
     job.resolve(url)
     // Yield between thumbnails so scrolling and the 3D view stay smooth.
@@ -120,9 +149,20 @@ export function thumbnail(id: string): Promise<string> {
   const hit = cache.get(keyOf(id))
   if (hit !== undefined) return Promise.resolve(hit)
   return new Promise((resolve) => {
-    queue.push({ id, resolve })
+    queue.push({ key: keyOf(id), id, resolve })
     pump()
   })
 }
+
+/** A picture of anything else, drawn when its turn comes and kept by `key`. */
+export function picture(key: string, draw: () => Shot): Promise<string> {
+  const hit = cache.get(key)
+  if (hit !== undefined) return Promise.resolve(hit)
+  return new Promise((resolve) => {
+    queue.push({ key, draw, resolve })
+    pump()
+  })
+}
+export const cachedPicture = (key: string) => cache.get(key)
 
 export const cachedThumbnail = (id: string) => cache.get(keyOf(id))
