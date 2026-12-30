@@ -63,8 +63,8 @@ function joinGroups(parts: TriangleBuilder[]): BufferGeometry {
   return g
 }
 
-/** Material groups of a wall mesh. */
-export const WALL_GROUP = { left: 0, right: 1, edges: 2 } as const
+/** Material groups of a wall mesh. `joins`: ends hidden where pieces of a curve meet, drawn only when the next piece is lower. */
+export const WALL_GROUP = { left: 0, right: 1, edges: 2, joins: 3 } as const
 
 const v3 = (p: Vec2, y: number) => new Vector3(p.x, y, p.z)
 
@@ -91,6 +91,7 @@ function faceOutline(s: WallSolid, face: WallFace): { contour: Vector2[]; holes:
 export function buildWallGeometry(s: WallSolid): BufferGeometry {
   const faces = [new TriangleBuilder(), new TriangleBuilder()]
   const t = new TriangleBuilder()
+  const joins = new TriangleBuilder()
   const n = new Vector3(s.n.x, 0, s.n.z)
   const dir = new Vector3(s.dir.x, 0, s.dir.z)
   const up = new Vector3(0, 1, 0)
@@ -113,11 +114,9 @@ export function buildWallGeometry(s: WallSolid): BufferGeometry {
   // Ends (hidden inside mitred corners, visible on free ends) and top, between the faces' lips.
   const H = s.height
   const [l0, l1, r0, r1] = lips(faces, s)
-  const set = Math.min(SET_BACK, (s.left.u1 - s.left.u0) / 4, (s.right.u1 - s.right.u0) / 4)
-  const back = (p: Vec2, by: number): Vec2 => ({ x: p.x + s.dir.x * by, z: p.z + s.dir.z * by })
-  const end = (l: Vec2, r: Vec2, by: number) => t.quad(v3(back(l, by), 0), v3(back(r, by), 0), v3(back(r, by), H), v3(back(l, by), H), l === l0 ? dir.clone().negate() : dir)
-  end(l0, r0, s.bow?.joins[0] ? set : 0)
-  end(l1, r1, s.bow?.joins[1] ? -set : 0)
+  const [join0, join1] = s.bow?.joins ?? [false, false]
+  ;(join0 ? joins : t).quad(v3(l0, 0), v3(r0, 0), v3(r0, H), v3(l0, H), dir.clone().negate())
+  ;(join1 ? joins : t).quad(v3(l1, 0), v3(r1, 0), v3(r1, H), v3(l1, H), dir)
   t.quad(v3(l0, H), v3(l1, H), v3(r1, H), v3(r0, H), up)
 
   // Reveals inside each opening.
@@ -133,7 +132,7 @@ export function buildWallGeometry(s: WallSolid): BufferGeometry {
     t.quad(L(h.u0, h.y1), R(h.u0, h.y1), R(h.u1, h.y1), L(h.u1, h.y1), up.clone().negate())
     if (!h.door) t.quad(L(h.u0, h.y0), R(h.u0, h.y0), R(h.u1, h.y0), L(h.u1, h.y0), up)
   }
-  return joinGroups([faces[0]!, faces[1]!, t])
+  return joinGroups([faces[0]!, faces[1]!, t, ...(joins.count ? [joins] : [])])
 }
 
 /** Which way a face looks at a distance along the wall: straight out, or round the curve it is part of. */
@@ -150,18 +149,14 @@ export const shiftOf = (s: WallSolid, side: number) => (s.bow ? (side ? s.bow.ri
 
 /** How deep the finish of a face reaches round its edges (metres). */
 export const LIP = 0.003
-/**
- * How far the hidden ends inside a curve stand back. Seen edge-on, a surface's depth is only known to a
- * fraction of a pixel, which can be centimetres: nearer than this they show through as a hairline.
- */
-const SET_BACK = 0.05
 
 /**
  * Where two wall pieces, two storeys or a gable meet, rounding leaves pin-prick gaps between their
  * faces, and the pale ends of the pieces glint through as a dotted line. So each face carries its finish
  * and its light a few millimetres round the ends and the top: whatever shows in a gap looks the same.
- * Pieces of one curve share their edges exactly and need none there; their ends stand back a little, in
- * case the next piece is cut away. Returns where the lips stop: the left face's at both ends, then the right face's.
+ * Pieces of one curve share their edges exactly and need none there: seen edge-on, even hidden surfaces
+ * show through as a hairline, because their depth is only known to a fraction of a pixel. Returns where
+ * the lips stop: the left face's at both ends, then the right face's.
  */
 function lips(faces: TriangleBuilder[], s: WallSolid): [Vec2, Vec2, Vec2, Vec2] {
   const H = s.height

@@ -7,7 +7,7 @@
  * pass ignores the plane (`clipShadows` stays false), so cut walls keep casting full shadows and
  * the lighting never changes as walls go up and down.
  */
-import { Mesh, Plane, Vector3, type Intersection, type Raycaster } from 'three'
+import { Mesh, Plane, Vector3, type Intersection, type Material, type Raycaster } from 'three'
 import { initialCutAnim, stepCutAnim, DEFAULT_TIMING, STUB_HEIGHT, type CutAnim, type CutWall, type WallMode } from '../kernel/cutaway'
 
 /** Clip-plane offset used when a wall is at full height, so its top face is never clipped. */
@@ -21,6 +21,8 @@ export interface WallRuntime {
   anim: CutAnim
   height: number
   cap: Mesh | null
+  /** What covers its ends where it meets the next piece of a curve. */
+  joins: Material | null
   occluding: boolean
 }
 
@@ -61,7 +63,7 @@ export class CutRuntime {
       } else {
         const plane = this.planeFor(spec.id)
         plane.constant = this.passive ? NEVER : spec.height + UNCLIPPED
-        this.walls.set(spec.id, { spec, plane, anim: initialCutAnim(spec.height), height: spec.height, cap: null, occluding: false })
+        this.walls.set(spec.id, { spec, plane, anim: initialCutAnim(spec.height), height: spec.height, cap: null, joins: null, occluding: false })
       }
     }
     for (const id of [...this.walls.keys()]) if (!seen.has(id)) this.walls.delete(id)
@@ -93,6 +95,16 @@ export class CutRuntime {
     w.anim = s.anim
     this.apply(w, s.height)
     return s.busy
+  }
+
+  /** Covers the ends of a curve's pieces that stand higher than their neighbour. */
+  coverEnds(curves: readonly (readonly string[])[]) {
+    for (const row of curves) {
+      const at = row.map((id) => this.walls.get(id))
+      at.forEach((w, i) => {
+        if (w?.joins) w.joins.visible = [at[i - 1], at[i + 1]].some((o) => o && o.height < w.height - 1e-3)
+      })
+    }
   }
 
   apply(w: WallRuntime, height: number) {

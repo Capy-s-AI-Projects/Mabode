@@ -62,6 +62,7 @@ export function CutawayController({ runtime, derived }: { runtime: CutRuntime; d
       const mode = walking || view.activeWalls.has(w.spec.id) || (!plan && holding.has(w.spec.id)) ? 'up' : plan ? 'down' : wallMode
       busy = runtime.step(w, w.occluding, mode, now, plan ? SECTION_HEIGHT : undefined) || busy
     }
+    runtime.coverEnds(derived.curves)
     if (busy) invalidate()
 
     const dbg = debugRef.current

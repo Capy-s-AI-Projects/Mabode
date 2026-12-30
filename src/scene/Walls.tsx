@@ -79,7 +79,7 @@ const WallMesh = memo(function WallMesh({ id, level, solid, runtime, selected, f
   const left = (previewSide === 'left' && brushFinish) || (finish?.left ?? DEFAULT_WALL_FINISH)
   const right = (previewSide === 'right' && brushFinish) || (finish?.right ?? DEFAULT_WALL_FINISH)
   const materials = useMemo(
-    () => [materialFor(left, [plane], { tag: `${id}/left`, wall: true }), materialFor(right, [plane], { tag: `${id}/right`, wall: true }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: id, wall: true })],
+    () => [materialFor(left, [plane], { tag: `${id}/left`, wall: true }), materialFor(right, [plane], { tag: `${id}/right`, wall: true }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: id, wall: true }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: `${id}/joins`, wall: true })],
     [left, right, plane, id],
   )
   useChart(materials[0]!, wallKey(level, id, 'left'))
@@ -91,11 +91,13 @@ const WallMesh = memo(function WallMesh({ id, level, solid, runtime, selected, f
     const w = runtime.walls.get(id)
     if (!w) return
     w.cap = capRef.current
+    w.joins = materials[WALL_GROUP.joins]!
+    w.joins.visible = false
     runtime.apply(w, w.height)
     return () => {
       if (w.cap === capRef.current) w.cap = null
     }
-  }, [id, runtime, cap])
+  }, [id, runtime, cap, materials])
 
   // Select first, then move (docs/DESIGN.md §5.6). A paint brush applies on a clean click, never on a
   // press, so a drag that starts on a wall only turns the camera.
