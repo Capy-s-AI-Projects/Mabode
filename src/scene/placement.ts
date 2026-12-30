@@ -1,5 +1,5 @@
 /**
- * Where an item goes for a pointer position (PLAN.md §5.4), by placement type:
+ * Where an item goes for a pointer position (docs/DESIGN.md §5.4), by placement type:
  * - floor: slides on the floor; backs up against walls; aligns with other furniture.
  * - wall: slides along the wall face under the pointer, at its mounting height.
  * - surface: lands on the table/sideboard under the pointer (and moves with it), else the floor.

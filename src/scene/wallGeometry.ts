@@ -1,7 +1,7 @@
 /**
  * Builds wall meshes from the kernel's WallSolid: each face is the wall's elevation outline with
  * door notches and window holes, triangulated in 2D and placed on its plane, plus end caps, the top
- * and the reveals (jambs, heads, sills) inside each opening. No CSG needed (PLAN.md §3).
+ * and the reveals (jambs, heads, sills) inside each opening. No CSG needed (docs/DESIGN.md §3).
  */
 import { BufferGeometry, Float32BufferAttribute, Shape, ShapeGeometry, ShapeUtils, Vector2, Vector3 } from 'three'
 import { capOutlines, facePoint, type WallFace, type WallSolid } from '../kernel/wallSolid'

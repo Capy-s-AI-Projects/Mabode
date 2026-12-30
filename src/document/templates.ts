@@ -1,5 +1,5 @@
 /**
- * Starting points for a new home (PLAN.md §6 step 1): an empty room of any size and a few common
+ * Starting points for a new home (docs/DESIGN.md §6 step 1): an empty room of any size and a few common
  * flat layouts, with doors, windows, named rooms and sensible floors, but no furniture.
  *
  * Coordinates are metres, x to the right and z towards the viewer (the front of the plan).
@@ -179,7 +179,7 @@ function prefixed(level: Level, p: string): Level {
 }
 
 /**
- * A small two-storey house (PLAN.md §13.5): a hall with the stairs and a living and kitchen space
+ * A small two-storey house (docs/DESIGN.md §13.5): a hall with the stairs and a living and kitchen space
  * downstairs; a landing, two bedrooms and a bathroom upstairs; a tiled gable roof.
  *
  *   Ground                     First

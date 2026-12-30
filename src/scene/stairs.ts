@@ -1,5 +1,5 @@
 /**
- * Stairwells (PLAN.md §13.5): a stair on one floor cuts its opening out of the floor above (the
+ * Stairwells (docs/DESIGN.md §13.5): a stair on one floor cuts its opening out of the floor above (the
  * shape its generator gives: a rectangle, an L, a circle), so you can look down the stairs and walk
  * up them; the floor above gets a railing round the opening, except where you step off.
  */

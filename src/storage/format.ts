@@ -20,7 +20,7 @@ export function serializeProject(p: Project): string {
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const num = (x: unknown, fallback: number) => (typeof x === 'number' && Number.isFinite(x) ? x : fallback)
 
-/** A level's plan image (PLAN.md §13.3), if it makes sense; anything damaged is left out. */
+/** A level's plan image (docs/DESIGN.md §13.3), if it makes sense; anything damaged is left out. */
 function readUnderlay(u: unknown): Underlay | null {
   if (!isObj(u) || typeof u.image !== 'string' || !/^[0-9a-f]{64}$/.test(u.image)) return null
   const mpp = num(u.metresPerPixel, 0)
@@ -98,7 +98,7 @@ export function parseProject(json: string): Project {
     return level
   })
 
-  // Floors bottom to top, each sitting on the one below (PLAN.md §13.5).
+  // Floors bottom to top, each sitting on the one below (docs/DESIGN.md §13.5).
   levels.sort((a, b) => a.elevation - b.elevation)
   restack(levels)
   // Homes from before floors called their only floor "Level 1".

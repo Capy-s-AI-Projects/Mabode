@@ -1,5 +1,5 @@
 /**
- * Build tools that act on empty space (PLAN.md §5.5): draw walls corner by corner (snapping, typed
+ * Build tools that act on empty space (docs/DESIGN.md §5.5): draw walls corner by corner (snapping, typed
  * lengths, closing a loop makes a room), drag out a rectangular room, drop doors and windows onto
  * walls. They listen on the canvas so they work over the floor, the ground and existing walls alike.
  */

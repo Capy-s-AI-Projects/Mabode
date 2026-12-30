@@ -1,5 +1,5 @@
 /**
- * Reads model files with three's loaders (PLAN.md §7.2): GLB/glTF, OBJ (+MTL), FBX and STL, given
+ * Reads model files with three's loaders (docs/DESIGN.md §7.2): GLB/glTF, OBJ (+MTL), FBX and STL, given
  * as one file, several files picked together (a .gltf with its .bin and textures, an .obj with its
  * .mtl), or a .zip of them. The result is a clean, static copy: meshes only, transforms baked,
  * standard materials, animation and rigging left out.

@@ -1,6 +1,6 @@
 # Developing Mabode
 
-See also [`PLAN.md`](../PLAN.md) for the product and technical plan, and [`CLAUDE.md`](../CLAUDE.md) for the rules that keep the code healthy.
+See also [`PLAN.md`](../PLAN.md) for the plan, [`DESIGN.md`](DESIGN.md) for why things work as they do, and [`CLAUDE.md`](../CLAUDE.md) for the rules that keep the code healthy.
 
 ## Run
 

@@ -17,7 +17,7 @@ import { FloorSwitcher } from './FloorSwitcher'
 const menuItem =
   'flex cursor-default items-center justify-between gap-6 rounded-md px-2.5 py-1.5 text-sm text-ink outline-none select-none data-[highlighted]:bg-sunken'
 
-/** The room the camera is centred on; click to go to another room (PLAN.md §4.2). */
+/** The room the camera is centred on; click to go to another room (docs/DESIGN.md §4.2). */
 function RoomMenu({ rooms, focused }: { rooms: Room[]; focused: string | null }) {
   const views = useDocStore((s) => s.project.views) ?? []
   const name = rooms.find((r) => r.key === focused)?.name ?? 'Outside'
@@ -85,7 +85,7 @@ const MODES: { value: WallMode; label: string; hint: string }[] = [
   { value: 'down', label: 'Down', hint: 'All walls lowered' },
 ]
 
-/** Bottom-centre view bar (PLAN.md §5.2): wall mode, and the room in view with a way to go to others. */
+/** Bottom-centre view bar (docs/DESIGN.md §5.2): wall mode, and the room in view with a way to go to others. */
 export function ViewBar() {
   const rooms = useDerived().rooms
   const wallMode = useViewStore((s) => s.wallMode)

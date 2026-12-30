@@ -1,5 +1,5 @@
 /**
- * Designs: furniture people build themselves in the designer (PLAN.md §7.5). A design is a list of
+ * Designs: furniture people build themselves in the designer (docs/DESIGN.md §7.5). A design is a list of
  * parts, each a catalog primitive placed by its centre, size and rotation, plus rules for how it
  * behaves when the finished item is resized in a room. Pure: no three.js or React.
  */

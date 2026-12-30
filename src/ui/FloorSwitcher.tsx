@@ -1,5 +1,5 @@
 /**
- * The floor switcher in the bottom bar (PLAN.md §13.5): which floor is being edited, the other
+ * The floor switcher in the bottom bar (docs/DESIGN.md §13.5): which floor is being edited, the other
  * floors (top first), and adding, renaming and removing floors. ⌥ PageUp / PageDown go up and down.
  */
 import { useEffect, useState } from 'react'

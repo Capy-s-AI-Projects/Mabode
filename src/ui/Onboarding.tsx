@@ -1,5 +1,5 @@
 /**
- * First-run hints (PLAN.md §6): three short tips over the sample room — look around, open the
+ * First-run hints (docs/DESIGN.md §6): three short tips over the sample room — look around, open the
  * catalog, move furniture. No tutorial video, no sign-up; dismissed once, gone for good (the
  * project menu can show them again).
  */

@@ -1,5 +1,5 @@
 /**
- * Bringing an item in from the catalog (PLAN.md §5.4, §5.6 rule 7): a ghost follows the cursor
+ * Bringing an item in from the catalog (docs/DESIGN.md §5.4, §5.6 rule 7): a ghost follows the cursor
  * over the scene with the same snapping as moving.
  * - Dragged from a card: letting go over the scene places it; over a panel cancels.
  * - Clicked on a card: it is picked up. The next click in the room puts it down (Shift keeps

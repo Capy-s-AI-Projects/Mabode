@@ -1,5 +1,5 @@
 /**
- * Cameras and navigation (PLAN.md §4.1–4.2).
+ * Cameras and navigation (docs/DESIGN.md §4.1–4.2).
  *
  * 3D: perspective orbit — left-drag orbits, right-drag pans, scroll zooms toward the cursor, pitch
  * stays above the floor and the pivot stays within the home.
@@ -205,7 +205,7 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
     const c = ref.current
     if (!c || frameRequest.seq === 0) return
     if (frameRequest.target === 'home') {
-      // With the whole house showing, every floor and the roof (PLAN.md §13.5).
+      // With the whole house showing, every floor and the roof (docs/DESIGN.md §13.5).
       const v = useViewStore.getState()
       fitSphere(c, homeSphere(derived.bounds, v.showAbove || v.roofShown ? houseSpan() : undefined))
       return

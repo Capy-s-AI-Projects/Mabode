@@ -1,5 +1,5 @@
 /**
- * What a wheel event should do to the camera (PLAN.md §4.2): a mouse wheel zooms, a trackpad's
+ * What a wheel event should do to the camera (docs/DESIGN.md §4.2): a mouse wheel zooms, a trackpad's
  * two-finger scroll moves the view, a pinch zooms. Browsers do not say which device sent a wheel
  * event, so "auto" guesses from strong signals only and the user can choose for good.
  * Pure: no DOM types.

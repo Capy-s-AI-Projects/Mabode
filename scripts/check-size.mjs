@@ -1,4 +1,4 @@
-// Size budget (PLAN.md §14): the main bundle stays under 2.3 MB. Run after `npx vite build`.
+// Size budget (docs/DESIGN.md §14): the main bundle stays under 2.3 MB. Run after `npx vite build`.
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 

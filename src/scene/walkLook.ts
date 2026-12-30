@@ -1,5 +1,5 @@
 /**
- * Mouse-look for Walk view (PLAN.md §4.4): moving the mouse turns the view, no button held, and
+ * Mouse-look for Walk view (docs/DESIGN.md §4.4): moving the mouse turns the view, no button held, and
  * Esc gives the mouse back. Three ways to get there, tried in order:
  *
  * 1. locked: the browser's Pointer Lock (cursor hidden, endless movement; Esc ends it).

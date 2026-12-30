@@ -1,5 +1,5 @@
 /**
- * Hints (PLAN.md §13.3): things in the home that look wrong. Never blocking: the app shows them as
+ * Hints (docs/DESIGN.md §13.3): things in the home that look wrong. Never blocking: the app shows them as
  * small markers and a list, and the user can set any of them aside. Pure: a level, its rooms and a
  * way to look up each item's size and kind in, plain hints out.
  *

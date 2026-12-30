@@ -23,7 +23,7 @@ const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Roo
 
   const geometry = useMemo(() => {
     const shape = new Shape(room.polygon.map((p) => new Vector2(p.x, -p.z)))
-    // Stairwells from the floor below (PLAN.md §13.5): the part of each opening in this room, a
+    // Stairwells from the floor below (docs/DESIGN.md §13.5): the part of each opening in this room, a
     // millimetre in so it never touches the room's own edge.
     for (const piece of holes) {
       const part = clipToConvex(room.polygon, piece)
@@ -40,7 +40,7 @@ const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Roo
   // With a floor finish picked, the floor under the pointer shows it before the click.
   const preview = useViewStore((s) => (s.brush?.target === 'floor' && s.paintPreview && 'roomKey' in s.paintPreview && s.paintPreview.roomKey === room.key ? s.brush.finish : null))
   const floor = preview ?? room.floor
-  // A floor plan image being traced shows through the floors in Build mode (PLAN.md §13.3).
+  // A floor plan image being traced shows through the floors in Build mode (docs/DESIGN.md §13.3).
   const building = useViewStore((s) => s.mode === 'build')
   const overPlan = useTrace((s) => s.showing)
   // Only the floor being edited lies over the image; the floors below are just for looking at.

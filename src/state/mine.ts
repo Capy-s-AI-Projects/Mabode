@@ -1,5 +1,5 @@
 /**
- * My items (PLAN.md §3.1, §7.5): the user's own designs and imported models, kept in the library
+ * My items (docs/DESIGN.md §3.1, §7.5): the user's own designs and imported models, kept in the library
  * across projects. Items used in an opened project are added here, so a project made on another
  * machine brings its custom items with it.
  */

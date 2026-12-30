@@ -49,7 +49,7 @@ export type Selection =
 interface ViewState {
   view: ViewKind
   wallMode: WallMode
-  /** The roof shows while Style → Roof is open, so changes to it can be seen (PLAN.md §13.5). */
+  /** The roof shows while Style → Roof is open, so changes to it can be seen (docs/DESIGN.md §13.5). */
   roofShown: boolean
   setRoofShown: (shown: boolean) => void
   /** The floors above the one being edited, and the roof, are shown (the floor menu); off again when the floor changes. */

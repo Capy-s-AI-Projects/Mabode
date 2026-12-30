@@ -44,7 +44,7 @@ export function SwatchDot({ id, size = 20 }: { id: string; size?: number }) {
 }
 
 /**
- * Style mode (PLAN.md §6 step 4, §13.4): choose a texture and its colours, then click walls or
+ * Style mode (docs/DESIGN.md §6 step 4, §13.4): choose a texture and its colours, then click walls or
  * floors. Any choice here picks the brush up; Esc or Stop puts it down.
  */
 /** Live while dragging (one undo step when let go); a single change otherwise. */
@@ -72,7 +72,7 @@ const ROOF_TYPES: { value: RoofType; label: string; hint: string }[] = [
   { value: 'shed', label: 'Lean-to', hint: 'One slope' },
 ]
 
-/** Style → Roof (PLAN.md §13.5): the roof over the top floor, its shape and what covers it. */
+/** Style → Roof (docs/DESIGN.md §13.5): the roof over the top floor, its shape and what covers it. */
 function RoofPanel() {
   const roof = useDocStore((s) => s.project.roof) ?? { ...DEFAULT_ROOF, type: 'none' as const }
   const top = useDocStore((s) => s.project.levels.at(-1)!)

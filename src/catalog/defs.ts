@@ -1,5 +1,5 @@
 /**
- * Helpers for writing catalog entries (PLAN.md §7.4), shared by the starter pack files.
+ * Helpers for writing catalog entries (docs/DESIGN.md §7.4), shared by the starter pack files.
  */
 import { BEDDING, FABRICS, LACQUERS, LEAVES, METALS, POTS, RUGS, TOPS, WOODS } from './finishes'
 import type { AssetDef, Category, Dims, MaterialSlot, Placement, RoomTag, Style } from './types'

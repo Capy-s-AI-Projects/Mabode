@@ -1,8 +1,8 @@
 import type { Design } from './design'
 
 /**
- * Catalog data (PLAN.md §7.4). Every item has a manifest entry: real-world size, how it is placed,
- * material slots, licence. The starter pack's models are generated from parameters (PLAN.md §7.1
+ * Catalog data (docs/DESIGN.md §7.4). Every item has a manifest entry: real-world size, how it is placed,
+ * material slots, licence. The starter pack's models are generated from parameters (docs/DESIGN.md §7.1
  * layer 2), so they are tiny, always consistent and resizable; downloaded and imported GLB models
  * use the same entries with a different `model`.
  */

@@ -1,4 +1,4 @@
-//! `.mabode` project files and the small bits of app data around them (PLAN.md §3.1).
+//! `.mabode` project files and the small bits of app data around them (docs/DESIGN.md §3.1).
 //!
 //! A project file is a zip: `project.json` (the document) and `thumbnail.png`. Saves are atomic:
 //! the new file is written next to the old one and renamed over it, so a crash can never leave a

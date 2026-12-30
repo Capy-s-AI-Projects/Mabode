@@ -1,6 +1,6 @@
 /**
- * The command palette (⌘K, PLAN.md §13.2): every action by name, the rooms to go to, and the
- * catalog to pick items up from. New actions are added here first (PLAN.md §14 rule 4), so the
+ * The command palette (⌘K, docs/DESIGN.md §13.2): every action by name, the rooms to go to, and the
+ * catalog to pick items up from. New actions are added here first (docs/DESIGN.md §14 rule 4), so the
  * rest of the interface does not have to grow a button for each.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -81,7 +81,7 @@ function actions(): Command[] {
   add({ id: 'zout', label: 'Zoom out', section: 'View', keys: '−', run: () => zoomBy(1 / 1.35) })
   for (const m of ['auto', 'up', 'down'] as const) add({ id: `walls-${m}`, label: `Walls: ${m === 'auto' ? 'lower the ones in the way' : m === 'up' ? 'all up' : 'all down'}`, section: 'View', also: 'cutaway', run: () => view().setWallMode(m) }, v.wallMode !== m)
   for (const q of ['sharp', 'balanced', 'smooth'] as Quality[]) add({ id: `q-${q}`, label: `View quality: ${q}`, section: 'View', also: 'performance resolution', run: () => useNavStore.getState().setQuality(q) }, useNavStore.getState().quality !== q)
-  // Floors (PLAN.md §13.5): go to each, add, delete; the roof.
+  // Floors (docs/DESIGN.md §13.5): go to each, add, delete; the roof.
   const levels = doc.project.levels
   const here = activeLevel(doc.project)
   for (const l of [...levels].reverse()) add({ id: `floor-${l.id}`, label: `Go to the ${l.name.toLowerCase()}`, section: 'Floors', also: 'floor level storey upstairs downstairs', run: () => switchFloor(l.id) }, l.id !== here.id && levels.length > 1)

@@ -1,5 +1,5 @@
 /**
- * Floors and the roof in the scene (PLAN.md §13.5).
+ * Floors and the roof in the scene (docs/DESIGN.md §13.5).
  *
  * The floor being edited always stands at the scene's origin, so every tool, the cutaway and the
  * cameras work on it unchanged. The other floors are drawn higher or lower by the difference in
@@ -289,7 +289,7 @@ function bufferOf(b: { positions: number[]; uvs: number[]; indices: number[] }):
 
 const ROOF_ENDS = '#f1eee8'
 
-/** The roof over the top floor's outline (PLAN.md §13.5), `lift` above the scene's origin. */
+/** The roof over the top floor's outline (docs/DESIGN.md §13.5), `lift` above the scene's origin. */
 function Roof({ project, lift }: { project: Project; lift: number }) {
   const spec = project.roof
   const top = project.levels.at(-1)!

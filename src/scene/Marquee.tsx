@@ -1,5 +1,5 @@
 /**
- * Shift-drag on empty space draws a selection box (PLAN.md §5.4): furniture whose centre falls
+ * Shift-drag on empty space draws a selection box (docs/DESIGN.md §5.4): furniture whose centre falls
  * inside it is added to the selection. Shift-click on an item still toggles just that item.
  */
 import { useEffect } from 'react'

@@ -1,5 +1,5 @@
 /**
- * Light mode (PLAN.md §6 step 6): time of day, which way north is, and the lamps. Dragging a
+ * Light mode (docs/DESIGN.md §6 step 6): time of day, which way north is, and the lamps. Dragging a
  * slider is one undo step.
  */
 import { Compass, Moon, Sun as SunIcon, Sunrise, Sunset, X } from 'lucide-react'

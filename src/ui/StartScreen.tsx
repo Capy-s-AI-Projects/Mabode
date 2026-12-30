@@ -1,5 +1,5 @@
 /**
- * The home page (PLAN.md §13.10): your homes, and starting a new one (PLAN.md §6 step 1) from an
+ * The home page (docs/DESIGN.md §13.10): your homes, and starting a new one (docs/DESIGN.md §6 step 1) from an
  * empty room typed as width × depth, a ready-made layout, the furnished sample, drawing from
  * scratch or tracing a plan picture.
  */
@@ -146,7 +146,7 @@ function HomeCard({ home, current, onOpen }: { home: HomeEntry; current: boolean
 }
 
 /**
- * The home page (PLAN.md §13.10): every home you have made, newest first, each saved by itself as
+ * The home page (docs/DESIGN.md §13.10): every home you have made, newest first, each saved by itself as
  * you work; and ways to start a new one. Opens when the app starts, from the app's name in the top
  * bar and with ⌘N.
  */

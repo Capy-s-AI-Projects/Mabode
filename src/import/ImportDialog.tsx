@@ -1,5 +1,5 @@
 /**
- * The import dialog (PLAN.md §7.2), the app's one modal: a preview next to a person for scale, the
+ * The import dialog (docs/DESIGN.md §7.2), the app's one modal: a preview next to a person for scale, the
  * size (guessed from the file, linked so the model keeps its proportions), which way is up and
  * front, how it is placed, and what will happen to heavy models.
  */

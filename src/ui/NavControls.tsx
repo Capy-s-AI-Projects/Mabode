@@ -1,5 +1,5 @@
 /**
- * Map-style controls in the bottom-right corner (PLAN.md §4.2): a compass that shows where north
+ * Map-style controls in the bottom-right corner (docs/DESIGN.md §4.2): a compass that shows where north
  * is and turns north up when clicked, zoom in and out, show the whole home, and the keyboard and
  * mouse sheet. Useful on a trackpad, and they show that the view can be moved at all.
  */

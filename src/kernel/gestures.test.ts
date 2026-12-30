@@ -3,7 +3,7 @@ import { canPickUp, dragAction, HOLD_TO_PICK_UP_MS, isClick, movable, passesThro
 
 const press = (p: Partial<Press>): Press => ({ target: 'item', mode: 'furnish', selected: false, locked: false, armed: false, ...p })
 
-// One test per row of the table in PLAN.md §5.6.
+// One test per row of the table in docs/DESIGN.md §5.6.
 describe('the press table', () => {
   it('something not selected: a click selects it', () => {
     expect(releaseAction(press({}))).toBe('select')

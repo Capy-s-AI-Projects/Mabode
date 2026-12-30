@@ -1,5 +1,5 @@
 //! Mabode desktop shell. The web front end does everything visible; this side owns the file system:
-//! project files, drafts, recent projects and version history (PLAN.md §3.1).
+//! project files, drafts, recent projects and version history (docs/DESIGN.md §3.1).
 
 mod library;
 mod project;

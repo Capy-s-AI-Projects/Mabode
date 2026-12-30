@@ -1,5 +1,5 @@
 /**
- * The floor plan image to trace over (PLAN.md §13.3). It lies flat just under the floors (which
+ * The floor plan image to trace over (docs/DESIGN.md §13.3). It lies flat just under the floors (which
  * turn see-through over it in Build mode, see Floors.tsx), unlit so it reads like paper. While its
  * scale is being set or it is being straightened, clicks pick points on it instead of selecting.
  * Unlocked, it can be dragged in Build mode to move it.

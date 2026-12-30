@@ -1,6 +1,6 @@
 /**
  * Catalog thumbnails, rendered on demand from the item's own model with a small offscreen
- * renderer, on a neutral background (PLAN.md §7.3). Cached for the session.
+ * renderer, on a neutral background (docs/DESIGN.md §7.3). Cached for the session.
  */
 import { Box3, Color, PerspectiveCamera, PMREMGenerator, Scene, Vector3, WebGLRenderer, DirectionalLight, ACESFilmicToneMapping, type Object3D } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'

@@ -1,5 +1,5 @@
 /**
- * Walking through the home (PLAN.md §4.4): the person is a circle on the floor plan that cannot
+ * Walking through the home (docs/DESIGN.md §4.4): the person is a circle on the floor plan that cannot
  * pass through walls or furniture but fits through doorways. Pure: plain numbers in, plain out.
  */
 import { distanceToSegment, type Vec2 } from './vec'

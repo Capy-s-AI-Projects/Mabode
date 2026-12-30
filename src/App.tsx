@@ -27,7 +27,7 @@ import { Onboarding } from './ui/Onboarding'
 import { beginImport, useImporter } from './state/importer'
 import { formatOf } from './import/normalise'
 
-/** The furniture designer and the import dialog load the first time they are needed (PLAN.md §13.2). */
+/** The furniture designer and the import dialog load the first time they are needed (docs/DESIGN.md §13.2). */
 const Designer = lazy(() => import('./designer/Designer').then((m) => ({ default: m.Designer })))
 const ImportDialog = lazy(() => import('./import/ImportDialog').then((m) => ({ default: m.ImportDialog })))
 
@@ -123,7 +123,7 @@ function useShortcuts() {
   }, [])
 }
 
-/** While a tool is armed, say so and how to stop (PLAN.md §5.6 rule 2): a forgotten tool is its own misclick. */
+/** While a tool is armed, say so and how to stop (docs/DESIGN.md §5.6 rule 2): a forgotten tool is its own misclick. */
 function ArmedPill() {
   const tool = useViewStore((s) => s.tool)
   const brush = useViewStore((s) => s.brush)
@@ -161,7 +161,7 @@ function ArmedPill() {
   )
 }
 
-/** Build mode suggests Plan view the first time (PLAN.md §5.5). */
+/** Build mode suggests Plan view the first time (docs/DESIGN.md §5.5). */
 function PlanHint() {
   const mode = useViewStore((s) => s.mode)
   const view = useViewStore((s) => s.view)
@@ -218,7 +218,7 @@ function Notice() {
 
 const isModelDrag = (e: DragEvent) => [...(e.dataTransfer?.items ?? [])].some((i) => i.kind === 'file')
 
-/** Dropping model files anywhere on the window imports them (PLAN.md §7.2). */
+/** Dropping model files anywhere on the window imports them (docs/DESIGN.md §7.2). */
 function DropZone() {
   const [over, setOver] = useState(false)
   useEffect(() => {

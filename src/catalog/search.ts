@@ -1,5 +1,5 @@
 /**
- * Catalog search rules (PLAN.md §7.3): one box across everything, typo tolerance, synonyms
+ * Catalog search rules (docs/DESIGN.md §7.3): one box across everything, typo tolerance, synonyms
  * ("couch" finds sofas), filters for room, category, style and "fits in". The desktop app runs the
  * same rules over the SQLite index; the browser build uses this directly.
  */

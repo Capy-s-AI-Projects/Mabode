@@ -1,5 +1,5 @@
 /**
- * Roofs (PLAN.md §13.5 step 7): geometry for a roof over a floor's outline. Pure: no three.js.
+ * Roofs (docs/DESIGN.md §13.5 step 7): geometry for a roof over a floor's outline. Pure: no three.js.
  *
  * - flat: follows any outline, grown by the overhang, as a slab.
  * - gable, hip, lean-to (`shed`): over a rectangular outline; the ridge runs along the longer side.

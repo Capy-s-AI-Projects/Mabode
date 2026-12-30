@@ -1,5 +1,5 @@
 /**
- * Floor plan images to trace over (PLAN.md §13.3). Like imported models they are stored once by
+ * Floor plan images to trace over (docs/DESIGN.md §13.3). Like imported models they are stored once by
  * content hash. Desktop: `library/mine/underlays/<hash>.jpg` in app data, written by the Rust side,
  * which also carries them inside the project file as `underlay/<hash>.jpg`. Browser: IndexedDB.
  */

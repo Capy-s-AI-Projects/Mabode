@@ -1,5 +1,5 @@
 /**
- * What you see around furniture (PLAN.md §5.4): an outline on selected items, a ring to rotate,
+ * What you see around furniture (docs/DESIGN.md §5.4): an outline on selected items, a ring to rotate,
  * handles to resize, live distances to the nearest walls, alignment guides with gaps, and a red
  * outline on items left overlapping.
  */
@@ -291,7 +291,7 @@ export function ItemOverlays() {
   const derived = useDerived()
 
   const selected = selection?.kind === 'items' ? selection.ids.map((id) => level.items[id]).filter((x): x is Item => !!x) : []
-  // Rotate ring and resize handles only where furniture can be moved (PLAN.md §5.6 rule 3).
+  // Rotate ring and resize handles only where furniture can be moved (docs/DESIGN.md §5.6 rule 3).
   const editable = selected.length > 0 && selected.every((i) => movable({ target: 'item', mode, locked: !!i.locked }))
   // A soft outline on what a click would select.
   const hovered = !dragging && hoverIds ? hoverIds.filter((id) => !selected.some((s) => s.id === id)).map((id) => level.items[id]).filter((x): x is Item => !!x) : []

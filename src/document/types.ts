@@ -1,5 +1,5 @@
 /**
- * Document model (PLAN.md §3). The document is plain JSON: everything the user makes lives here,
+ * Document model (docs/DESIGN.md §3). The document is plain JSON: everything the user makes lives here,
  * and the 3D scene, plan and lists are derived from it.
  */
 import type { Vec2 } from '../kernel/vec'
@@ -22,16 +22,16 @@ export interface Project {
   name: string
   units: 'metric' | 'imperial'
   levels: Level[]
-  /** The user's own items used in this project, so it opens anywhere (PLAN.md §3.1). */
+  /** The user's own items used in this project, so it opens anywhere (docs/DESIGN.md §3.1). */
   assets?: Record<Id, AssetDef>
   /** Time of day and lamps (Light mode); defaults when absent. */
   light?: LightSettings
   /** Camera positions saved by name, to come back to and to export from. */
   views?: SavedView[]
-  /** The roof on the top floor (PLAN.md §13.5); none when absent. */
+  /** The roof on the top floor (docs/DESIGN.md §13.5); none when absent. */
   roof?: Roof
   /**
-   * Hints the user said were fine (PLAN.md §13.3), by key ("swing:door-1:item-3"), so they stay
+   * Hints the user said were fine (docs/DESIGN.md §13.3), by key ("swing:door-1:item-3"), so they stay
    * set aside wherever the file goes.
    */
   dismissedHints?: string[]
@@ -76,7 +76,7 @@ export interface Level {
   roomMeta: Record<RoomKey, RoomMeta>
   /** "Lock walls" in Build: walls, corners, doors, windows and rooms can be selected but not dragged. */
   wallsLocked?: boolean
-  /** A floor plan image to trace over (PLAN.md §13.3). */
+  /** A floor plan image to trace over (docs/DESIGN.md §13.3). */
   underlay?: Underlay
 }
 

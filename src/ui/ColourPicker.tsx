@@ -1,5 +1,5 @@
 /**
- * Choosing a finish (PLAN.md §13.4): the texture from a list with pictures, then its colours, so a
+ * Choosing a finish (docs/DESIGN.md §13.4): the texture from a list with pictures, then its colours, so a
  * sofa, a rug, a wall or a floor can be tried in exactly the colours you have in mind. Patterns are
  * drawn at runtime in those colours (see `tinted` in src/catalog/finishes.ts).
  */
@@ -102,7 +102,7 @@ function ColourRow({
 }
 
 /**
- * A list of textures, each with its picture on the left and its name beside it (PLAN.md §13.4).
+ * A list of textures, each with its picture on the left and its name beside it (docs/DESIGN.md §13.4).
  * The chosen one shows in the surface's own colours; the others in their default colours.
  */
 export function TextureList({ value, textures, onPick }: { value: string; textures: readonly string[]; onPick: (texture: string) => void }) {

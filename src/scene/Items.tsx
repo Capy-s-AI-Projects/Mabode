@@ -66,7 +66,7 @@ const ItemModel = memo(function ItemModel({ item, asset, runtime, onWall, clip }
     return () => releaseModel(key)
   }, [key])
 
-  // Select first, then move (PLAN.md §5.6): a press on an item that is not selected only selects
+  // Select first, then move (docs/DESIGN.md §5.6): a press on an item that is not selected only selects
   // it when released; dragging from it turns the camera unless it was held still first.
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0 || view().view === 'walk' || passesThrough(view().mode, 'item')) return
@@ -87,7 +87,7 @@ const ItemModel = memo(function ItemModel({ item, asset, runtime, onWall, clip }
     const { ids, selected, locked } = pressedItems(item.id)
     const action = releaseAction(pressFor('item', { selected, locked }), e.shiftKey)
     // Clicking a selected item again in the same spot selects what is underneath it (the rug under
-    // the table), going round the pile (PLAN.md §5.6 rule 4).
+    // the table), going round the pile (docs/DESIGN.md §5.6 rule 4).
     const under = selected && !e.shiftKey ? nextUnder(e, ids) : null
     if (under) view().selectItems(withGroup(currentLevel(), [under]))
     else if (action === 'select') view().selectItems(ids)

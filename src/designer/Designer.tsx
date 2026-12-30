@@ -1,5 +1,5 @@
 /**
- * The furniture designer (PLAN.md §7.5): build an item from parts at real size, give it materials
+ * The furniture designer (docs/DESIGN.md §7.5): build an item from parts at real size, give it materials
  * and resize rules, and save it to My items. Opens over the whole window.
  */
 import { useEffect, useState, type ReactNode } from 'react'
@@ -237,7 +237,7 @@ const previewSlotFinish = (slot: string, f: string | null) => {
 }
 
 /**
- * The current finish, opening to a texture list and its colours (PLAN.md §13.4), like every other
+ * The current finish, opening to a texture list and its colours (docs/DESIGN.md §13.4), like every other
  * surface. A slot with pieces of an imported model can also keep their original look.
  */
 function FinishPicker({ value, onPick, onPreview, slot, pieces }: { value: string; onPick: (f: string) => void; onPreview?: (f: string | null) => void; slot?: string; pieces?: boolean }) {

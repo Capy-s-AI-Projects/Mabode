@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Calm, neutral chrome so the user's design supplies the colour (PLAN.md §5.3). */
+/* Calm, neutral chrome so the user's design supplies the colour (docs/DESIGN.md §5.3). */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --color-canvas: #ebe8e3;

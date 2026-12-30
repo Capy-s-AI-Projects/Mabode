@@ -1,5 +1,5 @@
 /**
- * Where the sun is (PLAN.md §6 step 6, §9): a simple model, not an almanac. The sun rises in the
+ * Where the sun is (docs/DESIGN.md §6 step 6, §9): a simple model, not an almanac. The sun rises in the
  * east at 06:00, is highest in the south at 13:00, sets in the west at 20:00; the plan's north can
  * point anywhere. Pure: no three.js.
  */

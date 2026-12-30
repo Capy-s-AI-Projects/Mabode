@@ -1,5 +1,5 @@
 /**
- * Automatic wall cutaway (PLAN.md §4.3). Pure functions: no three.js, no React.
+ * Automatic wall cutaway (docs/DESIGN.md §4.3). Pure functions: no three.js, no React.
  *
  * The rule: a wall is cut when it blocks the camera's view of something the user cares about.
  * Interest points are the orbit pivot, the selection, and a few points on the floor of the

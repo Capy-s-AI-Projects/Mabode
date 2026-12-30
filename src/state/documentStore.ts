@@ -1,5 +1,5 @@
 /**
- * The document store (PLAN.md §3): the project is the single source of truth, every edit is a
+ * The document store (docs/DESIGN.md §3): the project is the single source of truth, every edit is a
  * command that produces Immer patches, undo/redo replays them, and a drag is one transaction so a
  * single undo reverts the whole drag.
  */
@@ -33,7 +33,7 @@ interface DocState {
   txBase: Project | null
   txRecipe: Recipe | null
   /**
-   * The floor being edited (PLAN.md §13.5). View state, not part of the project or the history:
+   * The floor being edited (docs/DESIGN.md §13.5). View state, not part of the project or the history:
    * every command edits this floor. Projects open on the ground floor.
    */
   activeLevelId: string | null

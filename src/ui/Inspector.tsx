@@ -220,7 +220,7 @@ function RoomSize({ room }: { room: Room }) {
   )
 }
 
-/** Locks or unlocks all the furniture standing in a room (PLAN.md §5.6 rule 5). */
+/** Locks or unlocks all the furniture standing in a room (docs/DESIGN.md §5.6 rule 5). */
 function RoomLock({ room }: { room: Room }) {
   const level = useLevel()
   const ids = Object.values(level.items)
@@ -320,7 +320,7 @@ const PLACEMENTS: { value: ItemPlacement; label: string; hint: string }[] = [
   { value: 'free', label: 'Free', hint: 'Anywhere, even in mid-air: no snapping or overlap warnings; drag the arrows to move along one direction' },
 ]
 
-/** How the selected items are placed (PLAN.md §13.9): one segmented control for all five ways. */
+/** How the selected items are placed (docs/DESIGN.md §13.9): one segmented control for all five ways. */
 function PlacementControl({ ids, value }: { ids: string[]; value: ItemPlacement | null }) {
   return (
     <div>
@@ -490,7 +490,7 @@ export function deleteSelection(sel: Selection | null = useViewStore.getState().
   useViewStore.getState().select(null)
 }
 
-/** Right-hand inspector: exists only while something is selected (PLAN.md §5.1). */
+/** Right-hand inspector: exists only while something is selected (docs/DESIGN.md §5.1). */
 export function Inspector() {
   const sel = useViewStore((s) => s.selection)
   // Sizes redraw when the project's units change.

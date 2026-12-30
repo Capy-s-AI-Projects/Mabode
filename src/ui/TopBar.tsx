@@ -246,7 +246,7 @@ function ViewSwitch() {
 }
 
 /**
- * Export, where people look for it (PLAN.md §13.2): the top right. In Plan view the floor plan
+ * Export, where people look for it (docs/DESIGN.md §13.2): the top right. In Plan view the floor plan
  * comes first, so the "blueprint" is one click away.
  */
 function ExportButton() {

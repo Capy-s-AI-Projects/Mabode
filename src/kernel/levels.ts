@@ -1,5 +1,5 @@
 /**
- * Floors (PLAN.md §13.5): how the levels of a home stack up, what a new floor starts from, and the
+ * Floors (docs/DESIGN.md §13.5): how the levels of a home stack up, what a new floor starts from, and the
  * holes stairs make in the floor above. Pure: no three.js, no stores. Levels are kept in order,
  * bottom to top; the ground floor stands at 0.
  */

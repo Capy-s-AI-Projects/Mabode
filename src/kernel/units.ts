@@ -1,5 +1,5 @@
 /**
- * Lengths and areas in metric or feet and inches (PLAN.md §13.3). The document always stores
+ * Lengths and areas in metric or feet and inches (docs/DESIGN.md §13.3). The document always stores
  * metres; this one module formats and reads them, for every label, field, the PDF and the CSV.
  * Typing accepts either system whatever the setting: `3.5`, `350cm`, `3.5 m`, `12'6"`, `12ft 6in`,
  * `150in`, `6'`. Pure.

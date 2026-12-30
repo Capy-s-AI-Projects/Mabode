@@ -64,7 +64,7 @@ const onLevel =
       restoreHosted(level, hosted!)
       syncRooms(level)
     }
-    // A taller or lower ceiling moves the floors above (PLAN.md §13.5).
+    // A taller or lower ceiling moves the floors above (docs/DESIGN.md §13.5).
     restack(p.levels)
   }
 
@@ -297,7 +297,7 @@ export function moveItemsDraft(l: Draft<Level>, poses: readonly ItemPose[]) {
 
 export const cmdAddItem = (item: Item) =>
   onLevel((l) => {
-    // Stairs climb to the floor above (PLAN.md §13.5): their height follows it unless set.
+    // Stairs climb to the floor above (docs/DESIGN.md §13.5): their height follows it unless set.
     const asset = getAsset(item.assetId)
     if (asset?.category === 'stairs' && item.params?.h === undefined) {
       const p = currentProject()
@@ -508,7 +508,7 @@ export const cmdSetLight =
     p.light = { ...DEFAULT_LIGHT, ...p.light, ...patch }
   }
 
-/** Saved viewpoints (PLAN.md §13.2): added at the end, removed or renamed by id. */
+/** Saved viewpoints (docs/DESIGN.md §13.2): added at the end, removed or renamed by id. */
 export const cmdSaveView = (view: SavedView): Recipe => (p) => {
   p.views = [...(p.views ?? []), view]
 }
@@ -517,7 +517,7 @@ export const cmdDeleteView = (id: string): Recipe => (p) => {
   if (!p.views.length) delete p.views
 }
 
-// A plan image to trace over (PLAN.md §13.3) ----------------------------------------------------
+// A plan image to trace over (docs/DESIGN.md §13.3) ----------------------------------------------------
 
 type Underlay = NonNullable<Level['underlay']>
 type UnderlayPlacement = Pick<Underlay, 'metresPerPixel' | 'origin' | 'rotation'>
@@ -606,7 +606,7 @@ export const cmdStraightenUnderlay = (a: Vec2, b: Vec2) =>
 
 // Hints ------------------------------------------------------------------------------------------
 
-/** "That's fine" on hints (PLAN.md §13.3): sets them aside for good, or brings them back. */
+/** "That's fine" on hints (docs/DESIGN.md §13.3): sets them aside for good, or brings them back. */
 export const cmdSetHintsAside =
   (keys: readonly string[], aside = true): Recipe =>
   (p) => {

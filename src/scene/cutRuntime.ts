@@ -2,7 +2,7 @@
  * Per-wall runtime state for the cutaway, shared by the wall meshes, wall-hosted things and the
  * controller. Lives outside React so the controller can update it every frame without re-renders.
  *
- * Rendering approach (PLAN.md §4.3): each wall has a clipping plane at its current cut height.
+ * Rendering approach (docs/DESIGN.md §4.3): each wall has a clipping plane at its current cut height.
  * Material clipping discards fragments above it; a cap mesh closes the top of the stub. The shadow
  * pass ignores the plane (`clipShadows` stays false), so cut walls keep casting full shadows and
  * the lighting never changes as walls go up and down.
@@ -31,7 +31,7 @@ export class CutRuntime {
   readonly walls = new Map<string, WallRuntime>()
 
   /**
-   * `passive`: for the floors drawn below the one being edited (PLAN.md §13.5). Their walls are
+   * `passive`: for the floors drawn below the one being edited (docs/DESIGN.md §13.5). Their walls are
    * never cut, wherever they are drawn, and tools do not ask them.
    */
   constructor(readonly passive = false) {

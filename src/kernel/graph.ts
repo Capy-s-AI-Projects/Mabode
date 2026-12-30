@@ -1,5 +1,5 @@
 /**
- * The wall graph (PLAN.md §3): vertices joined by walls. Operations here mutate the graph they are
+ * The wall graph (docs/DESIGN.md §3): vertices joined by walls. Operations here mutate the graph they are
  * given, so they work on plain objects in tests and on Immer drafts in the document store.
  *
  * Invariants the operations keep:

@@ -1,5 +1,5 @@
 /**
- * The open project's file and autosave (PLAN.md §3.1): edits are written about a second after they
+ * The open project's file and autosave (docs/DESIGN.md §3.1): edits are written about a second after they
  * stop, new projects live in the drafts folder until named, there is never an "unsaved changes"
  * dialog. Saving waits while a drag is in progress so a half-finished drag is never written.
  */
@@ -153,7 +153,7 @@ export const useSession = create<SessionState>((set, get) => {
     } catch (e) {
       set({ error: message(e) })
     }
-    // Otherwise the home page, with the last home ready behind it (PLAN.md §13.10).
+    // Otherwise the home page, with the last home ready behind it (docs/DESIGN.md §13.10).
     await openLast()
     useHome.getState().show()
   }

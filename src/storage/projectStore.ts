@@ -1,5 +1,5 @@
 /**
- * Where projects live (PLAN.md §2, §3.1). The app talks only to this interface, never to Tauri
+ * Where projects live (docs/DESIGN.md §2, §3.1). The app talks only to this interface, never to Tauri
  * directly, so the same front end runs in a browser tab during development.
  *
  * Desktop: `.mabode` files on disk, written atomically by the Rust side; new projects autosave to a
@@ -96,7 +96,7 @@ class DesktopStore implements ProjectStore {
   save(handle: ProjectHandle, project: Project, thumbnail: string | null) {
     // Imported models the project uses are embedded in the file, also those designs are made from.
     const models = [...new Set(Object.values(project.assets ?? {}).flatMap((a) => [...(a.glb ? [a.glb.hash] : []), ...designModels(a.design)]))]
-    // So are the floor plan images traced over (PLAN.md §13.3).
+    // So are the floor plan images traced over (docs/DESIGN.md §13.3).
     const underlays = underlaysOf(project.levels)
     return invoke<void>('project_save', { path: handle.path, projectId: project.id, json: serializeProject(project), thumbnail, models, underlays })
   }

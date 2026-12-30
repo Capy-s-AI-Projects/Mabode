@@ -1,5 +1,5 @@
 /**
- * The measure tool (PLAN.md §13.3, `M`): click two points for a distance, keep clicking for a path
+ * The measure tool (docs/DESIGN.md §13.3, `M`): click two points for a distance, keep clicking for a path
  * with a running total. Points snap to wall corners and furniture corners near the pointer (hold
  * Alt to place freely). In Plan view points lie on the floor; in 3D they land on whatever surface is
  * clicked, so heights can be measured too. A double-click ends a path (the next click starts a new

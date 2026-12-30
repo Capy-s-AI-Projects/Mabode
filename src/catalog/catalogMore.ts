@@ -1,5 +1,5 @@
 /**
- * The second half of the starter pack (PLAN.md §7.5 wish list, milestone 4): new kinds of item
+ * The second half of the starter pack (docs/DESIGN.md §7.5 wish list, milestone 4): new kinds of item
  * from generatorsMore.ts, and variants of existing items in other sizes, shapes and finishes.
  * Variants are listed as data and expanded in manifest.ts, which knows the base items.
  */
@@ -68,7 +68,7 @@ export const MORE_ITEMS: CatalogItem[] = [
   def('fireplace', 'Fireplace', 'decor', d(1.4, 0.32, 1.15), 'fireplace', { fire: true }, { rooms: ['living'], tags: ['fireplace', 'fire', 'mantel', 'chimney', 'hearth'], styles: ['traditional'], placement: 'wall', mountHeight: 0, slots: [slot('surround', 'Surround', 'white', [...LACQUERS, 'marble', 'concrete', 'granite']), slot('mantel', 'Mantel', 'oak', [...WOODS, ...LACQUERS, 'marble'])], fixed: { hearth: 'granite', firebox: 'black', logs: 'walnut', flame: 'flame' }, surfaceHeight: 1.15 }),
   def('fireplace-modern', 'Modern fireplace', 'decor', d(1.6, 0.3, 1.0), 'fireplace', { fire: true }, { rooms: ['living'], tags: ['fireplace', 'fire', 'mantel', 'hearth'], styles: ['modern', 'minimal'], placement: 'wall', mountHeight: 0, slots: [slot('surround', 'Surround', 'concrete', [...LACQUERS, 'marble', 'concrete', 'granite']), slot('mantel', 'Mantel', 'concrete', [...WOODS, ...LACQUERS, 'concrete'])], fixed: { hearth: 'concrete', firebox: 'black', logs: 'walnut', flame: 'flame' }, surfaceHeight: 1.0 }),
 
-  // Stairs (PLAN.md §13.5): the number of steps follows the height, so they fit any floor-to-floor height.
+  // Stairs (docs/DESIGN.md §13.5): the number of steps follows the height, so they fit any floor-to-floor height.
   def('stairs-straight', 'Straight stairs', 'stairs', d(0.9, 3.8, 2.8), 'stairStraight', {}, { rooms: ['hallway', 'living'], tags: ['stairs', 'staircase', 'steps', 'straight stairs', 'flight'], styles: ['modern', 'scandinavian'], slots: [S.wood('treads', 'Treads', 'oak'), slot('frame', 'Strings and rail', 'white', [...LACQUERS, ...WOODS, ...METALS])], resizable: { w: [0.7, 1.4], d: [2.4, 4.8], h: [1.8, 4.0] } }),
   def('stairs-l', 'L-shaped stairs', 'stairs', d(2.4, 3.0, 2.8), 'stairL', { flight: 0.9 }, { rooms: ['hallway', 'living'], tags: ['stairs', 'staircase', 'steps', 'l-shaped stairs', 'landing', 'quarter turn'], styles: ['modern', 'scandinavian'], slots: [S.wood('treads', 'Treads', 'oak'), slot('frame', 'Strings and rail', 'white', [...LACQUERS, ...WOODS, ...METALS])], resizable: { w: [1.8, 3.6], d: [2.0, 4.4], h: [1.8, 4.0] } }),
   def('stairs-u', 'U-shaped stairs', 'stairs', d(2.0, 2.8, 2.8), 'stairU', { flight: 0.9 }, { rooms: ['hallway', 'living'], tags: ['stairs', 'staircase', 'steps', 'u-shaped stairs', 'landing', 'half turn', 'dog-leg'], styles: ['modern', 'traditional'], slots: [S.wood('treads', 'Treads', 'oak'), slot('frame', 'Strings and rail', 'white', [...LACQUERS, ...WOODS, ...METALS])], resizable: { w: [1.6, 3.2], d: [2.0, 4.4], h: [1.8, 4.0] } }),

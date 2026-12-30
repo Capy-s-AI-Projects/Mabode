@@ -1,5 +1,5 @@
 /**
- * Getting around (PLAN.md §4.2): how the camera controls are set up for each view, trackpad and
+ * Getting around (docs/DESIGN.md §4.2): how the camera controls are set up for each view, trackpad and
  * pinch input, keyboard moves, the on-screen buttons, and jumping to a room or a piece of furniture
  * with a way back.
  *
@@ -224,7 +224,7 @@ export function goBack() {
 }
 
 /**
- * Automatic quality (PLAN.md §13.2): while the camera moves, frames should come at least 30 times
+ * Automatic quality (docs/DESIGN.md §13.2): while the camera moves, frames should come at least 30 times
  * a second. If on Balanced they don't (a fanless laptop getting warm, a big home), switch to
  * Smooth for this session and say so once. A quality picked by hand is never changed.
  */

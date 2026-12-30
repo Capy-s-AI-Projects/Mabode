@@ -24,7 +24,7 @@ const CAP_COLOR = '#5f5a55'
 
 /**
  * A selected wall is outlined rather than tinted, so its paint or wallpaper shows as it is
- * (PLAN.md §13.4). Drawn over everything, a few pixels wide, and cut with the wall.
+ * (docs/DESIGN.md §13.4). Drawn over everything, a few pixels wide, and cut with the wall.
  */
 function WallOutline({ geometry, plane }: { geometry: BufferGeometry; plane: Plane }) {
   const line = useMemo(() => {
@@ -92,7 +92,7 @@ const WallMesh = memo(function WallMesh({ id, solid, runtime, selected, finish }
     }
   }, [id, runtime, cap])
 
-  // Select first, then move (PLAN.md §5.6). A paint brush applies on a clean click, never on a
+  // Select first, then move (docs/DESIGN.md §5.6). A paint brush applies on a clean click, never on a
   // press, so a drag that starts on a wall only turns the camera.
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0 || handleUnderPointer(e) || useViewStore.getState().tool !== 'select') return

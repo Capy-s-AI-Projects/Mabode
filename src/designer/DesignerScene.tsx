@@ -1,5 +1,5 @@
 /**
- * The designer's workspace (PLAN.md §7.5): one item on a 1 cm grid, TinkerCAD style. Drag a part to
+ * The designer's workspace (docs/DESIGN.md §7.5): one item on a 1 cm grid, TinkerCAD style. Drag a part to
  * move it (snaps to the grid and to other parts' faces), drag the white side handles to resize,
  * the top handle to change height, the cone to lift it.
  */

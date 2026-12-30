@@ -1,5 +1,5 @@
 /**
- * The furniture designer (PLAN.md §7.5): state for the item being designed, its own undo history,
+ * The furniture designer (docs/DESIGN.md §7.5): state for the item being designed, its own undo history,
  * and saving the result as one of the user's own items.
  */
 import { create } from 'zustand'

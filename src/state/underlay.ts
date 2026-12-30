@@ -1,5 +1,5 @@
 /**
- * Tracing a floor plan (PLAN.md §13.3): adding the image, then setting its scale (two clicks and
+ * Tracing a floor plan (docs/DESIGN.md §13.3): adding the image, then setting its scale (two clicks and
  * the real distance between them) and, optionally, straightening it (two clicks along a wall that
  * should be level). The image and where it lies are in the document (`Level.underlay`); this store
  * only holds what is happening right now.

@@ -1,5 +1,5 @@
 /**
- * Hints in the scene (PLAN.md §13.3): small amber markers where something looks wrong. The checks
+ * Hints in the scene (docs/DESIGN.md §13.3): small amber markers where something looks wrong. The checks
  * themselves are in `src/kernel/hints.ts`; this runs them a moment after the active level changes,
  * keeps the result in a store for the view bar's list, and draws a marker for each hint that has
  * not been set aside. Hovering a marker says what it is; clicking it goes there.

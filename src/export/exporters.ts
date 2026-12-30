@@ -1,5 +1,5 @@
 /**
- * Sharing (PLAN.md §6 step 8): a high-resolution image of the current view, the floor plan as a
+ * Sharing (docs/DESIGN.md §6 step 8): a high-resolution image of the current view, the floor plan as a
  * PDF and the item list as a spreadsheet (CSV). Desktop: a Save dialog and a file written by the
  * Rust side. Browser: a download.
  */
@@ -112,7 +112,7 @@ export function itemListCsv(): string {
   // Sizes in cm, or in inches for feet and inches (plain numbers sort and sum in a spreadsheet).
   const n = (m: number) => (imperial ? `${Math.round((m / 0.0254) * 2) / 2}` : `${Math.round(m * 100)}`)
   const rows = new Map<string, { floor: string; name: string; category: string; size: string; materials: string; count: number }>()
-  // Every floor (PLAN.md §13.5), with a column saying which when there are several.
+  // Every floor (docs/DESIGN.md §13.5), with a column saying which when there are several.
   const floors = project.levels.length > 1
   for (const level of project.levels)
     for (const it of Object.values(level.items)) {

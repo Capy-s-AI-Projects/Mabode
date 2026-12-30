@@ -1,5 +1,5 @@
 /**
- * Walk view (PLAN.md §4.4): through the home at eye height. WASD or the arrow keys walk (Shift
+ * Walk view (docs/DESIGN.md §4.4): through the home at eye height. WASD or the arrow keys walk (Shift
  * hurries), the mouse looks around, a click goes to the ring on the floor, scrolling steps forward
  * or back. Walls and furniture stop you; doorways let you through. Esc returns to the orbit view.
  *
@@ -103,7 +103,7 @@ function stairsOf(level: Level | undefined): Stair[] {
 }
 
 /**
- * Stairs in Walk view (PLAN.md §13.5): those on this floor to climb, and those on the floor below
+ * Stairs in Walk view (docs/DESIGN.md §13.5): those on this floor to climb, and those on the floor below
  * that come up through this one, to go down. Changes with the floor being walked on.
  */
 function useStairs() {

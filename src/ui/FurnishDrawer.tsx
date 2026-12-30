@@ -42,7 +42,7 @@ function Thumb({ id }: { id: string }) {
 function Card({ item, favourite, onFavourite }: { item: CatalogItem; favourite: boolean; onFavourite: () => void }) {
   const carrying = useViewStore((s) => s.placing?.via === 'click' && s.placing.assetId === item.id)
   // Drag into the scene to place; a click picks it up so the next click in the room puts it down
-  // (PLAN.md §5.6 rule 7). Clicking the card again puts it back.
+  // (docs/DESIGN.md §5.6 rule 7). Clicking the card again puts it back.
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return
     const start = { x: e.clientX, y: e.clientY }
@@ -98,7 +98,7 @@ function Grid({ ids, favourites, toggle, extra }: { ids: string[]; favourites: S
 }
 
 /**
- * "Create": a labelled stand-in block for anything the catalog does not have yet (PLAN.md §7.1),
+ * "Create": a labelled stand-in block for anything the catalog does not have yet (docs/DESIGN.md §7.1),
  * at its real size. Custom-designed and AI-made models will start from here later.
  */
 function CreatePanel({ initialName, onClose }: { initialName: string; onClose: () => void }) {

@@ -1,5 +1,5 @@
 /**
- * Light (PLAN.md §6 step 6, §9): the sun follows the time of day and the plan's north, the sky and
+ * Light (docs/DESIGN.md §6 step 6, §9): the sun follows the time of day and the plan's north, the sky and
  * ambient light dim towards night, and lamps light up after sunset (or when switched on).
  */
 import { useEffect, useLayoutEffect, useMemo } from 'react'

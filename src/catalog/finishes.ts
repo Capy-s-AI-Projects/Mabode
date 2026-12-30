@@ -1,5 +1,5 @@
 /**
- * The finish library (PLAN.md §7.1 layer 3): woods, fabrics, metals, stone, paint. Every model's
+ * The finish library (docs/DESIGN.md §7.1 layer 3): woods, fabrics, metals, stone, paint. Every model's
  * material slots draw from these, which multiplies the catalog and keeps it visually consistent.
  * Paint can also be any colour: a value starting with '#' is a flat paint of that colour.
  *
@@ -193,7 +193,7 @@ export const TEXTURES: Finish[] = [
   T('floor-herringbone', 'Herringbone', 'wood', '#bf9568', 0.6, { pattern: 'herringbone', patternScale: 0.6 }),
   T('floor-tiles', 'Floor tiles', 'tile', '#eeece8', 0.35, { pattern: 'tiles', patternScale: 0.6 }),
   TWO('floor-chequer', 'Chequerboard tiles', 'tile', 'chequer', '#eeece8', '#2a2b2d', 0.6, 0.3),
-  // Roofs (PLAN.md §13.5)
+  // Roofs (docs/DESIGN.md §13.5)
   T('roof-tiles', 'Clay roof tiles', 'tile', '#a4553a', 0.8, { pattern: 'roofTiles', patternScale: 1.5 }),
   T('roof-slate', 'Slate', 'stone', '#555a61', 0.7, { pattern: 'slate', patternScale: 1.6 }),
   T('roof-metal', 'Standing-seam metal', 'metal', '#5b6066', 0.45, { pattern: 'seams', patternScale: 2, metalness: 0.35 }),

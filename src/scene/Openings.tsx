@@ -123,7 +123,7 @@ const OpeningModel = memo(function OpeningModel({ opening, a, b, thickness, plan
   })
   useEffect(invalidate, [target, invalidate])
 
-  // Select first, then move (PLAN.md §5.6): only a selected door or window slides along its wall.
+  // Select first, then move (docs/DESIGN.md §5.6): only a selected door or window slides along its wall.
   const isSelected = () => {
     const sel = useViewStore.getState().selection
     return sel?.kind === 'opening' && sel.id === opening.id

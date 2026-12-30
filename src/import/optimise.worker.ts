@@ -1,5 +1,5 @@
 /**
- * Optimises an imported model off the main thread (PLAN.md §7.2): merges duplicate data, welds
+ * Optimises an imported model off the main thread (docs/DESIGN.md §7.2): merges duplicate data, welds
  * vertices, simplifies very dense meshes, drops unused data and compresses the geometry with
  * meshopt. Input and output are GLB bytes.
  */

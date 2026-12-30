@@ -1,7 +1,7 @@
 # Mabode – notes for working on this project
 
-Mabode is a Tauri 2 desktop app for designing homes in 3D. `PLAN.md` is the plan and the status of
-each milestone (§10). `README.md` is the public landing page; `docs/` has the controls (`USING.md`),
+Mabode is a Tauri 2 desktop app for designing homes in 3D. `PLAN.md` is the current plan and its
+status; `docs/DESIGN.md` is the design record the code's `§` references point to. `README.md` is the public landing page; `docs/` has the controls (`USING.md`),
 code layout and internals (`DEVELOPMENT.md`), hand-test checklists (`TESTING.md`), releasing and
 building on Windows. Read `PLAN.md` and `docs/DEVELOPMENT.md` first.
 

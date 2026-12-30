@@ -1,5 +1,5 @@
 /**
- * Rooms are not stored: they are the closed faces of the wall graph (PLAN.md §3). Dragging a wall
+ * Rooms are not stored: they are the closed faces of the wall graph (docs/DESIGN.md §3). Dragging a wall
  * resizes the rooms on both sides because both are recomputed from the same vertices.
  */
 import { insetPolygon, labelPoint, perimeter, pointInPolygon, signedArea } from './polygon'
@@ -49,7 +49,7 @@ function removeSpikes(ids: string[]): string[] {
   return out
 }
 
-/** Every closed walk of the wall graph (PLAN.md §3): bounded faces come out counter-clockwise. */
+/** Every closed walk of the wall graph (docs/DESIGN.md §3): bounded faces come out counter-clockwise. */
 function faceWalks(vertices: Readonly<Record<string, Vec2>>, walls: readonly GWall[]): { ids: string[]; thickness: Map<string, number> }[] {
   const neighbours = new Map<string, string[]>()
   const thickness = new Map<string, number>()

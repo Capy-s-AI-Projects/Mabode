@@ -1,5 +1,5 @@
 /**
- * The floor plan as a PDF (PLAN.md §6 step 8): walls, doors with their swing, windows, furniture
+ * The floor plan as a PDF (docs/DESIGN.md §6 step 8): walls, doors with their swing, windows, furniture
  * outlines, room names with areas, overall dimensions, a north arrow and a title block, at a
  * standard scale that fits an A4 or A3 landscape page.
  */
@@ -34,7 +34,7 @@ const ROOM_FILL = '#f3f1ed'
 
 /**
  * The whole home: a page per floor, ground floor first, all at the same scale and in the same
- * place on the page so they can be laid over each other (PLAN.md §13.5). `items` gives each
+ * place on the page so they can be laid over each other (docs/DESIGN.md §13.5). `items` gives each
  * floor's furniture outlines.
  */
 export function floorPlanPdf(project: Project, items: PlanItem[] | ((level: Level) => PlanItem[]), date = new Date()): Uint8Array {

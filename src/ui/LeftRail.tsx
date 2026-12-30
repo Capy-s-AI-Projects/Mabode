@@ -121,7 +121,7 @@ const STEP_TEXT = {
   straighten: ['Click a point on a wall that should run straight across or straight down.', 'Now click further along the same wall.'],
 }
 
-/** Tracing a floor plan (PLAN.md §13.3): add the image, set its scale, straighten it, and so on. */
+/** Tracing a floor plan (docs/DESIGN.md §13.3): add the image, set its scale, straighten it, and so on. */
 function PlanImageSection() {
   const u = useLevel().underlay
   const step = useTrace((s) => s.step)

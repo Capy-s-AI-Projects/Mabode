@@ -1,5 +1,5 @@
 /**
- * The starter pack (PLAN.md §3.1, §7): ~110 items that ship with the app and work offline.
+ * The starter pack (docs/DESIGN.md §3.1, §7): ~110 items that ship with the app and work offline.
  * All are generated from parameters, so they are made by this project and licensed CC0.
  */
 import { ART, FABRICS, LACQUERS, METALS, POTS, WOODS } from './finishes'

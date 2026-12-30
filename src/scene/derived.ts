@@ -78,7 +78,7 @@ export function derivedFor(level: Level): Derived {
   if (hit) return hit.value
   const value = deriveLevel(level)
   cache.unshift({ inputs, value })
-  // Enough for every floor of a home (each floor is drawn, PLAN.md §13.5).
+  // Enough for every floor of a home (each floor is drawn, docs/DESIGN.md §13.5).
   cache.length = Math.min(cache.length, 12)
   return value
 }
