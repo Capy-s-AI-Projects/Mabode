@@ -23,7 +23,7 @@ import {
 import type { Item, ItemPlacement, Room } from '../document/types'
 import { slotFinish } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
-import { DEFAULT_WALL_FINISH, FLOOR_TEXTURES, specialTexture, texturesFor, WALL_TEXTURES } from '../catalog/finishes'
+import { FLOOR_TEXTURES, specialTexture, texturesFor, WALL_TEXTURES } from '../catalog/finishes'
 import { finishPreview } from '../scene/materials'
 import { describeFinish, FinishEditor } from './ColourPicker'
 import { duplicate, group, rotateQuarter, setPlacement, toggleLock, ungroup } from './itemActions'
@@ -38,6 +38,8 @@ import { formatDims, formatSize } from '../kernel/units'
 import { describeItems } from '../document/labels'
 import { useViewStore, type Selection } from '../state/viewStore'
 import { NumberField } from './fields'
+import { LookButtons } from './LookButtons'
+import { lookOfRoom } from '../document/look'
 
 const apply = (label: string, recipe: Recipe) => useDocStore.getState().apply(label, recipe)
 
@@ -82,11 +84,9 @@ function FinishSection({
 
 /** All the walls of a room at once (their sides facing into it). */
 function RoomWalls({ room }: { room: Room }) {
-  const [value, setValue] = useState(DEFAULT_WALL_FINISH)
-  const paint = (f: string) => {
-    setValue(f)
-    finishLive('Change the walls', cmdPaintRoomWalls(room.polygon, f))
-  }
+  // What most of them have now, so pasting a look or undoing shows here too.
+  const value = lookOfRoom(useLevel(), room).walls
+  const paint = (f: string) => finishLive('Change the walls', cmdPaintRoomWalls(room.polygon, f))
   return <FinishSection label="All its walls" value={value} textures={WALL_TEXTURES} onPick={paint} onPreview={(f) => previewLive(f ? cmdPaintRoomWalls(room.polygon, f) : null)} />
 }
 
@@ -276,6 +276,7 @@ function RoomInspector({ roomKey }: { roomKey: string }) {
         onPreview={(f) => previewLive(f ? cmdUpdateRoom(roomKey, { floor: f }) : null)}
       />
       <RoomWalls room={room} />
+      <LookButtons />
     </Panel>
   )
 }
@@ -379,6 +380,7 @@ function ItemInspector({ ids }: { ids: string[] }) {
           {locked ? 'Unlock' : 'Lock'}
         </ActionButton>
       </ActionRow>
+      <LookButtons />
     </>
   )
   if (items.length > 1) {

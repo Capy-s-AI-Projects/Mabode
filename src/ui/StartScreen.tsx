@@ -3,8 +3,9 @@
  * empty room typed as width × depth, a ready-made layout, the furnished sample, drawing from
  * scratch or tracing a plan picture.
  */
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, FolderOpen, House, ImagePlus, PenLine, Trash2, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as Menu from '@radix-ui/react-dropdown-menu'
+import { ArrowLeft, Copy, Download, Ellipsis, FolderOpen, House, ImagePlus, PenLine, Pencil, Trash2, X } from 'lucide-react'
 import { useHome } from '../state/home'
 import { finish } from '../catalog/finishes'
 import { sampleProject } from '../document/sampleHome'
@@ -90,20 +91,122 @@ function ago(ms: number): string {
   return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
 }
 
+/** A home kept in the browser, read to draw its plan; null until then, or when it can't be read. */
+function usePlanOf(home: HomeEntry | null): Project | null {
+  const [project, setProject] = useState<Project | null>(null)
+  const path = home?.path
+  const changed = home?.modifiedAt
+  useEffect(() => {
+    setProject(null)
+    if (!path) return
+    let live = true
+    projectStore.read(path).then(
+      (p) => live && setProject(p),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [path, changed])
+  return project
+}
+
+const menuItem = 'flex cursor-default items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-ink outline-none select-none data-[highlighted]:bg-sunken'
+
+/** What can be done with a home kept in the browser, where there are no files to do it to. */
+function HomeMenu({ home, current, onRename }: { home: HomeEntry; current: boolean; onRename: () => void }) {
+  const session = useSession.getState
+  // Renaming puts a field in the card; it keeps the focus instead of the menu's button.
+  const renaming = useRef(false)
+  return (
+    <Menu.Root onOpenChange={(open) => open && (renaming.current = false)}>
+      <Menu.Trigger
+        aria-label={`More for ${home.name}`}
+        title="Rename, duplicate, download or delete"
+        className="absolute top-2 right-2 rounded-full bg-surface/90 p-1.5 text-muted shadow-sm outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent data-[state=open]:text-ink"
+      >
+        <Ellipsis size={15} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content sideOffset={6} align="end" className="panel z-50 min-w-48 p-1.5" onCloseAutoFocus={(e) => renaming.current && e.preventDefault()}>
+          <Menu.Item
+            className={menuItem}
+            onSelect={() => {
+              renaming.current = true
+              onRename()
+            }}
+          >
+            <Pencil size={15} className="text-muted" /> Rename
+          </Menu.Item>
+          <Menu.Item className={menuItem} onSelect={() => void session().duplicateHome(home)}>
+            <Copy size={15} className="text-muted" /> Duplicate
+          </Menu.Item>
+          <Menu.Item className={menuItem} onSelect={() => void session().downloadHome(home.path)}>
+            <Download size={15} className="text-muted" /> Download as a file
+          </Menu.Item>
+          {!current && (
+            <>
+              <Menu.Separator className="my-1 h-px bg-line" />
+              <Menu.Item className={`${menuItem} data-[highlighted]:text-rose-700`} onSelect={() => void session().deleteHome(home)}>
+                <Trash2 size={15} className="text-muted" /> Delete
+              </Menu.Item>
+            </>
+          )}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  )
+}
+
+/** The home's name as a field, in its card. Enter or leaving it renames; Esc leaves it as it was. */
+function RenameField({ home, onDone }: { home: HomeEntry; onDone: () => void }) {
+  const [name, setName] = useState(home.name)
+  const cancelled = useRef(false)
+  const field = useRef<HTMLInputElement>(null)
+  // Once the menu it was chosen from has closed.
+  useEffect(() => {
+    const t = setTimeout(() => field.current?.select(), 0)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <input
+      ref={field}
+      value={name}
+      maxLength={120}
+      aria-label="Name of this home"
+      onChange={(e) => setName(e.target.value)}
+      onBlur={() => {
+        if (!cancelled.current) void useSession.getState().renameHome(home, name)
+        onDone()
+      }}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Escape') cancelled.current = true
+        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+      }}
+      className="absolute right-2 bottom-[1.4rem] left-2 rounded-md border border-accent bg-surface px-1 py-px text-sm font-medium text-ink outline-none"
+    />
+  )
+}
+
 /**
  * One of your homes: its picture, name and when it last changed. Click to open it. A home that was
  * never saved under a name can be deleted (Undo puts it back); a named file can be taken off the
- * list (the file stays). The open home says so and has neither.
+ * list (the file stays). The open home says so and has neither. In the browser a menu does this
+ * and more.
  */
 function HomeCard({ home, current, onOpen }: { home: HomeEntry; current: boolean; onOpen: () => void }) {
-  // The open home without a picture yet shows its plan, drawn from the home itself.
-  const project = useDocStore((s) => (current ? s.project : null))
+  // A home without a picture yet shows its plan, drawn from the home itself.
+  const open = useDocStore((s) => (current ? s.project : null))
+  const kept = usePlanOf(!current && !home.thumbnail && projectStore.kind === 'browser' ? home : null)
+  const project = open ?? kept
   const [asking, setAsking] = useState(false)
   useEffect(() => {
     if (!asking) return
     const t = setTimeout(() => setAsking(false), 4000)
     return () => clearTimeout(t)
   }, [asking])
+  const [renaming, setRenaming] = useState(false)
   const desktop = projectStore.kind === 'desktop'
   return (
     <div className="group relative">
@@ -120,10 +223,12 @@ function HomeCard({ home, current, onOpen }: { home: HomeEntry; current: boolean
           )}
         </div>
         <div className="px-3 py-2">
-          <div className="truncate text-sm font-medium text-ink">{home.name}</div>
-          <div className="text-xs text-muted">{current ? 'Open now' : `Changed ${ago(home.modifiedAt)}`}</div>
+          <div className={`truncate text-sm font-medium text-ink ${renaming ? 'invisible' : ''}`}>{home.name}</div>
+          <div className="text-xs text-muted">{current ? 'Open now' : home.modifiedAt ? `Changed ${ago(home.modifiedAt)}` : 'From an earlier version'}</div>
         </div>
       </button>
+      {renaming && <RenameField home={home} onDone={() => setRenaming(false)} />}
+      {!desktop && <HomeMenu home={home} current={current} onRename={() => setRenaming(true)} />}
       {!current && desktop && (
         <button
           type="button"
@@ -166,7 +271,7 @@ export function StartScreen() {
     if (!open) return
     void useSession.getState().refreshHomes()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && current) hide()
+      if (e.key === 'Escape' && !e.defaultPrevented && current) hide()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -198,7 +303,7 @@ export function StartScreen() {
             <img src="/icon.svg" alt="" className="h-9 w-9" />
             <div>
               <h1 className="text-lg font-semibold text-ink">Mabode</h1>
-              <p className="text-xs text-muted">Your homes save themselves as you work.</p>
+              <p className="text-xs text-muted">{desktop ? 'Your homes save themselves as you work.' : 'Your homes save themselves in this browser as you work. Download one to keep a copy or move it to another computer.'}</p>
             </div>
           </div>
           {current && (
@@ -211,19 +316,20 @@ export function StartScreen() {
         <section>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-medium text-ink">Your homes</h2>
-            {desktop && (
-              <button
-                type="button"
-                onClick={() => {
-                  hide()
-                  void useSession.getState().openWithDialog()
-                }}
-                className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted hover:bg-surface hover:text-ink"
-                title="Open a .mabode file from anywhere on this computer"
-              >
-                <FolderOpen size={14} /> Open a file…
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (desktop) hide()
+                void useSession
+                  .getState()
+                  .openWithDialog()
+                  .then((opened) => opened && hide())
+              }}
+              className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted hover:bg-surface hover:text-ink"
+              title="Open a .mabode file from anywhere on this computer"
+            >
+              <FolderOpen size={14} /> Open a file…
+            </button>
           </div>
           {!list ? (
             <p className="py-6 text-sm text-muted">Finding your homes…</p>

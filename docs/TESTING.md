@@ -173,3 +173,18 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] Select a door in Build: *Closed* swings it shut (one undo); in Walk view a shut door is in the
       way, and clicking it opens it; clicking an open door shuts it
 
+## Copy and paste, homes in the browser (2026-12-30)
+
+- [ ] Copy a sofa, point at another room, paste: it lands there, clear of what is there, selected;
+      one undo takes it away
+- [ ] Copy a picture and paste it on another wall, in 3D and in Plan view; the same with a door and a
+      window
+- [ ] Copy a group and a table with a lamp on it; paste on another floor and in another home
+- [ ] Copy one of your own designs and an imported model into another home: both show, and are still
+      there after opening that home again
+- [ ] `⌘C` and `⌘V` in a name or number field copy and paste the text, not furniture
+- [ ] Copy look from a chair, Paste look on two others at once; the same from one room to another
+- [ ] Desktop app: copy in one home, open another, paste; paste into a text editor and back
+- [ ] Browser build with a home from before: it is in *Your homes* and opens
+- [ ] Browser build: rename, duplicate, delete and *Undo*; *Download as a file*, then open that file
+      in the desktop app, and a desktop file in the browser

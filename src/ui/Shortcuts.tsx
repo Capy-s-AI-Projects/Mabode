@@ -59,6 +59,8 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
       ['P (while carrying)', 'Floor, on top, wall, ceiling or free'],
       ['Page Up / Page Down', 'Raise or lower a free or wall item'],
       ['Arrows', 'Nudge 5 cm (with Shift, 1 cm)'],
+      [`${mod}C · ${mod}X · ${mod}V`, 'Copy · cut · paste at the pointer'],
+      [isMac ? '⌥⌘C · ⌥⌘V' : 'Ctrl+Alt+C · Ctrl+Alt+V', 'Copy look · paste look'],
       [`${mod}D · ${mod}G · ${mod}L`, 'Duplicate · group · lock'],
       ['Esc or right-click', 'Cancel a move'],
     ],

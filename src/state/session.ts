@@ -8,6 +8,7 @@ import { cmdRenameProject } from '../document/commands'
 import { emptyProject, sampleProject } from '../document/sampleHome'
 import type { Project } from '../document/types'
 import { captureThumbnail } from '../scene/sceneAccess'
+import { copyName } from '../storage/browserHomes'
 import { projectStore, type HomeEntry, type ProjectHandle, type RecentEntry, type VersionEntry } from '../storage/projectStore'
 import { useDocStore } from './documentStore'
 import { useHome } from './home'
@@ -32,13 +33,18 @@ interface SessionState {
   refreshHomes: () => Promise<void>
   /** Deletes a home that was never saved under a name (Undo puts it back). */
   deleteHome: (home: HomeEntry) => Promise<void>
+  /** Renames, copies or downloads a home from the home page (the browser build). */
+  renameHome: (home: HomeEntry, name: string) => Promise<void>
+  duplicateHome: (home: HomeEntry) => Promise<void>
+  downloadHome: (path: string) => Promise<void>
   /** Takes a named home off the home page; its file stays where it is. */
   forgetHome: (home: HomeEntry) => Promise<void>
 
   init: () => Promise<void>
   /** 'empty' opens Build mode in Plan view to draw from scratch; a project (template) opens in 3D. */
   newProject: (kind: 'empty' | 'sample' | Project) => Promise<void>
-  openWithDialog: () => Promise<void>
+  /** False when nothing was opened. */
+  openWithDialog: () => Promise<boolean>
   openPath: (path: string) => Promise<void>
   saveAs: () => Promise<void>
   /** Cmd/Ctrl+S: names a draft, otherwise saves right away. */
@@ -119,6 +125,19 @@ export const useSession = create<SessionState>((set, get) => {
       })
       saving = p
     }, AUTOSAVE_DELAY)
+  }
+
+  /**
+   * Saves before another home takes this one's place. In the browser there can be no room left for
+   * the last changes; the home then stays open rather than losing them. (On desktop a failed save
+   * is already reported, and the file is still there.)
+   */
+  async function canLeave(): Promise<boolean> {
+    await get().flush()
+    if (projectStore.kind === 'desktop' || !get().handle || !unsaved()) return true
+    const { name } = useDocStore.getState().project
+    set({ error: `${name} stays open, because its last changes could not be saved in this browser. Delete a home you no longer need to make room, or download this one as a file, then try again.` })
+    return false
   }
 
   async function show(project: Project, handle: ProjectHandle) {
@@ -229,8 +248,46 @@ export const useSession = create<SessionState>((set, get) => {
 
     init: () => (initOnce ??= startup()),
 
+    renameHome: async (home, name) => {
+      name = name.trim()
+      if (!name || name === home.name) return
+      try {
+        if (get().handle?.path === home.path) useDocStore.getState().apply('Rename project', cmdRenameProject(name))
+        else await projectStore.renameHome?.(home.path, name)
+      } catch (e) {
+        set({ error: `Could not rename ${home.name}: ${message(e)}` })
+      }
+      await get().refreshHomes()
+    },
+
+    duplicateHome: async (home) => {
+      try {
+        await get().flush()
+        const name = copyName(home.name, (get().homes ?? []).map((h) => h.name))
+        await projectStore.duplicateHome?.(home.path, name)
+        await get().refreshHomes()
+        get().notify(`Made a copy: ${name}`)
+      } catch (e) {
+        set({ error: `Could not copy ${home.name}: ${message(e)}` })
+      }
+    },
+
+    downloadHome: async (path) => {
+      const open = get().handle?.path === path
+      try {
+        await get().flush()
+        const { project, revision } = useDocStore.getState()
+        await projectStore.downloadHome?.(path, open ? project : undefined)
+        // In a file, its last changes are safe even when the browser had no room for them.
+        if (open) set({ savedRevision: revision })
+        get().notify('Downloaded as a .mabode file. Open it here or in the desktop app with Open a file.')
+      } catch (e) {
+        set({ error: `Could not download it: ${message(e)}` })
+      }
+    },
+
     newProject: async (kind) => {
-      await get().flush()
+      if (!(await canLeave())) return
       const project = kind === 'sample' ? sampleProject() : kind === 'empty' ? emptyProject() : kind
       // A new home starts in the units of where the computer is set to (feet and inches in the US).
       project.units = defaultUnits(typeof navigator === 'undefined' ? undefined : navigator.language)
@@ -251,21 +308,32 @@ export const useSession = create<SessionState>((set, get) => {
     },
 
     openWithDialog: async () => {
-      const path = await projectStore.pickToOpen()
-      if (path) await get().openPath(path)
+      try {
+        const path = await projectStore.pickToOpen()
+        if (!path) return false
+        await get().openPath(path)
+        if (projectStore.kind === 'browser' && get().handle?.path === path) get().notify('Opened, and kept in this browser from now on. Your file stays as it is.')
+        return true
+      } catch (e) {
+        set({ error: `Could not open that file: ${message(e)}` })
+        return false
+      }
     },
 
     openPath: async (path) => {
-      await get().flush()
+      if (!(await canLeave())) return
       try {
         const project = await projectStore.read(path)
         await show(project, { path, draft: await projectStore.isDraft(path) })
       } catch (e) {
-        set({ error: `Could not open ${baseName(path)}: ${message(e)}` })
+        const name = projectStore.kind === 'desktop' ? baseName(path) : (get().homes?.find((h) => h.path === path)?.name ?? 'that home')
+        set({ error: `Could not open ${name}: ${message(e)}` })
       }
     },
 
     saveAs: async () => {
+      const here = get().handle
+      if (projectStore.downloadHome) return here ? get().downloadHome(here.path) : undefined
       const doc = useDocStore.getState()
       const path = await projectStore.pickToSave(doc.project.name)
       if (!path) return

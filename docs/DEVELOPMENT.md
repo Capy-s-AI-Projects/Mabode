@@ -58,6 +58,24 @@ To review every model at once, open `/catalog-gallery.html` on the dev server (`
   camera-controls as a plain wheel event so it keeps zooming toward the cursor.
 - `src/state/changeNotices.ts` turns every new undo step into a notice with Undo.
 
+## Copy and paste
+
+- `src/document/clipboard.ts` (pure, tested) makes a clip from a selection, writes it as text and
+  reads it back. `parseClip` trusts nothing: a new field on an item, an opening or a user's own
+  item has to be added to its reader, or it gets lost on the way to another window. Inside one window
+  the clip itself is used, so nothing is lost there.
+- `src/scene/pasting.ts` works out where pasted things go from what the pointer is over;
+  `src/ui/clipboardActions.ts` does the copying and pasting, `src/ui/clipboardKeys.ts` listens to the
+  keys and the browser's paste event. Looks (finishes only) are in `src/document/look.ts`.
+
+## Homes in the browser build
+
+`src/storage/browserHomes.ts` keeps each home in localStorage as `mabode:home:<id>`, with
+`mabode:home-info:…` (name, dates, deleted or not) and `mabode:home-picture:…` beside it. The single
+home of earlier versions, `mabode:project`, is listed and saved under its old name. When storage is
+full, deleted homes and then pictures make way before a save fails. `src/storage/homeFile.ts` reads
+and writes the same `.mabode` zip as the desktop app.
+
 ## Floors
 
 - `Project.levels` runs bottom to top; `restack` (`src/kernel/levels.ts`) keeps each floor on the

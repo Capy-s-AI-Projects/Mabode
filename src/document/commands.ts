@@ -501,6 +501,39 @@ export const cmdSetItemAsset = (itemId: string, assetId: string, keepLabel = fal
     if (!keepLabel) delete item.label
   }, false)
 
+// Copy and paste --------------------------------------------------------------------------------
+
+/**
+ * Pastes items: adds them as they were copied (with new ids already), then moves each to its pose,
+ * taking along what stands on it. The user's own items among them join the project's; one the
+ * project already has stays as it is here.
+ */
+export const cmdPasteItems =
+  (items: readonly Item[], poses: readonly ItemPose[], assets: readonly AssetDef[] = []): Recipe =>
+  (p) => {
+    for (const a of assets) if (!p.assets?.[a.id]) cmdPutAsset(a)(p)
+    for (const item of items) cmdAddItem(item)(p)
+    cmdMoveItems(poses)(p)
+  }
+
+/** Puts a copied door or window in a wall, fitted to it. */
+export const cmdPasteOpening = (opening: Opening) =>
+  onLevel((l) => {
+    if (!l.walls[opening.wallId]) return
+    l.openings[opening.id] = { ...opening }
+    clampOpenings(l, opening.wallId)
+    fitOpeningHeight(l, l.openings[opening.id]!)
+  }, false)
+
+/** Gives items the finishes worked out for each ("Paste look"). */
+export const cmdSetItemLooks = (looks: ReadonlyMap<string, Record<string, string>>) =>
+  onLevel((l) => {
+    for (const [id, slots] of looks) {
+      const item = l.items[id]
+      if (item) item.materialOverrides = { ...item.materialOverrides, ...slots }
+    }
+  }, false)
+
 /** Changes the time of day, north or lamps (Light mode). */
 export const cmdSetLight =
   (patch: Partial<LightSettings>): Recipe =>

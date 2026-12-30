@@ -4,17 +4,18 @@
  *
  * Desktop: `.mabode` files on disk, written atomically by the Rust side; new projects autosave to a
  * drafts folder until named; recent projects and version history in app data.
- * Browser: the current project in localStorage (development only).
+ * Browser: every home in localStorage (`browserHomes.ts`), with `.mabode` files to download and open.
  */
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
-import { designModels } from '../catalog/design'
-import { catalogModelOf } from '../catalog/models'
+import { clipModels } from '../document/clipboard'
 import type { Project } from '../document/types'
+import { BrowserHomes } from './browserHomes'
 import { parseProject, serializeProject } from './format'
-import { underlaysOf } from './underlays'
+import { getModel, putModel, sha256 } from './models'
+import { getUnderlay, putUnderlay, underlaysOf } from './underlays'
 
 export interface ProjectHandle {
   path: string
@@ -35,7 +36,7 @@ export interface HomeEntry {
   modifiedAt: number
   /** Saved by itself in app data, never named with Save as. */
   draft: boolean
-  /** A `data:image/png` picture of it, when it has one. */
+  /** A picture of it as a `data:image/…` address, when it has one. */
   thumbnail: string | null
 }
 
@@ -53,7 +54,7 @@ export interface ProjectStore {
   newDraft(project: Project): Promise<ProjectHandle>
   save(handle: ProjectHandle, project: Project, thumbnail: string | null): Promise<void>
   read(path: string): Promise<Project>
-  /** Shows the Open dialog. */
+  /** Shows the Open dialog. Browser: also keeps the file's home in the browser; the path is its place there. */
   pickToOpen(): Promise<string | null>
   /** Shows the Save dialog. */
   pickToSave(suggestedName: string): Promise<string | null>
@@ -68,6 +69,11 @@ export interface ProjectStore {
   restoreHome(from: string, to: string): Promise<void>
   /** Takes a named file off the home page; the file stays where it is. */
   forgetHome(path: string): Promise<void>
+  /** From the home page, without opening the home. Only where homes are not files the user looks after (the browser). */
+  renameHome?(path: string, name: string): Promise<void>
+  duplicateHome?(path: string, name: string): Promise<void>
+  /** Hands the home over as a `.mabode` file: as kept, or as `project` (the open home, with its last changes). */
+  downloadHome?(path: string, project?: Project): Promise<void>
   versions(projectId: string): Promise<VersionEntry[]>
   readVersion(projectId: string, file: string): Promise<Project>
   /**
@@ -96,7 +102,7 @@ class DesktopStore implements ProjectStore {
   }
   save(handle: ProjectHandle, project: Project, thumbnail: string | null) {
     // Imported models the project uses are embedded in the file, also those designs are made from.
-    const models = [...new Set(Object.values(project.assets ?? {}).flatMap((a) => [...(a.glb ? [a.glb.hash] : []), ...designModels(a.design)]).filter((h) => catalogModelOf(h) === null))]
+    const models = clipModels(Object.values(project.assets ?? {}))
     // So are the floor plan images traced over (docs/DESIGN.md §13.3).
     const underlays = underlaysOf(project.levels)
     return invoke<void>('project_save', { path: handle.path, projectId: project.id, json: serializeProject(project), thumbnail, models, underlays })
@@ -164,10 +170,40 @@ class DesktopStore implements ProjectStore {
   }
 }
 
-/** Browser fallback for development: one project, kept in localStorage. */
+/** A smaller JPEG of a picture, about 20 KB: all the pictures share the browser's few megabytes. */
+async function smallPicture(url: string, type: 'image/jpeg' | 'image/png' = 'image/jpeg', width = 400): Promise<string | null> {
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const k = Math.min(1, width / img.naturalWidth)
+    const c = document.createElement('canvas')
+    c.width = Math.max(1, Math.round(img.naturalWidth * k))
+    c.height = Math.max(1, Math.round(img.naturalHeight * k))
+    c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height)
+    return c.toDataURL(type, 0.8)
+  } catch {
+    return null
+  }
+}
+
+const bytesOf = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer())
+
+function pickFile(accept: string): Promise<File | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.onchange = () => resolve(input.files?.[0] ?? null)
+    input.oncancel = () => resolve(null)
+    input.click()
+  })
+}
+
+/** The browser build: homes in localStorage, their models and plan images in IndexedDB. */
 class BrowserStore implements ProjectStore {
   readonly kind = 'browser' as const
-  private readonly key = 'mabode:project'
+  private readonly kept = new BrowserHomes(() => localStorage)
   async startupFiles() {
     return [] as string[]
   }
@@ -175,27 +211,34 @@ class BrowserStore implements ProjectStore {
     return () => {}
   }
   async newDraft() {
-    return { path: this.key, draft: true }
+    return { path: this.kept.newPath(), draft: true }
   }
-  async save(_h: ProjectHandle, project: Project) {
-    try {
-      localStorage.setItem(this.key, serializeProject(project))
-    } catch {
-      // Storage can be unavailable (private window); the session still works.
-    }
+  async save(handle: ProjectHandle, project: Project, thumbnail: string | null) {
+    // The home first and at once: this also runs as the page closes, when nothing later would.
+    this.kept.save(handle.path, project)
+    const picture = thumbnail && (await smallPicture(thumbnail))
+    if (picture) this.kept.setPicture(handle.path, picture)
   }
-  async read() {
-    let json: string | null = null
-    try {
-      json = localStorage.getItem(this.key)
-    } catch {
-      json = null
-    }
-    if (!json) throw new Error('No saved project')
-    return parseProject(json)
+  async read(path: string) {
+    return this.kept.read(path)
   }
   async pickToOpen() {
-    return null
+    const file = await pickFile('.mabode')
+    if (!file) return null
+    const { unpackHome } = await import('./homeFile')
+    const f = unpackHome(new Uint8Array(await file.arrayBuffer()))
+    const project = parseProject(f.json)
+    for (const [hash, bytes] of f.models) if ((await sha256(bytes)) === hash) await putModel(bytes)
+    for (const [hash, bytes] of f.underlays) if ((await sha256(bytes)) === hash) await putUnderlay(bytes)
+    const path = this.kept.newPath()
+    this.kept.save(path, project)
+    if (f.picture) {
+      const url = URL.createObjectURL(new Blob([f.picture as Uint8Array<ArrayBuffer>], { type: 'image/png' }))
+      const picture = await smallPicture(url)
+      URL.revokeObjectURL(url)
+      if (picture) this.kept.setPicture(path, picture)
+    }
+    return path
   }
   async pickToSave() {
     return null
@@ -204,29 +247,54 @@ class BrowserStore implements ProjectStore {
   async isDraft() {
     return true
   }
-  async recent(): Promise<RecentEntry[]> {
-    try {
-      return localStorage.getItem(this.key) ? [{ path: this.key, name: 'Last project', openedAt: Date.now() }] : []
-    } catch {
-      return []
-    }
+  async recent() {
+    return this.kept.recent()
   }
-  async addRecent() {}
-  /** The browser build keeps one home. */
-  async homes(): Promise<HomeEntry[]> {
-    try {
-      const json = localStorage.getItem(this.key)
-      if (!json) return []
-      return [{ path: this.key, name: parseProject(json).name, modifiedAt: Date.now(), draft: true, thumbnail: null }]
-    } catch {
-      return []
-    }
+  async addRecent(path: string) {
+    this.kept.opened(path)
   }
-  async deleteHome(): Promise<string> {
-    throw new Error('Homes can be deleted in the desktop app')
+  async homes() {
+    return this.kept.homes()
   }
-  async restoreHome() {}
+  async deleteHome(path: string) {
+    this.kept.delete(path)
+    return path
+  }
+  async restoreHome(path: string) {
+    this.kept.restore(path)
+  }
   async forgetHome() {}
+  async renameHome(path: string, name: string) {
+    this.kept.rename(path, name)
+  }
+  async duplicateHome(path: string, name: string) {
+    this.kept.duplicate(path, name)
+  }
+  async downloadHome(path: string, project = this.kept.read(path)) {
+    const { packHome } = await import('./homeFile')
+    const carry = async (hashes: string[], get: (hash: string) => Promise<ArrayBuffer | null>) => {
+      const out = new Map<string, Uint8Array>()
+      for (const h of hashes) {
+        const bytes = await get(h)
+        if (bytes) out.set(h, new Uint8Array(bytes))
+      }
+      return out
+    }
+    const picture = this.kept.picture(path)
+    const png = picture && (await smallPicture(picture, 'image/png'))
+    const bytes = packHome({
+      json: serializeProject(project),
+      ...(png ? { picture: await bytesOf(png) } : {}),
+      models: await carry(clipModels(Object.values(project.assets ?? {})), getModel),
+      underlays: await carry(underlaysOf(project.levels), getUnderlay),
+    })
+    const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${project.name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Home'}.mabode`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
   async versions() {
     return []
   }

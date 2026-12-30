@@ -30,7 +30,7 @@ function SaveStatus() {
         ? 'Saving…'
         : status === 'loading'
           ? 'Opening…'
-          : handle?.draft
+          : handle?.draft && projectStore.kind === 'desktop'
             ? 'Draft · saved'
             : 'Saved'
   return <span className={`text-xs ${status === 'error' ? 'text-rose-600' : 'text-muted'}`}>{text}</span>
@@ -103,25 +103,25 @@ function ProjectMenu() {
             Home: your homes, or a new one <kbd>{mod}N</kbd>
           </Menu.Item>
           <Menu.Separator className="my-1 h-px bg-line" />
-          <Menu.Item className={itemClass} disabled={!desktop} onSelect={() => void session.openWithDialog()}>
-            Open… <kbd>{mod}O</kbd>
+          <Menu.Item className={itemClass} onSelect={() => void session.openWithDialog()}>
+            {desktop ? 'Open…' : 'Open a file…'} <kbd>{mod}O</kbd>
           </Menu.Item>
           <Menu.Sub>
-            <Menu.SubTrigger className={itemClass} disabled={!desktop || session.recent.length === 0}>
+            <Menu.SubTrigger className={itemClass} disabled={session.recent.length === 0}>
               Open recent <ChevronDown size={14} className="-rotate-90" />
             </Menu.SubTrigger>
             <Menu.Portal>
               <Menu.SubContent sideOffset={6} className="panel z-50 max-w-80 min-w-56 p-1.5">
                 {session.recent.map((r) => (
-                  <Menu.Item key={r.path} className={itemClass} onSelect={() => void session.openPath(r.path)} title={r.path}>
+                  <Menu.Item key={r.path} className={itemClass} onSelect={() => void session.openPath(r.path)} title={desktop ? r.path : undefined}>
                     <span className="truncate">{r.name}</span>
                   </Menu.Item>
                 ))}
               </Menu.SubContent>
             </Menu.Portal>
           </Menu.Sub>
-          <Menu.Item className={itemClass} disabled={!desktop} onSelect={() => void session.saveAs()}>
-            Save as… <kbd>{session.handle?.draft ? `${mod}S` : isMac ? '⇧⌘S' : 'Ctrl+Shift+S'}</kbd>
+          <Menu.Item className={itemClass} onSelect={() => void session.saveAs()}>
+            {desktop ? 'Save as…' : 'Download as a file'} <kbd>{desktop && session.handle?.draft ? `${mod}S` : isMac ? '⇧⌘S' : 'Ctrl+Shift+S'}</kbd>
           </Menu.Item>
           <Menu.Sub>
             <Menu.SubTrigger className={itemClass}>
@@ -187,7 +187,7 @@ function ProjectMenu() {
               </Menu.SubContent>
             </Menu.Portal>
           </Menu.Sub>
-          {!desktop && <p className="px-2.5 py-1.5 text-xs text-muted">Files and history are available in the desktop app.</p>}
+          {!desktop && <p className="px-2.5 py-1.5 text-xs text-muted">Homes are kept in this browser. Version history is in the desktop app.</p>}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>

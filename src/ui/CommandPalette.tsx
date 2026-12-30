@@ -17,9 +17,11 @@ import { useNavStore, type Quality } from '../state/navStore'
 import { useSession } from '../state/session'
 import { useViewStore, type Mode, type Tool } from '../state/viewStore'
 import { library } from '../storage/library'
+import { projectStore } from '../storage/projectStore'
 import { deleteSelection } from './Inspector'
 import { cmdSetUnits } from '../document/commands'
 import { duplicate, group, rotateQuarter, selectedItemIds, setPlacement, toggleLock, ungroup } from './itemActions'
+import { canCopy, canCopyLook, canPasteLook, copyLook, copySelection, cutSelection, pasteFromMenu, pasteLook } from './clipboardActions'
 import { useShortcutsSheet } from './Shortcuts'
 import { useStartScreen } from './StartScreen'
 import { useTips } from './Onboarding'
@@ -56,6 +58,11 @@ function actions(): Command[] {
 
   add({ id: 'undo', label: `Undo ${doc.past.at(-1)?.label.toLowerCase() ?? ''}`.trim(), section: 'Edit', keys: `${mod}Z`, run: () => useDocStore.getState().undo() }, doc.past.length > 0)
   add({ id: 'redo', label: `Redo ${doc.future[0]?.label.toLowerCase() ?? ''}`.trim(), section: 'Edit', keys: isMac ? '⇧⌘Z' : 'Ctrl+Y', run: () => useDocStore.getState().redo() }, doc.future.length > 0)
+  add({ id: 'copy', label: 'Copy', section: 'Edit', keys: `${mod}C`, also: 'clipboard', run: () => copySelection() }, canCopy())
+  add({ id: 'cut', label: 'Cut', section: 'Edit', keys: `${mod}X`, also: 'clipboard move', run: () => cutSelection() }, canCopy())
+  add({ id: 'paste', label: 'Paste', section: 'Edit', keys: `${mod}V`, also: 'clipboard', run: () => void pasteFromMenu() })
+  add({ id: 'copy-look', label: 'Copy look', section: 'Edit', keys: isMac ? '⌥⌘C' : 'Ctrl+Alt+C', also: 'style colours materials finish paint format', run: () => copyLook() }, canCopyLook())
+  add({ id: 'paste-look', label: 'Paste look', section: 'Edit', keys: isMac ? '⌥⌘V' : 'Ctrl+Alt+V', also: 'style colours materials finish paint format', run: () => pasteLook() }, canPasteLook())
   add({ id: 'dup', label: 'Duplicate', section: 'Edit', keys: `${mod}D`, also: 'copy', run: () => duplicate() }, hasItems())
   add({ id: 'rot', label: 'Turn 90°', section: 'Edit', keys: 'R', also: 'rotate', run: () => rotateQuarter() }, hasItems())
   add({ id: 'lock', label: 'Lock or unlock', section: 'Edit', keys: `${mod}L`, run: () => toggleLock() }, hasItems())
@@ -110,8 +117,8 @@ function actions(): Command[] {
   add({ id: 'exp-plan', label: 'Export the floor plan (PDF)', section: 'Files', also: 'blueprint', run: () => void exportFloorPlan() })
   add({ id: 'exp-csv', label: 'Export the item list (CSV)', section: 'Files', also: 'spreadsheet shopping', run: () => void exportItemList() })
   add({ id: 'new', label: 'Home: your homes, or a new one', section: 'Files', keys: `${mod}N`, also: 'new home start open', run: () => useStartScreen.getState().show() })
-  add({ id: 'open', label: 'Open…', section: 'Files', keys: `${mod}O`, run: () => void useSession.getState().openWithDialog() })
-  add({ id: 'saveas', label: 'Save as…', section: 'Files', run: () => void useSession.getState().saveAs() })
+  add({ id: 'open', label: projectStore.kind === 'desktop' ? 'Open…' : 'Open a file…', section: 'Files', keys: `${mod}O`, run: () => void useSession.getState().openWithDialog() })
+  add({ id: 'saveas', label: projectStore.kind === 'desktop' ? 'Save as…' : 'Download as a file', section: 'Files', also: 'save export mabode', run: () => void useSession.getState().saveAs() })
   add({ id: 'units-ft', label: 'Use feet and inches', section: 'Files', also: 'imperial units', run: () => useDocStore.getState().apply('Switch to feet and inches', cmdSetUnits('imperial')) }, doc.project.units !== 'imperial')
   add({ id: 'units-m', label: 'Use metres and centimetres', section: 'Files', also: 'metric units', run: () => useDocStore.getState().apply('Switch to metres', cmdSetUnits('metric')) }, doc.project.units !== 'metric')
   add({ id: 'keys', label: 'Mouse, trackpad and keys', section: 'Help', keys: '?', also: 'shortcuts controls help', run: () => useShortcutsSheet.getState().toggle() })
