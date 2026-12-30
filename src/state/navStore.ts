@@ -10,6 +10,7 @@ import type { Vec3 } from '../kernel/vec'
 const SCROLL_KEY = 'mabode:scroll'
 const TRACKPAD_KEY = 'mabode:trackpad-seen'
 const QUALITY_KEY = 'mabode:quality'
+const REALISTIC_KEY = 'mabode:realistic'
 
 /**
  * How hard the 3D view works. Sharp renders at the screen's full resolution; Balanced (the default)
@@ -50,6 +51,9 @@ interface NavState {
   /** The quality was picked by hand (then it is never changed automatically). */
   qualityChosen: boolean
   setQuality: (q: Quality, auto?: boolean) => void
+  /** Finer textures, soft shadows and reflections of the room, worked out after each change. */
+  realistic: boolean
+  setRealistic: (on: boolean) => void
   setAzimuth: (a: number) => void
   setScroll: (s: ScrollSetting) => void
   markTrackpadSeen: () => void
@@ -70,6 +74,11 @@ export const useNavStore = create<NavState>((set, get) => ({
     // An automatic switch lasts for this session only; a choice is remembered.
     if (!auto) write(QUALITY_KEY, quality)
     set({ quality, qualityChosen: get().qualityChosen || !auto })
+  },
+  realistic: read(REALISTIC_KEY) === '1',
+  setRealistic: (realistic) => {
+    write(REALISTIC_KEY, realistic ? '1' : '0')
+    set({ realistic })
   },
   setAzimuth: (azimuth) => {
     if (Math.abs(azimuth - get().azimuth) > 1e-4) set({ azimuth })

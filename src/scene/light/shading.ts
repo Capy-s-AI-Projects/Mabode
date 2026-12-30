@@ -83,6 +83,9 @@ export const LIT = {
   lightMaps: { value: null as Texture | null },
 }
 
+/** A plain studio's reflection, for rooms that have not been captured. */
+export const STUDIO: { texture: CubeTexture | null } = { texture: null }
+
 export const NO_CHART = new Vector4(0, 0, 0, 0)
 
 /** Rows of `table`. Columns: rooms by number (0 unused), then lamps. */

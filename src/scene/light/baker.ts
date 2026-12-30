@@ -22,7 +22,7 @@ export const stats = { ms: 0, busy: () => waiting !== null, last: () => kept[0] 
 
 let worker: Worker | null = null
 let next = 1
-let waiting: { id: number; home: Collected; done: (s: Solved) => void } | null = null
+let waiting: { id: number; home: Collected; done: (s: Solved, last: boolean) => void } | null = null
 /** The last few, so going back to a view (or undoing) is instant. */
 const kept: Solved[] = []
 const KEEP = 4
@@ -43,19 +43,19 @@ function start(): Worker {
       kept.length = Math.min(kept.length, KEEP)
       stats.ms = m.ms
     } else kept[0] = solved
-    done(solved)
+    done(solved, m.last)
   }
   return worker
 }
 
 /** Works out the light of a home; calls back at once when it is already known. A newer call replaces an older one. */
-export function solve(home: Collected, done: (s: Solved) => void) {
+export function solve(home: Collected, done: (s: Solved, last: boolean) => void) {
   const known = kept.findIndex((k) => k.home.hash === home.hash)
   if (known >= 0) {
     const [k] = kept.splice(known, 1)
     kept.unshift(k!)
     waiting = null
-    done(k!)
+    done(k!, true)
     return
   }
   if (waiting?.home.hash === home.hash) {

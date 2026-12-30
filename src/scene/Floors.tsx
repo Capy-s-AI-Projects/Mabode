@@ -14,13 +14,15 @@ import { releaseAction } from '../kernel/gestures'
 import { isArmed, pressFor, wasClick } from './pressing'
 import { shadowsChanged } from './sceneAccess'
 import { useTrace } from '../state/underlay'
+import { ceilingKey, floorKey } from './light/charts'
+import { useChart } from './light/useChart'
 
 /** Not drawn, but stops the sun. */
 const LID = new MeshBasicMaterial({ colorWrite: false, depthWrite: false })
 LID.shadowSide = FrontSide
 const LID_HEIGHT = 0.12
 
-const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Room; selected: boolean; holes: readonly Vec2[][] }) {
+const RoomFloor = memo(function RoomFloor({ room, level, selected, holes }: { room: Room; level: string; selected: boolean; holes: readonly Vec2[][] }) {
   const controls = useThree((s) => s.controls)
   const select = useViewStore((s) => s.select)
 
@@ -51,7 +53,8 @@ const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Roo
   const seeThrough = building && overPlan && !otherFloor
   const invalidate = useThree((s) => s.invalidate)
   // Floors share materials per finish; a selected floor gets its own so the highlight stays local.
-  const material = useMemo(() => materialFor(floor, [], { tag: selected ? `sel-${room.key}` : seeThrough ? 'see-through' : undefined }), [floor, selected, seeThrough, room.key])
+  const material = useMemo(() => materialFor(floor, [], { tag: `${room.key}${selected ? '/selected' : seeThrough ? '/see-through' : ''}` }), [floor, selected, seeThrough, room.key])
+  useChart(material, floorKey(level, room.key))
   useEffect(() => {
     material.emissive.set(selected ? '#3b82f6' : '#000000')
     material.emissiveIntensity = selected ? 0.18 : 0
@@ -102,8 +105,17 @@ const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Roo
   )
 })
 
+function Ceiling({ geometry, chart }: { geometry: ShapeGeometry; chart: string }) {
+  const material = useMemo(() => new MeshStandardMaterial({ color: '#f4f2ee', roughness: 1 }), [])
+  useEffect(() => () => material.dispose(), [material])
+  useChart(material, chart)
+  return <mesh geometry={geometry} material={material} castShadow receiveShadow raycast={() => null} />
+}
+
 /** Ceilings, shown only in Walk view (from outside they would hide the rooms). */
 export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
+  const scope = useLevelScope()
+  const level = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).id)
   const geometries = useMemo(
     () =>
       rooms.map((r) => {
@@ -118,14 +130,12 @@ export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
     [rooms],
   )
   useEffect(() => () => geometries.forEach((x) => (x.g.dispose(), x.lid.dispose())), [geometries])
-  const material = useMemo(() => new MeshStandardMaterial({ color: '#f4f2ee', roughness: 1 }), [])
   useLayoutEffect(shadowsChanged)
-  useEffect(() => () => material.dispose(), [material])
   return (
     <group position-y={height}>
       {geometries.map(({ key, g, lid }) => (
         <group key={key}>
-          <mesh geometry={g} material={material} castShadow receiveShadow raycast={() => null} />
+          <Ceiling geometry={g} chart={ceilingKey(level, key)} />
           <mesh geometry={lid} material={LID} castShadow raycast={() => null} userData={{ noBake: true }} />
         </group>
       ))}
@@ -136,6 +146,7 @@ export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
 export function Floors({ rooms }: { rooms: Room[] }) {
   const selection = useViewStore((s) => s.selection)
   const scope = useLevelScope()
+  const level = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).id)
   // The furniture of the floor below, for the stairs that come up through this one.
   const below = useDocStore((s) => {
     const levels = s.project.levels
@@ -146,7 +157,7 @@ export function Floors({ rooms }: { rooms: Room[] }) {
   return (
     <group>
       {rooms.map((r) => (
-        <RoomFloor key={r.key} room={r} selected={!scope && selection?.kind === 'room' && selection.id === r.key} holes={holes} />
+        <RoomFloor key={r.key} room={r} level={level} selected={!scope && selection?.kind === 'room' && selection.id === r.key} holes={holes} />
       ))}
     </group>
   )

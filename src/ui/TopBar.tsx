@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import * as ToggleGroup from '@radix-ui/react-toggle-group'
-import { ChevronDown, Download, Redo2, Undo2 } from 'lucide-react'
+import { ChevronDown, Download, Redo2, Sparkles, Undo2 } from 'lucide-react'
 import { cmdRenameProject, cmdSetUnits } from '../document/commands'
 import type { Units } from '../kernel/units'
 import { useDocStore, useUnits } from '../state/documentStore'
 import { useSession } from '../state/session'
+import { useNavStore } from '../state/navStore'
 import { useViewStore, type ViewKind } from '../state/viewStore'
+import { useLightMaps } from '../scene/light/charts'
 import { projectStore } from '../storage/projectStore'
 import { useStartScreen } from './StartScreen'
 import { isMac, mod } from './platform'
@@ -246,6 +248,40 @@ function ViewSwitch() {
 }
 
 /**
+ * Realistic: soft shadows, light bouncing round the rooms and reflections. It takes a few seconds to
+ * settle after each change, so it is a switch rather than how the app always works.
+ */
+function RealisticSwitch() {
+  const on = useNavStore((s) => s.realistic)
+  const plan = useViewStore((s) => s.view === 'plan')
+  const progress = useLightMaps((s) => s.progress)
+  const working = on && !plan && progress !== null
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      disabled={plan}
+      onClick={() => useNavStore.getState().setRealistic(!on)}
+      title={plan ? 'Realistic is for 3D and Walk' : on ? 'Realistic is on: soft shadows and reflections, worked out again after each change' : 'Realistic: soft shadows, reflections and finer textures. Takes a few seconds after each change'}
+      className={`panel pointer-events-auto flex items-center gap-1.5 px-3 py-2 text-sm transition-colors duration-150 disabled:opacity-40 ${on && !plan ? 'text-accent' : 'text-muted hover:text-ink'}`}
+    >
+      {working ? (
+        <span
+          role="progressbar"
+          aria-label="Working out the light"
+          aria-valuenow={Math.round(progress * 100)}
+          className="h-4 w-4 rounded-full"
+          style={{ background: `conic-gradient(currentColor ${progress * 360}deg, color-mix(in srgb, currentColor 22%, transparent) 0)`, mask: 'radial-gradient(closest-side, transparent 62%, #000 66%)' }}
+        />
+      ) : (
+        <Sparkles size={16} />
+      )}
+      Realistic
+    </button>
+  )
+}
+
+/**
  * Export, where people look for it (docs/DESIGN.md §13.2): the top right. In Plan view the floor plan
  * comes first, so the "blueprint" is one click away.
  */
@@ -301,6 +337,7 @@ export function TopBar() {
       <div className="absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2">
         <UndoRedo />
         <ViewSwitch />
+        <RealisticSwitch />
       </div>
       <ExportButton />
     </>

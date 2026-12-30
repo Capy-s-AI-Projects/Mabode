@@ -52,7 +52,7 @@ export function finish(sum: Float32Array, w: number, h: number, passes: number, 
     }
   blur(straight, w, h, passes < 2 ? 1.2 : passes < 4 ? 0.8 : 0.55)
   // The grain halves with four times the rays.
-  blur(bounced, w, h, Math.max(0.8, Math.min(4, 22 / Math.sqrt(passes * rays))))
+  blur(bounced, w, h, Math.max(0.8, Math.min(8, 38 / Math.sqrt(passes * rays))))
   for (let i = 0; i < n * 3; i++) straight[i]! += bounced[i]!
   return straight
 }

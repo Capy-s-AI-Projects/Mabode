@@ -3,8 +3,8 @@
  * curve keeps paint and fabric colours as they were chosen (it only bends the bright end), unlike
  * film-like curves that wash them out.
  */
-import { Effect } from 'postprocessing'
-import { Uniform, Vector3 } from 'three'
+import { BlendFunction, BloomEffect, Effect } from 'postprocessing'
+import { Uniform, Vector3, type WebGLRenderer, type WebGLRenderTarget } from 'three'
 import { EXPOSURE } from './exposure'
 
 const FRAGMENT = /* glsl */ `
@@ -47,5 +47,18 @@ export class GradeEffect extends Effect {
   override update() {
     const { value, white } = EXPOSURE
     ;(this.uniforms.get('exposure')!.value as Vector3).fromArray(white).multiplyScalar(value)
+  }
+}
+
+/** A gentle glow round lamps, sunlit patches and windows, as in a camera lens. */
+export class GlowEffect extends BloomEffect {
+  constructor() {
+    super({ blendFunction: BlendFunction.ADD, mipmapBlur: true, luminanceThreshold: 1, luminanceSmoothing: 0.4, intensity: 0.16, radius: 0.72 })
+  }
+  override update(renderer: WebGLRenderer, input: WebGLRenderTarget, dt?: number) {
+    // Only what comes out brighter than white, at the exposure of the moment.
+    this.luminanceMaterial.threshold = 1.15 / EXPOSURE.value
+    this.luminanceMaterial.smoothing = 0.5 / EXPOSURE.value
+    super.update(renderer, input, dt)
   }
 }

@@ -593,11 +593,17 @@ export class Light {
           for (const i of portals) this.portal(i, x, y, z, 2, add)
           for (const i of others) this.portal(i, x, y, z, 1, add)
         }
+        this.lamps(x, y, z, nx, ny, nz, 2, -1)
+        sum[o]! += ro + this.lampLight[0]!
+        sum[o + 1]! += go + this.lampLight[1]!
+        sum[o + 2]! += bo + this.lampLight[2]!
+        // It is smoothed with the bounced light: it is just as soft.
+        let sr = 0, sg = 0, sb = 0 // prettier-ignore
         // A few of the sunlit spots, picked by how strong they are.
         const spots = this.spotSum.length
         if (spots) {
           const all = this.spotSum[spots - 1]!
-          const picks = Math.min(6, spots)
+          const picks = Math.min(12, spots)
           for (let k = 0; k < picks; k++) {
             const want = ((k + this.rand()) / picks) * all
             let lo = 0
@@ -611,16 +617,12 @@ export class Light {
             const chance = ((this.spots[q]! + this.spots[q + 1]! + this.spots[q + 2]!) / all) * picks
             this.spot(lo, x, y, z, (dx, dy, dz, w) => {
               const f = (Math.max(0, nx * dx + ny * dy + nz * dz) * w) / chance
-              ro += this.spots[q]! * f
-              go += this.spots[q + 1]! * f
-              bo += this.spots[q + 2]! * f
+              sr += this.spots[q]! * f
+              sg += this.spots[q + 1]! * f
+              sb += this.spots[q + 2]! * f
             })
           }
         }
-        this.lamps(x, y, z, nx, ny, nz, 2, -1)
-        sum[o]! += ro + this.lampLight[0]!
-        sum[o + 1]! += go + this.lampLight[1]!
-        sum[o + 2]! += bo + this.lampLight[2]!
         // Bounced light: rays spread like light leaving a matt surface, so each counts the same.
         const ja = this.rand()
         const jb = this.rand()
@@ -658,9 +660,9 @@ export class Light {
           bl += this.out[i + 2]!
         }
         const w = Math.PI / rays
-        sum[o + 3]! += r * w
-        sum[o + 4]! += g * w
-        sum[o + 5]! += bl * w
+        sum[o + 3]! += r * w + sr
+        sum[o + 4]! += g * w + sg
+        sum[o + 5]! += bl * w + sb
       }
   }
 

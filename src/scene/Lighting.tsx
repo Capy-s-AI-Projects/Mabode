@@ -14,13 +14,17 @@ import type { BakeLamp, BakeScene } from '../bake/types'
 import { roomAt } from '../bake/roomMap'
 import { sunAt, type SunState } from '../kernel/sun'
 import { activeLevel, useDocStore } from '../state/documentStore'
+import { useNavStore } from '../state/navStore'
 import { useViewStore, wholeHouse } from '../state/viewStore'
-import { setGlow } from './materials'
+import { setGlow, setDetail } from './materials'
 import { onSceneChanged, shadowsChanged } from './sceneAccess'
 import { show, solve, type Solved } from './light/baker'
 import { collect } from './light/collect'
 import { EXPOSURE, exposureFor } from './light/exposure'
-import { LIT, lightScene } from './light/shading'
+import { chartsFor } from './light/charts'
+import { Reflections } from './light/Reflections'
+import { dropMaps, refine, stopRefining } from './light/refine'
+import { LIT, lightScene, STUDIO } from './light/shading'
 import { readSky, setSky, skyAt, skyMesh, type SkyState } from './light/sky'
 
 export function useLight() {
@@ -166,9 +170,6 @@ export function Atmosphere() {
   return plan ? <color attach="background" args={['#ece9e3']} /> : <primitive object={mesh} />
 }
 
-/** The studio's reflection, used until a room has been captured. */
-export const STUDIO: { texture: CubeTexture | null } = { texture: null }
-
 export function Sun({ bounds }: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number } }) {
   const sky = useSky()
   // A plan reads like a drawing: no long wall shadows across the floors (the walls are cut at
@@ -176,6 +177,7 @@ export function Sun({ bounds }: { bounds: { minX: number; maxX: number; minZ: nu
   const plan = useViewStore((s) => s.view === 'plan')
   // The sun moved or the home did: redraw the shadows.
   useLayoutEffect(shadowsChanged)
+  const realistic = useNavStore((s) => s.realistic)
   const light = useRef<DirectionalLight>(null)
   const target = useMemo(() => new Object3D(), [])
   const x = (bounds.minX + bounds.maxX) / 2
@@ -194,7 +196,7 @@ export function Sun({ bounds }: { bounds: { minX: number; maxX: number; minZ: nu
     cam.far = d + reach + 4
     cam.updateProjectionMatrix()
     shadowsChanged()
-  }, [reach])
+  }, [reach, realistic])
   const strength = Math.max(sky.sun.r, sky.sun.g, sky.sun.b)
   return (
     <directionalLight
@@ -204,7 +206,9 @@ export function Sun({ bounds }: { bounds: { minX: number; maxX: number; minZ: nu
       color={plan ? '#ffffff' : strength > 0 ? sky.sun.clone().multiplyScalar(1 / strength) : '#000000'}
       castShadow
       shadow-intensity={plan ? 0 : 1}
-      shadow-mapSize={[2048, 2048]}
+      key={realistic ? 'fine' : 'quick'}
+      shadow-mapSize={realistic ? [4096, 4096] : [2048, 2048]}
+      shadow-radius={realistic ? 2.4 : 1}
       shadow-bias={-0.00012}
       shadow-normalBias={0.012}
       target={target}
@@ -251,6 +255,12 @@ export function RoomLight() {
   const sky = useSky()
   const on = lampsOn(lamps, sun) && !plan
   const solved = useRef<Solved | null>(null)
+  // A drawing has no use for reflections and soft shadows.
+  const realistic = useNavStore((s) => s.realistic) && !plan
+  useEffect(() => (realistic ? stopRefining : undefined), [realistic])
+  useEffect(() => {
+    void setDetail(realistic ? 'fine' : 'standard').then(() => invalidate())
+  }, [realistic, invalidate])
 
   useEffect(() => {
     setGlow(on ? 0.09 : 0.002)
@@ -265,8 +275,8 @@ export function RoomLight() {
   // From above with the ceilings off, unless the whole house is up or you are standing in it.
   const open = !walking && !whole
 
-  const inputs = useRef({ shown, open, on, sky })
-  inputs.current = { shown, open, on, sky }
+  const inputs = useRef({ shown, open, on, sky, realistic, walking })
+  inputs.current = { shown, open, on, sky, realistic, walking }
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const run = useMemo(() => {
     const now = () => {
@@ -289,11 +299,12 @@ export function RoomLight() {
         { w, h, data },
         SPACING,
       )
-      solve(home, (out) => {
+      solve(home, (out, last) => {
         const first = !solved.current
         solved.current = out
         show(out)
         if (first) EXPOSURE.jump = true
+        if (last && inputs.current.realistic) refine(out, chartsFor(i.shown, home.map, i.walking), invalidate)
         invalidate()
       })
     }
@@ -302,9 +313,10 @@ export function RoomLight() {
       timer.current = setTimeout(now, soon)
     }
   }, [gl, scene, invalidate])
+  useLayoutEffect(dropMaps, [open, on, sky, walking])
   useEffect(() => {
     run(30)
-  }, [run, shown, open, on, sky])
+  }, [run, shown, open, on, sky, realistic, walking])
   useEffect(() => onSceneChanged(() => run()), [run])
   useEffect(() => lightScene(scene, () => !!solved.current), [scene])
   useEffect(
@@ -325,5 +337,5 @@ export function RoomLight() {
     if (EXPOSURE.approach(want, dt)) invalidate()
     LIT.outdoors.value = EXPOSURE.outdoors
   })
-  return null
+  return realistic && walking ? <Reflections solved={solved} /> : null
 }

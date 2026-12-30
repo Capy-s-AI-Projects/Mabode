@@ -12,6 +12,8 @@ import { dragWall, handleUnderPointer, wallsLocked } from './interactions'
 import { canPickUp, dragAction, releaseAction, selectable } from '../kernel/gestures'
 import { holdToPickUp, pressFor, wasClick } from './pressing'
 import { shadowsChanged } from './sceneAccess'
+import { wallKey } from './light/charts'
+import { useChart } from './light/useChart'
 import { buildCapGeometry, buildWallGeometry, WALL_GROUP } from './wallGeometry'
 import { materialFor } from './materials'
 import { DEFAULT_WALL_FINISH, textureOf } from '../catalog/finishes'
@@ -52,7 +54,7 @@ function visibleOnlyRaycast(this: Mesh, raycaster: Raycaster, intersects: Inters
   if (this.visible) Mesh.prototype.raycast.call(this, raycaster, intersects)
 }
 
-const WallMesh = memo(function WallMesh({ id, solid, runtime, selected, finish }: { id: string; solid: WallSolid; runtime: CutRuntime; selected: boolean; finish: Wall['finish'] }) {
+const WallMesh = memo(function WallMesh({ id, level, solid, runtime, selected, finish }: { id: string; level: string; solid: WallSolid; runtime: CutRuntime; selected: boolean; finish: Wall['finish'] }) {
   const capRef = useRef<Mesh>(null)
   const invalidate = useThree((s) => s.invalidate)
   useLayoutEffect(shadowsChanged)
@@ -76,9 +78,11 @@ const WallMesh = memo(function WallMesh({ id, solid, runtime, selected, finish }
   const left = (previewSide === 'left' && brushFinish) || (finish?.left ?? DEFAULT_WALL_FINISH)
   const right = (previewSide === 'right' && brushFinish) || (finish?.right ?? DEFAULT_WALL_FINISH)
   const materials = useMemo(
-    () => [materialFor(left, [plane], { tag: id, wall: true }), materialFor(right, [plane], { tag: id, wall: true }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: id, wall: true })],
+    () => [materialFor(left, [plane], { tag: `${id}/left`, wall: true }), materialFor(right, [plane], { tag: `${id}/right`, wall: true }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: id, wall: true })],
     [left, right, plane, id],
   )
+  useChart(materials[0]!, wallKey(level, id, 'left'))
+  useChart(materials[1]!, wallKey(level, id, 'right'))
   useEffect(invalidate, [selected, invalidate])
   const raycast = useMemo(() => CutRuntime.clippedRaycast(plane), [plane])
 
@@ -171,10 +175,11 @@ export function Walls({ runtime, derived }: { runtime: CutRuntime; derived: Deri
   const selection = useViewStore((s) => s.selection)
   const scope = useLevelScope()
   const walls = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).walls)
+  const level = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).id)
   return (
     <group>
       {[...derived.solids.entries()].map(([id, solid]) => (
-        <WallMesh key={id} id={id} solid={solid} runtime={runtime} selected={selection?.kind === 'wall' && selection.id === id} finish={walls[id]?.finish} />
+        <WallMesh key={id} id={id} level={level} solid={solid} runtime={runtime} selected={selection?.kind === 'wall' && selection.id === id} finish={walls[id]?.finish} />
       ))}
     </group>
   )

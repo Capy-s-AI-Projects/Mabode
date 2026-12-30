@@ -21,6 +21,8 @@ export const EXPOSURE = {
   jump: true,
   /** The light it was last set for (shown by the development tools). */
   light: 0,
+  /** Nothing left to adjust. */
+  settled: false,
   /** Moves towards what is wanted; true while still on the way. */
   approach(want: Want, dt: number): boolean {
     const k = this.jump ? 1 : 1 - Math.exp(-Math.min(dt, 0.3) * 5)
@@ -36,6 +38,7 @@ export const EXPOSURE = {
       this.outdoors = want.outdoors
       this.white = [...want.white]
     }
+    this.settled = near
     return !near
   },
 }
@@ -85,7 +88,7 @@ export function exposureFor(s: Solved, o: { inside: boolean; open: boolean; room
     lamps = Math.min(3, s.home.scene.lamps.length) * 0.6
   }
   light = EXPOSURE.light = Math.max(0.004, light + Math.min(4, lamps) * 0.02)
-  const exposure = Math.min(140, KEY / (Math.pow(REFERENCE, 1 - ADAPT) * Math.pow(light, ADAPT)))
+  const exposure = Math.min(140, (o.open ? KEY * 0.86 : KEY) / (Math.pow(REFERENCE, 1 - ADAPT) * Math.pow(light, ADAPT)))
   if (!(o.inside && o.room > 0)) return { exposure, outdoors: 1, white }
   // Sunlit ground and sky at about one and a half times a white wall.
   const seen = (out * 0.35) / Math.PI + luma(o.sky.horizon) * 0.6

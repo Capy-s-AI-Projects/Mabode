@@ -12,7 +12,7 @@ import { isArmed, wasClick } from './pressing'
 import { loadSet } from './textures'
 
 const LOOK: Record<Surroundings, { color: string; set?: string }> = {
-  garden: { color: '#69803f', set: 'lawn' },
+  garden: { color: '#5d6b41', set: 'lawn' },
   plain: { color: '#b9b4ab' },
   town: { color: '#8b8a87', set: 'plaster' },
   coast: { color: '#b3a684', set: 'plaster' },

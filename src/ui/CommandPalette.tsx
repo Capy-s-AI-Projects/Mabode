@@ -78,6 +78,7 @@ function actions(): Command[] {
   ]
   for (const [p, words] of places) add({ id: `place-${p}`, label: `Place ${words}`, section: 'Edit', also: 'placement snap', run: () => setPlacement(p) }, hasItems())
 
+  add({ id: 'realistic', label: useNavStore.getState().realistic ? 'Turn Realistic off' : 'Turn Realistic on', section: 'View', run: () => useNavStore.getState().setRealistic(!useNavStore.getState().realistic) })
   add({ id: '3d', label: 'Show in 3D', section: 'View', keys: 'Tab', run: () => view().setView('3d') }, v.view !== '3d')
   add({ id: 'plan', label: 'Show the plan', section: 'View', keys: 'Tab', also: 'top down blueprint', run: () => view().setView('plan') }, v.view !== 'plan')
   add({ id: 'walk', label: 'Walk through', section: 'View', also: 'first person', run: () => view().startWalkPick() })
