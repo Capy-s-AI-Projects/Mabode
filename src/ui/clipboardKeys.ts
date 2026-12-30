@@ -14,14 +14,14 @@ import { useShortcutsSheet } from './Shortcuts'
 import { useStartScreen } from './StartScreen'
 
 /** Keys belong to something else right now: a field, a menu, or a window over the scene with its own keys. */
-export function keysTaken(t: EventTarget | null): boolean {
+export function keysTaken(t: EventTarget | null, walk = true): boolean {
   if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLElement && t.isContentEditable)) return true
   // Menus handle their own arrows, Enter and Esc.
   if (t instanceof HTMLElement && t.closest('[role=menu],[role=listbox]')) return true
   // The designer, the import dialog and the sheets have their own keys while open.
   if (useDesigner.getState().open || useImporter.getState().open || useStartScreen.getState().open || useShortcutsSheet.getState().open || usePalette.getState().open) return true
   // Walk view has its own keys (WASD, arrows, Esc).
-  return useViewStore.getState().view === 'walk'
+  return walk && useViewStore.getState().view === 'walk'
 }
 
 const textSelected = () => !!window.getSelection()?.toString()

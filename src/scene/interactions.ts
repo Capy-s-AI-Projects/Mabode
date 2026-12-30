@@ -5,6 +5,7 @@
  */
 import type { ThreeEvent } from '@react-three/fiber'
 import { cmdMoveOpening, cmdMoveVertex, cmdMoveWall, cmdTransformRoom, roomParts } from '../document/commands'
+import { ownPoints } from '../kernel/curve'
 import { nearestVertex, wallsAt } from '../kernel/graph'
 import { alongRow, freeSpot, nearestAlong } from '../kernel/openingSpots'
 import { snapPoint, type Guide } from '../kernel/snap'
@@ -85,6 +86,8 @@ export function dragVertex(e: ThreeEvent<PointerEvent>, vertexId: string) {
   view().setActiveWalls(wallsAt(l, vertexId).map((w) => w.id))
   let mergeInto: string | undefined
   let last: Vec2 | undefined
+  // The end of a curve does not join one of the curve's own points.
+  const exclude = new Set([vertexId, ...ownPoints(l, vertexId)])
   startDrag(e, {
     onMove: (ev) => {
       const p = floorPoint(ev.clientX, ev.clientY)
@@ -92,7 +95,7 @@ export function dragVertex(e: ThreeEvent<PointerEvent>, vertexId: string) {
       const base = useDocStore.getState().txBase
       if (!base) return
       const g = activeLevel(base)
-      const r = snapPoint(g, p, { tol: pixelTolerance(p, 10), exclude: new Set([vertexId]), disabled: ev.altKey, grid: grid(), reference: cornersBelow() })
+      const r = snapPoint(g, p, { tol: pixelTolerance(p, 10), exclude, disabled: ev.altKey, grid: grid(), reference: cornersBelow() })
       mergeInto = r.vertexId
       last = r.point
       view().setGuides(r.guides)
@@ -104,7 +107,8 @@ export function dragVertex(e: ThreeEvent<PointerEvent>, vertexId: string) {
       const base = useDocStore.getState().txBase
       if (!base) return
       // Dropping onto another corner joins them.
-      const target = mergeInto ?? nearestVertex(activeLevel(base), last, 1e-6, vertexId)
+      const under = mergeInto ?? nearestVertex(activeLevel(base), last, 1e-6, vertexId)
+      const target = under && exclude.has(under) ? undefined : under
       const d = useDocStore.getState()
       d.preview(cmdMoveVertex(vertexId, last, target))
       d.commit(target ? 'Join corners' : 'Move corner')

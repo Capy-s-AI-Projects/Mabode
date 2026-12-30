@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { PMREMGenerator, Vector3, type CubeTexture, type WebGLRenderTarget } from 'three'
+import { PMREMGenerator, Vector3, type Object3D, type CubeTexture, type WebGLRenderTarget } from 'three'
 import { clampInside, insideOutline, roomAt } from '../../bake/roomMap'
 import type { Solved } from './baker'
 import { useLightMaps } from './charts'
@@ -73,7 +73,14 @@ export function Reflections({ solved }: { solved: React.RefObject<Solved | null>
       // What is captured reflects a plain studio itself.
       LIT.mirror.value = STUDIO.texture
       LIT.mirrorRoom.value = 0
+      // The other floors stand on a layer of their own, which its camera does not look at.
+      const others: Object3D[] = []
+      scene.traverse((o) => {
+        if (!o.layers.isEnabled(0)) others.push(o)
+      })
+      for (const o of others) o.layers.enable(0)
       const target = pmrem.fromScene(scene, 0, 0.05, 200, { size: SIZE, position: at })
+      for (const o of others) o.layers.disable(0)
       c = { key, target, at }
       kept.current = [c, ...kept.current.filter((k) => k !== old)]
       while (kept.current.length > KEEP) kept.current.pop()!.target.dispose()

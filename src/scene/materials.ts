@@ -6,7 +6,7 @@
  *
  * Materials are shared per (finish, clipping planes): wall-hosted things clip with their wall.
  */
-import { CanvasTexture, Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Plane, type Texture, FrontSide } from 'three'
+import { CanvasTexture, Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Material, type Mesh, type Object3D, type Plane, type Texture, FrontSide } from 'three'
 import { finish } from '../catalog/finishes'
 import type { Finish, Pattern, TwoTonePattern } from '../catalog/types'
 import type { LampSettings } from '../document/types'
@@ -781,6 +781,28 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
 }
 
 const WHITE = new Color('#ffffff')
+
+let tidyAt = 1500
+/**
+ * Lets go of the materials nothing in `scene` uses, once there are many: every wall has its own, and
+ * every colour passed over in the colour picker makes one.
+ */
+export function tidyMaterials(scene: Object3D) {
+  if (materials.size < tidyAt) return
+  const used = new Set<Material>()
+  scene.traverse((o) => {
+    const m = (o as Partial<Mesh>).material
+    for (const x of Array.isArray(m) ? m : m ? [m] : []) used.add(x)
+  })
+  for (const [key, m] of materials) {
+    if (used.has(m)) continue
+    materials.delete(key)
+    surfaced.delete(m)
+    glowing.delete(m)
+    m.dispose()
+  }
+  tidyAt = Math.max(1500, materials.size * 2)
+}
 
 /** Materials made of a scanned surface, to dress again when the texture detail changes. */
 const surfaced = new Map<MeshStandardMaterial, Finish>()

@@ -22,10 +22,9 @@ import { useViewStore } from '../state/viewStore'
 import { plotPoints, usePlot, type Derived } from './derived'
 import { reducedMotion } from '../state/walkStore'
 import { ease } from '../kernel/motion'
-import { configureControls, fitShape, flyTo } from './navigation'
+import { configureControls, fitShape, flyTo, FOV } from './navigation'
 import { getAsset } from '../catalog/assets'
 
-const FOV = 38
 
 /** A sphere around some items, big enough that framing it shows some of their surroundings. */
 export function itemsSphere(items: Item[]): Sphere {

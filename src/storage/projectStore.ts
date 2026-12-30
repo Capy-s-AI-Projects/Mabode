@@ -12,7 +12,8 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { clipModels } from '../document/clipboard'
 import type { Project } from '../document/types'
-import { BrowserHomes } from './browserHomes'
+import { newId } from '../kernel/ids'
+import { BrowserHomes, copyName } from './browserHomes'
 import { parseProject, serializeProject } from './format'
 import { getModel, putModel, sha256 } from './models'
 import { getUnderlay, putUnderlay, underlaysOf } from './underlays'
@@ -52,7 +53,13 @@ export interface ProjectStore {
   /** Called when the OS asks to open a file while the app is running. */
   onOpenRequest(handler: (path: string) => void): Promise<() => void>
   newDraft(project: Project): Promise<ProjectHandle>
-  save(handle: ProjectHandle, project: Project, thumbnail: string | null): Promise<void>
+  /**
+   * Browser: a home that was changed in another window meanwhile is kept as well: this one is then saved
+   * as a home of its own, and the answer says where and under which name.
+   */
+  save(handle: ProjectHandle, project: Project, thumbnail: string | null): Promise<{ handle: ProjectHandle; id: string; name: string } | void>
+  /** Called when another window changed a home. */
+  onChangedElsewhere?(handler: (path: string) => void): void
   read(path: string): Promise<Project>
   /** Shows the Open dialog. Browser: also keeps the file's home in the browser; the path is its place there. */
   pickToOpen(): Promise<string | null>
@@ -215,9 +222,19 @@ class BrowserStore implements ProjectStore {
   }
   async save(handle: ProjectHandle, project: Project, thumbnail: string | null) {
     // The home first and at once: this also runs as the page closes, when nothing later would.
-    this.kept.save(handle.path, project)
+    const both = this.kept.changedElsewhere(handle.path)
+    const path = both ? this.kept.newPath() : handle.path
+    if (both) project = { ...project, id: newId('p'), name: copyName(project.name, this.kept.homes().map((h) => h.name)) }
+    this.kept.save(path, project)
     const picture = thumbnail && (await smallPicture(thumbnail))
-    if (picture) this.kept.setPicture(handle.path, picture)
+    if (picture) this.kept.setPicture(path, picture)
+    if (both) return { handle: { ...handle, path }, id: project.id, name: project.name }
+  }
+  onChangedElsewhere(handler: (path: string) => void) {
+    window.addEventListener('storage', (e) => {
+      const path = BrowserHomes.pathOfInfo(e.key)
+      if (path && this.kept.changedElsewhere(path)) handler(path)
+    })
   }
   async read(path: string) {
     return this.kept.read(path)

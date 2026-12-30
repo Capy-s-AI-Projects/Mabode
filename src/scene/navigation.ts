@@ -26,6 +26,9 @@ import { controls, scene } from './sceneAccess'
 const ACTION = CameraControlsImpl.ACTION
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
 
+/** How much of the world the view from above shows, top to bottom, in degrees. */
+export const FOV = 38
+
 /** Sets up the controls for the orbit (perspective) or plan (orthographic) camera. */
 export function configureControls(c: CameraControlsImpl, plan: boolean) {
   c.dollyToCursor = true
@@ -119,13 +122,13 @@ export function faceNorth(northDeg: number) {
   void c.rotate(turn, 0, true)
 }
 
+/** What the bars at the top and bottom of the window cover, in pixels. */
+const BARS = { top: 60, bottom: 76 }
+
 /**
  * The part of the canvas that no drawer, rail or inspector covers (they mark themselves with
  * `data-covers="left"` or `"right"`), in canvas pixels. With too little left, panels are ignored.
  */
-/** What the bars at the top and bottom of the window cover, in pixels. */
-const BARS = { top: 60, bottom: 76 }
-
 function freeArea(canvas: HTMLElement) {
   const r = canvas.getBoundingClientRect()
   let left = 0
@@ -169,7 +172,8 @@ export function fitShape(c: CameraControlsImpl, shape: Sphere | Vector3[], smoot
   }
   if (!(cam instanceof PerspectiveCamera)) return void c.fitToSphere(sphere, smooth)
   // Fit the free part's own shape: its width limits only when it is narrower than it is tall.
-  const vfov = (cam.fov * Math.PI) / 180
+  // The angle it will have: just back from a walk, it still has that one's.
+  const vfov = (FOV * Math.PI) / 180
   const across = 2 * Math.atan(Math.tan(vfov / 2) * (Math.min(free, tall) / area.height))
   const away = c.getPosition(new Vector3()).sub(c.getTarget(new Vector3())).normalize()
   const right = new Vector3().crossVectors(away.clone().negate(), new Vector3(0, 1, 0)).normalize()
@@ -177,7 +181,7 @@ export function fitShape(c: CameraControlsImpl, shape: Sphere | Vector3[], smoot
   const tan = Math.tan(vfov / 2) / area.height
   const fit = !(shape instanceof Sphere) ? viewFit(shape, sphere.center, right, up, away.clone().negate(), tan * free, tan * tall, 1.08) : null
   const distance = Math.min(c.maxDistance, fit ? fit.distance : sphere.radius / Math.sin(across / 2))
-  const metresPerPx = (2 * distance * Math.tan((cam.fov * Math.PI) / 360)) / area.height
+  const metresPerPx = (2 * distance * Math.tan(vfov / 2)) / area.height
   const target = sphere.center
     .clone()
     .addScaledVector(right, (fit?.x ?? 0) - shiftPx * metresPerPx)

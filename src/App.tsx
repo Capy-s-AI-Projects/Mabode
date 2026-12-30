@@ -42,7 +42,8 @@ function useShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target
       if (e.defaultPrevented) return
-      if (keysTaken(t)) return
+      // The help sheet opens in Walk view too.
+      if (keysTaken(t, e.key !== '?')) return
       const view = useViewStore.getState()
       const doc = useDocStore.getState()
       const session = useSession.getState()
@@ -71,8 +72,6 @@ function useShortcuts() {
         return
       }
       if (e.altKey) return
-      // The editor is put away on a walk, and so are its keys (Walk view has its own).
-      if (view.view === 'walk' && e.key !== '?') return
       const items = selectedItemIds().length > 0
       const plan = view.view === 'plan'
       // (While something is being carried, P is how it stands.)

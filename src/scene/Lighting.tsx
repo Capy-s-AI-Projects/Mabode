@@ -14,7 +14,7 @@ import { sunAt, type SunState } from '../kernel/sun'
 import { activeLevel, useDocStore } from '../state/documentStore'
 import { useNavStore } from '../state/navStore'
 import { useViewStore, wholeHouse } from '../state/viewStore'
-import { setGlow, setDetail } from './materials'
+import { setDetail, setGlow, tidyMaterials } from './materials'
 import { onSceneChanged, shadowsChanged } from './sceneAccess'
 import { useWalk } from '../state/walkStore'
 import { usePlot } from './derived'
@@ -233,6 +233,7 @@ export function RoomLight() {
         timer.current = setTimeout(now, SETTLE_MS)
         return
       }
+      tidyMaterials(scene)
       const i = inputs.current
       const { data, w, h, texture } = readSky(gl)
       texture.dispose()

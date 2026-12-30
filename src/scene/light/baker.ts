@@ -6,7 +6,7 @@ import { DataArrayTexture, Data3DTexture, DataTexture, DataUtils, FloatType, Hal
 import type { FromWorker, ToWorker } from '../../bake/worker'
 import type { Probes } from '../../bake/types'
 import type { Collected } from './collect'
-import { LIT, TABLE_ROWS } from './shading'
+import { LIT, MAX_LEVELS, TABLE_ROWS } from './shading'
 
 /** What has been worked out for one state of the home. */
 export interface Solved {
@@ -15,6 +15,8 @@ export interface Solved {
   /** Per room: red, green, blue. */
   brightness: Float32Array
   outside: Float32Array
+  /** Whether every pass is in; before that it is a little grainy. */
+  finished: boolean
 }
 
 /** How long the last solve took. */
@@ -24,7 +26,7 @@ let worker: Worker | null = null
 let next = 1
 let waiting: { id: number; home: Collected; done: (s: Solved, last: boolean) => void } | null = null
 /** The last few, so going back to a view (or undoing) is instant. */
-const kept: Solved[] = []
+let kept: Solved[] = []
 const KEEP = 4
 /** The first shows at once; the rest take the grain out over the next seconds. */
 const PASSES = 7
@@ -37,12 +39,9 @@ function start(): Worker {
     if (m.type !== 'probes' || m.id !== waiting?.id) return
     const { home, done } = waiting
     if (m.last) waiting = null
-    const solved = { home, probes: m.probes, brightness: m.brightness, outside: m.outside }
-    if (m.pass === 0) {
-      kept.unshift(solved)
-      kept.length = Math.min(kept.length, KEEP)
-      stats.ms = m.ms
-    } else kept[0] = solved
+    const solved = { home, probes: m.probes, brightness: m.brightness, outside: m.outside, finished: m.last }
+    kept = [solved, ...kept.filter((k) => k.home.hash !== home.hash)].slice(0, KEEP)
+    if (m.pass === 0) stats.ms = m.ms
     done(solved, m.last)
   }
   return worker
@@ -50,16 +49,16 @@ function start(): Worker {
 
 /** Works out the light of a home; calls back at once when it is already known. A newer call replaces an older one. */
 export function solve(home: Collected, done: (s: Solved, last: boolean) => void) {
-  const known = kept.findIndex((k) => k.home.hash === home.hash)
-  if (known >= 0) {
-    const [k] = kept.splice(known, 1)
-    kept.unshift(k!)
-    waiting = null
-    done(k!, true)
-    return
-  }
+  // Being worked out: the passes still to come are for this caller.
   if (waiting?.home.hash === home.hash) {
     waiting.done = done
+    return
+  }
+  const known = kept.find((k) => k.home.hash === home.hash)
+  if (known?.finished) {
+    kept = [known, ...kept.filter((k) => k !== known)]
+    waiting = null
+    done(known, true)
     return
   }
   const id = next++
@@ -87,10 +86,10 @@ export function show(s: Solved) {
   LIT.roomMap.value = rooms
   LIT.roomBox.value.set(map.x, map.z, 1 / map.cell)
   LIT.levelY.value.fill(1e6)
-  map.levels.forEach((y, i) => i < 8 && (LIT.levelY.value[i] = y))
-  LIT.levels.value = Math.min(8, map.levels.length)
+  map.levels.forEach((y, i) => i < MAX_LEVELS && (LIT.levelY.value[i] = y))
+  LIT.levels.value = Math.min(MAX_LEVELS, map.levels.length)
 
-  // Probes: rooms one behind the other, three times over for red, green and blue.
+  // Probes: rooms one behind the other; red, green and blue on top of each other.
   const { grids, sh } = s.probes
   const w = Math.max(1, ...grids.map((g) => g.nx))
   const h = Math.max(1, ...grids.map((g) => g.ny))
@@ -106,7 +105,7 @@ export function show(s: Solved) {
         for (let y = 0; y < g.ny; y++)
           for (let x = 0; x < g.nx; x++) {
             const from = (g.at + x + g.nx * (y + g.ny * z)) * 12 + c * 4
-            const to = ((c * depth + at + z) * h * w + y * w + x) * 4
+            const to = (((at + z) * 3 + c) * h * w + y * w + x) * 4
             for (let k = 0; k < 4; k++) data[to + k] = half(Math.max(-60000, Math.min(60000, sh[from + k]!)))
           }
     put(r + 1, 0, [g.x, g.y, g.z, at])
@@ -126,7 +125,7 @@ export function show(s: Solved) {
     put(col, 2, [l.up, l.side, l.down, 0])
   })
   LIT.probes.value.dispose()
-  const p = new Data3DTexture(data, w, h, depth * 3)
+  const p = new Data3DTexture(data, w, h * 3, depth)
   p.format = RGBAFormat
   p.type = HalfFloatType
   p.minFilter = p.magFilter = LinearFilter

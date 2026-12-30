@@ -36,6 +36,9 @@ const GLITCH = 500
 /** The walk's own controls on the screen (bar, map, settings). */
 const onScreen = (t: EventTarget | null) => t instanceof Element && !!t.closest('[data-walk-ui]')
 
+/** A sheet (such as the help) lies over the walk: keys and scrolling are for that. */
+const covered = () => !!document.querySelector('[aria-modal="true"]')
+
 /** Keys that a focused control needs for itself. */
 function wants(t: EventTarget | null, e: KeyboardEvent): boolean {
   if (t instanceof HTMLInputElement) return t.type === 'range' ? !/^Key/.test(e.code) : t.type !== 'checkbox' || e.code === 'Space'
@@ -72,6 +75,9 @@ function attachKeys(walker: Walker, actions: WalkActions) {
     useViewStore.getState().setView('3d')
   }
   const down = (e: KeyboardEvent) => {
+    if (covered()) return letGo()
+    // It needs the cursor.
+    if (e.key === '?' && captured()) releaseLook()
     if (e.code === 'Escape') return escape(e)
     // While ⌘ is down the Mac does not say when other keys are let go: they would stick.
     if (e.metaKey || e.ctrlKey || e.altKey) return letGo()
@@ -190,6 +196,7 @@ function attachScrolling(walker: Walker, actions: WalkActions) {
   let streak: WheelStreak | null = null
   let gesture: number | null = null
   const wheel = (e: WheelEvent) => {
+    if (covered()) return
     if (!captured() && onScreen(e.target)) {
       // The bar and the map: nothing to scroll, but a pinch must not zoom the page.
       if (e.ctrlKey) e.preventDefault()

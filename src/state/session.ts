@@ -117,7 +117,13 @@ export const useSession = create<SessionState>((set, get) => {
     const revision = doc.revision
     set({ status: 'saving' })
     try {
-      await projectStore.save(handle, doc.project, picture === 'none' ? null : thumbnail(picture === 'fresh'))
+      const moved = await projectStore.save(handle, doc.project, picture === 'none' ? null : thumbnail(picture === 'fresh'))
+      if (moved) {
+        set({ handle: moved.handle })
+        useDocStore.setState((s) => ({ project: { ...s.project, id: moved.id, name: moved.name } }))
+        void projectStore.addRecent(moved.handle.path, moved.name).catch(() => {})
+        get().notify(`This home was changed in another window too. Yours is kept as ${moved.name}.`)
+      }
       set({ status: useDocStore.getState().revision === revision ? 'saved' : 'pending', savedRevision: revision, error: null })
     } catch (e) {
       set({ status: 'error', error: `Could not save: ${message(e)}` })
@@ -143,15 +149,19 @@ export const useSession = create<SessionState>((set, get) => {
   }
 
   /**
-   * Saves before another home takes this one's place. In the browser there can be no room left for
-   * the last changes; the home then stays open rather than losing them. (On desktop a failed save
-   * is already reported, and the file is still there.)
+   * Saves before another home takes this one's place. When that fails (a drive that is unplugged or
+   * full, a browser with no room left), the home stays open rather than losing its last changes.
    */
   async function canLeave(): Promise<boolean> {
     await get().flush()
-    if (projectStore.kind === 'desktop' || !get().handle || !unsaved()) return true
+    if (!get().handle || !unsaved()) return true
     const { name } = useDocStore.getState().project
-    set({ error: `${name} stays open, because its last changes could not be saved in this browser. Delete a home you no longer need to make room, or download this one as a file, then try again.` })
+    set({
+      error:
+        projectStore.kind === 'desktop'
+          ? `${name} stays open, because its last changes could not be saved. Check that its disk is connected and has room, or keep it somewhere else with Save as, then try again.`
+          : `${name} stays open, because its last changes could not be saved in this browser. Delete a home you no longer need to make room, or download this one as a file, then try again.`,
+    })
     return false
   }
 
@@ -165,6 +175,23 @@ export const useSession = create<SessionState>((set, get) => {
     void get().refreshLists()
   }
 
+  /** Another window changed the open home: with nothing of our own to save, show it as it is now. */
+  async function catchUp(path: string) {
+    const doc = useDocStore.getState()
+    if (get().handle?.path !== path || unsaved() || doc.txBase) return
+    try {
+      const project = await projectStore.read(path)
+      if (unsaved() || JSON.stringify(project) === JSON.stringify(doc.project)) return
+      const floor = doc.activeLevelId
+      doc.load(project)
+      if (floor) useDocStore.getState().setActiveLevel(floor)
+      useViewStore.getState().select(null)
+      set({ status: 'saved', savedRevision: useDocStore.getState().revision, error: null })
+    } catch {
+      // Not readable: ours stays as it is, and is kept beside it when it is next saved.
+    }
+  }
+
   async function startDraft(project: Project) {
     const handle = await projectStore.newDraft(project)
     await show(project, handle)
@@ -174,6 +201,7 @@ export const useSession = create<SessionState>((set, get) => {
 
   async function startup() {
     await projectStore.onOpenRequest((path) => void get().openPath(path))
+    projectStore.onChangedElsewhere?.((path) => void catchUp(path))
     await projectStore
       .onQuit(async () => {
         // A drag still in progress is dropped; everything before it is kept.

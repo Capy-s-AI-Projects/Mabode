@@ -215,7 +215,8 @@ In the browser version your homes are kept in that browser. The `…` on a card 
 downloads or deletes a home (*Undo* in the notice brings it back). *Download as a file* gives you a
 `.mabode` file, which *Open a file…* opens here, in another browser or in the desktop app. Browsers
 give a site only a few megabytes: when they are used up a message says so, and the home you are in
-stays open until its changes are saved or downloaded. Clearing the browser's data for the site
+stays open until its changes are saved or downloaded. The same home open in two windows stays the same in
+both; if you change it in both at once, each version is kept as a home of its own. Clearing the browser's data for the site
 clears the homes too, so download the ones you care about.
 
 **Files.** `⌘S` names a home and saves it as a file you choose (*Save as*), `⌘O` opens one. **Export** (top right) saves an

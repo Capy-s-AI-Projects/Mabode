@@ -11,6 +11,7 @@ import {
   deleteWall,
   mergeVertex,
   moveVertex,
+  moveVertices,
   moveWall,
   nearestWall,
   setWallLength,
@@ -18,7 +19,7 @@ import {
   stretchCorners,
   wallLength,
 } from '../kernel/graph'
-import { bendWall, curveAt, syncCurves, wallAndCurve } from '../kernel/curve'
+import { bendWall, curveAt, ownPoints, syncCurves, wallAndCurve } from '../kernel/curve'
 import { rowLength } from '../kernel/openingSpots'
 import { DOOR_PRESETS, outdoorSide, sizeOf, STYLES, WINDOW_PRESETS, type OpeningLook, type Preset } from '../kernel/openings'
 import { fromWallFrame, toWallFrame, wallAngle, type PlanBox } from '../kernel/placement'
@@ -133,7 +134,7 @@ export const cmdMoveWall = (wallId: string, delta: Vec2) =>
   onLevel((l) => {
     const c = l.curves?.[curveAt(l, wallId) ?? '']
     if (!c) return moveWall(l, wallId, delta)
-    for (const v of [c.a, c.b]) moveVertex(l, v, add(l.vertices[v]!, delta))
+    moveVertices(l, [c.a, c.b, ...c.via.map((p) => p.id)], delta)
   })
 
 /** Bends a wall, or the curve it is part of; what hangs on it goes along. */
@@ -177,7 +178,7 @@ export const cmdBendWall =
 export const cmdMoveVertex = (vertexId: string, to: Vec2, mergeInto?: string) =>
   onLevel((l) => {
     moveVertex(l, vertexId, to)
-    if (mergeInto) mergeVertex(l, vertexId, mergeInto)
+    if (mergeInto && !ownPoints(l, vertexId).includes(mergeInto)) mergeVertex(l, vertexId, mergeInto)
   })
 
 export const cmdDeleteWall = (wallId: string) =>
@@ -536,7 +537,8 @@ export function roomWallSides(l: Level, polygon: Vec2[]): { wallId: string; side
     const b = l.vertices[w.b]!
     const mid = scale(add(a, b), 0.5)
     const n = perp(normalize(sub(b, a)))
-    const off = w.thickness / 2 + 0.05
+    // Outlines run along the middle of the walls. Just beside it: the ends of a curve lie close to the next wall.
+    const off = 0.005
     const leftIn = pointInPolygon(add(mid, scale(n, off)), polygon)
     const rightIn = pointInPolygon(sub(mid, scale(n, off)), polygon)
     // Only walls on the room's boundary: exactly one side is inside.
@@ -589,11 +591,7 @@ export function roomParts(l: Level, room: { polygon: Vec2[]; vertexIds: string[]
 export const cmdTransformRoom = (vertexIds: readonly string[], itemIds: readonly string[], t: RoomTransform) =>
   onLevel((l) => {
     if (t.kind === 'stretch') stretchCorners(l, vertexIds, t.axis, t.from, t.to, { tol: EDGE_TOLERANCE })
-    else
-      for (const id of vertexIds) {
-        const v = l.vertices[id]
-        if (v) moveVertex(l, id, { x: v.x + t.dx, z: v.z + t.dz })
-      }
+    else moveVertices(l, vertexIds, { x: t.dx, z: t.dz })
     moveItemsDraft(
       l,
       itemIds.flatMap((id) => {

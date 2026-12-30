@@ -177,9 +177,14 @@ export function startDrag(start: { clientX: number; clientY: number; pointerType
  * Components that change meshes or the light call this when they render.
  */
 export function shadowsChanged() {
+  redrawShadows()
+  for (const l of changes) l()
+}
+
+/** Only the shadow map: for something on the move, whose light is worked out once it stands still. */
+export function redrawShadows() {
   const s = scene()
   if (s) s.gl.shadowMap.needsUpdate = true
-  for (const l of changes) l()
 }
 
 const changes = new Set<() => void>()

@@ -8,12 +8,15 @@ import type { ModelMesh } from './modelBuilder'
 /** The parts of an item that can show a picture. */
 export const PICTURE_SLOT = 'art'
 
-const loading = new Map<string, Promise<Texture | null>>()
+/** The pictures being shown, and how many frames show each. */
+const loaded = new Map<string, { texture: Promise<Texture | null>; users: number }>()
+/** A picture nothing shows stays this long (Undo, or going from one floor to another), then its memory is freed. */
+const LINGER = 20_000
 
-function load(hash: string): Promise<Texture | null> {
-  let p = loading.get(hash)
-  if (!p) {
-    p = (async () => {
+function load(hash: string) {
+  let entry = loaded.get(hash)
+  if (!entry) {
+    const texture = (async () => {
       const bytes = await getUnderlay(hash)
       if (!bytes) return null
       const image = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }), { imageOrientation: 'flipY' })
@@ -24,27 +27,42 @@ function load(hash: string): Promise<Texture | null> {
       t.needsUpdate = true
       return t
     })().catch(() => null)
-    loading.set(hash, p)
+    loaded.set(hash, (entry = { texture, users: 0 }))
     // Not there yet, or gone: look again next time.
-    void p.then((t) => t ?? loading.delete(hash))
+    void texture.then((t) => t ?? loaded.delete(hash))
   }
-  return p
+  return entry
+}
+
+function letGo(hash: string, entry: ReturnType<typeof load>) {
+  entry.users--
+  setTimeout(() => {
+    if (entry.users || loaded.get(hash) !== entry) return
+    loaded.delete(hash)
+    void entry.texture.then((t) => {
+      t?.dispose()
+      ;(t?.image as ImageBitmap | undefined)?.close()
+    })
+  }, LINGER)
 }
 
 /** The picture's texture once it has loaded; null while loading or when it cannot be found. */
 export function usePicture(hash: string | undefined): Texture | null {
   const [texture, setTexture] = useState<Texture | null>(null)
   useEffect(() => {
-    let current = true
     setTexture(null)
-    if (hash)
-      void load(hash).then((t) => {
-        if (!current) return
-        setTexture(t)
-        invalidate()
-      })
+    if (!hash) return
+    let current = true
+    const entry = load(hash)
+    entry.users++
+    void entry.texture.then((t) => {
+      if (!current) return
+      setTexture(t)
+      invalidate()
+    })
     return () => {
       current = false
+      letGo(hash, entry)
     }
   }, [hash])
   return texture

@@ -53,6 +53,25 @@ describe('homes in the browser', () => {
     expect(homes.recent()[0]!.path).toBe(b)
   })
 
+  it('knows when another window changed a home', () => {
+    const other = new BrowserHomes(() => storage, () => ++clock)
+    const a = add('Flat')
+    expect(homes.changedElsewhere(a)).toBe(false)
+    other.read(a)
+    homes.save(a, named('Flat 2'))
+    expect(homes.changedElsewhere(a)).toBe(false)
+    expect(other.changedElsewhere(a)).toBe(true)
+    other.read(a)
+    expect(other.changedElsewhere(a)).toBe(false)
+    // Opening or deleting it changes nothing in it, and a home never read here is nobody's concern.
+    homes.opened(a)
+    homes.delete(a)
+    expect(other.changedElsewhere(a)).toBe(false)
+    expect(new BrowserHomes(() => storage).changedElsewhere(a)).toBe(false)
+    expect(BrowserHomes.pathOfInfo(`mabode:home-info:${a.slice('mabode:'.length)}`)).toBe(a)
+    expect(BrowserHomes.pathOfInfo(a)).toBeNull()
+  })
+
   it('finds the one home of earlier versions, untouched, and saves it where it is', () => {
     const old = serializeProject(named('My old home'))
     storage.setItem('mabode:project', old)

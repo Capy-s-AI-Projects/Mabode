@@ -54,6 +54,9 @@ const emptyTable = () => {
   return t
 }
 
+/** Floors the shaders can tell apart; any above are lit like the last. */
+export const MAX_LEVELS = 16
+
 /** Shared by every material; changing a value here changes them all. */
 export const LIT = {
   /** 1 while drawing the home with its rooms' light, 0 for anything else. */
@@ -61,7 +64,7 @@ export const LIT = {
   roomMap: { value: emptyMap() },
   /** Corner of the room map (x, z), cells per metre. */
   roomBox: { value: new Vector3() },
-  levelY: { value: new Float32Array(8) },
+  levelY: { value: new Float32Array(MAX_LEVELS) },
   levels: { value: 0 },
   /** Per room and per lamp, a column of numbers (see `fillTable`). */
   table: { value: emptyTable() as Texture },
@@ -100,7 +103,7 @@ varying vec2 vMetres;
 uniform int litOn;
 uniform sampler2DArray litRoomMap;
 uniform vec3 litRoomBox;
-uniform float litLevelY[8];
+uniform float litLevelY[${MAX_LEVELS}];
 uniform int litLevels;
 uniform highp sampler2D litTable;
 uniform highp sampler3D litProbes;
@@ -150,7 +153,7 @@ vec3 litRoomLight(int room, vec3 p, vec3 n) {
   vec3 size = vec3(textureSize(litProbes, 0));
   vec3 q = clamp((p + n * 0.15 - a.xyz) * b.xyz, vec3(0.0), c.xyz - 1.0) + 0.5;
   vec3 uvw = vec3(q.xy, q.z + a.w) / size;
-  return litProbe(texture(litProbes, uvw), texture(litProbes, uvw + vec3(0.0, 0.0, 1.0 / 3.0)), texture(litProbes, uvw + vec3(0.0, 0.0, 2.0 / 3.0)), n);
+  return litProbe(texture(litProbes, uvw), texture(litProbes, uvw + vec3(0.0, 1.0 / 3.0, 0.0)), texture(litProbes, uvw + vec3(0.0, 2.0 / 3.0, 0.0)), n);
 }
 
 void litStart(vec3 viewPosition, vec3 normal) {

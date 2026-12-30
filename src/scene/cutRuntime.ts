@@ -14,6 +14,8 @@ import { initialCutAnim, stepCutAnim, DEFAULT_TIMING, STUB_HEIGHT, type CutAnim,
 const UNCLIPPED = 1
 /** Clip height for walls that are never cut (planes are in world space, and other floors sit higher or lower). */
 const NEVER = 1e6
+/** One for all of them, so they can share materials, and walking in and out makes no new ones. */
+const WHOLE = [new Plane(new Vector3(0, -1, 0), NEVER)]
 
 export interface WallRuntime {
   spec: CutWall
@@ -62,7 +64,7 @@ export class CutRuntime {
         this.apply(w, Math.min(w.height, spec.height))
       } else {
         const plane = this.planeFor(spec.id)
-        plane.constant = this.passive ? NEVER : spec.height + UNCLIPPED
+        if (!this.passive) plane.constant = spec.height + UNCLIPPED
         this.walls.set(spec.id, { spec, plane, anim: initialCutAnim(spec.height), height: spec.height, cap: null, joins: null, occluding: false })
       }
     }
@@ -72,6 +74,7 @@ export class CutRuntime {
 
   /** The clipping plane of a wall (created on demand so hosted things can ask before the wall syncs). */
   planeFor(wallId: string): Plane {
+    if (this.passive) return WHOLE[0]!
     let p = this.planes.get(wallId)
     // Keeps points where −y + constant ≥ 0, i.e. y ≤ constant.
     if (!p) this.planes.set(wallId, (p = new Plane(new Vector3(0, -1, 0), 100)))
@@ -84,6 +87,7 @@ export class CutRuntime {
    */
   planesFor(hostId: string | undefined): Plane[] {
     if (!hostId) return []
+    if (this.passive) return WHOLE
     let p = this.hung.get(hostId)
     if (!p) this.hung.set(hostId, (p = new Plane(new Vector3(0, -1, 0), this.planeFor(hostId).constant)))
     return [p]
@@ -110,7 +114,7 @@ export class CutRuntime {
   apply(w: WallRuntime, height: number) {
     w.height = height
     const full = height >= w.spec.height - 1e-4
-    w.plane.constant = this.passive ? NEVER : full ? w.spec.height + UNCLIPPED : height
+    if (!this.passive) w.plane.constant = full ? w.spec.height + UNCLIPPED : height
     const hung = this.hung.get(w.spec.id)
     if (hung) hung.constant = !full && height <= STUB_HEIGHT + 1e-4 ? -UNCLIPPED : w.plane.constant
     if (w.cap) {

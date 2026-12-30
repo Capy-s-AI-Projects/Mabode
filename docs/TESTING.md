@@ -189,6 +189,7 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] Browser build with a home from before: it is in *Your homes* and opens
 - [ ] Browser build: rename, duplicate, delete and *Undo*; *Download as a file*, then open that file
       in the desktop app, and a desktop file in the browser
+- [ ] Desktop: with a home saved on a USB drive, unplug the drive, change something and open another home: the first one stays open and says why, and *Save as* gets you out.
 
 ## Walk view, rebuilt (2026-12-30)
 
@@ -214,6 +215,7 @@ On a Mac, in the desktop app (`npx tauri dev`), with a trackpad and then a mouse
 - [ ] Full screen, a second display, closing the lid and opening it: still works, no key stuck
 - [ ] System Settings → Accessibility → Display → Reduce motion: no flight on the way in
 - [ ] VoiceOver: the bar's controls and the rooms on the map have names
+- [ ] `?` opens the help during a walk, with the cursor back; it scrolls, and `Esc` closes it without ending the walk.
 
 ## Doors and windows (2026-12-30)
 
@@ -240,6 +242,7 @@ On a Mac, in the desktop app (`npx tauri dev`), with a trackpad and then a mouse
 - [ ] Select a lamp: switch, brightness and bulb colour change only that lamp
 - [ ] Save an image with Realistic on: it looks like the screen
 - [ ] Activity Monitor: memory with the two-storey house and Realistic on; no processor time when idle
+- [ ] In a two-storey home with Realistic on, walk upstairs: mirrors and shiny floors there reflect the room, not the sky.
 
 ## Building and garden (2026-12-30)
 

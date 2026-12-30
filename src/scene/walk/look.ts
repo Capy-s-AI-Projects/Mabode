@@ -57,9 +57,12 @@ async function hold(on: boolean): Promise<boolean> {
   }
 }
 
-/** The browser said no to `my` request, or nothing at all. */
+let refusal = 0
+
+/** The browser said no to `my` request, or nothing at all. It may say so twice: once is enough. */
 function refused(my: number) {
-  if (my !== token || look() !== 'asking') return
+  if (my !== token || my === refusal || look() !== 'asking') return
+  refusal = my
   if (!walking()) return setLook('free')
   const done = (ok: boolean) => {
     if (my !== token || look() !== 'asking') {

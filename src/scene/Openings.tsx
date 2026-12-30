@@ -19,7 +19,7 @@ import { dragOpening, handleUnderPointer, wallsLocked } from './interactions'
 import { borrowShape, matrixOf, peekShape, returnShape, shapeKey, type OpeningGeometry } from './openingGeometry'
 import { glassMaterial, joineryMaterial } from './openingMaterials'
 import { holdToPickUp, isArmed, pressFor, wasClick } from './pressing'
-import { shadowsChanged } from './sceneAccess'
+import { redrawShadows, shadowsChanged } from './sceneAccess'
 
 const SELECTED = '#3b82f6'
 /** A window on the plan: the gap near white (over 1, like the plan image, as the view's tone mapping greys it), lines in ink. */
@@ -141,7 +141,7 @@ const OpeningModel = memo(function OpeningModel({ opening, a, b, thickness, abov
   }
   useLayoutEffect(pose)
   // The sun's shadow and the light in the rooms follow once it stands still.
-  useLayoutEffect(shadowsChanged, [shape, moving, resting, leafFinish, frameFinish, glass, center.x, center.z, opening.sill, rotationY])
+  useLayoutEffect(moving ? redrawShadows : shadowsChanged, [shape, moving, resting, leafFinish, frameFinish, glass, center.x, center.z, opening.sill, rotationY])
   useEffect(invalidate)
 
   const raycast = useMemo(() => CutRuntime.clippedRaycast(plane), [plane])

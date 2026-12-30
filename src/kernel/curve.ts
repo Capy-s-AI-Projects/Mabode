@@ -51,22 +51,30 @@ export function arcBetween(a: Vec2, b: Vec2, bend: number): Arc {
   }
 }
 
-/** The curve a wall is part of. */
+const cornersOf = (c: Curve) => [c.a, ...c.via.map((p) => p.id), c.b]
+
+/** The curve a wall is part of. (A wall across the bay, from one of its points to another, is not.) */
 export function curveAt(g: CurvedGraph, wallId: string): string | null {
   const w = g.walls[wallId]
   if (!w || !g.curves) return null
   for (const [id, c] of Object.entries(g.curves)) {
-    const on = (v: string) => v === c.a || v === c.b || c.via.some((p) => p.id === v)
-    if (on(w.a) && on(w.b) && (c.via.some((p) => p.id === w.a) || c.via.some((p) => p.id === w.b))) return id
+    const row = cornersOf(c)
+    const i = row.indexOf(w.a)
+    if (i >= 0 && (row[i + 1] === w.b || row[i - 1] === w.b)) return id
   }
   return null
+}
+
+/** The points along the curves that end at a corner: it cannot be joined to those. */
+export function ownPoints(g: CurvedGraph, vertexId: string): string[] {
+  return Object.values(g.curves ?? {}).flatMap((c) => (c.a === vertexId || c.b === vertexId ? c.via.map((p) => p.id) : []))
 }
 
 /** The walls of a curve from its first corner to its last; null when something has broken the row. */
 export function curveWalls(g: CurvedGraph, id: string): GWall[] | null {
   const c = g.curves?.[id]
   if (!c) return null
-  const ids = [c.a, ...c.via.map((p) => p.id), c.b]
+  const ids = cornersOf(c)
   const walls: GWall[] = []
   for (let i = 0; i + 1 < ids.length; i++) {
     const w = g.vertices[ids[i]!] && g.vertices[ids[i + 1]!] && wallBetween(g, ids[i]!, ids[i + 1]!)
@@ -87,7 +95,8 @@ export const curveLength = (g: CurvedGraph, id: string) => (curveWalls(g, id) ??
 
 /**
  * Puts every curve back on its arc after its ends moved. A curve whose row of walls was broken (one
- * deleted, or split by another wall) stops being a curve and stays as the walls it is made of.
+ * deleted, split by another wall, or ending on one of its own points) stops being a curve and stays as
+ * the walls it is made of.
  */
 export function syncCurves(g: CurvedGraph) {
   for (const [id, c] of Object.entries(g.curves ?? {})) {
@@ -99,7 +108,7 @@ export function syncCurves(g: CurvedGraph) {
     }
     rename('a', c.via[0]?.id, c.via[1]?.id ?? c.b)
     rename('b', c.via.at(-1)?.id, c.via.at(-2)?.id ?? c.a)
-    const walls = c.via.length && c.a !== c.b ? curveWalls(g, id) : null
+    const walls = c.via.length && new Set(cornersOf(c)).size === c.via.length + 2 ? curveWalls(g, id) : null
     if (!walls || length(sub(g.vertices[c.a]!, g.vertices[c.b]!)) < 0.1) {
       delete g.curves![id]
       continue
@@ -114,6 +123,14 @@ export function syncCurves(g: CurvedGraph) {
     for (const w of walls) clampOpenings(g, w.id)
   }
   if (g.curves && !Object.keys(g.curves).length) delete g.curves
+}
+
+/** Gives a piece the paint of what was there; the sides change places if that ran the other way. */
+function paint(w: GWall & { finish?: { left?: string; right?: string } }, was: { wall: GWall; along: boolean } | undefined) {
+  const f = was && (was.wall as typeof w).finish
+  if (!was) return
+  if (!f) delete w.finish
+  else w.finish = was.along ? { ...f } : { ...(f.right !== undefined ? { left: f.right } : {}), ...(f.left !== undefined ? { right: f.left } : {}) }
 }
 
 /** Something fixed to the wall, by how far along it is (0–1); `place` is told its new wall and distance along it. */
@@ -139,12 +156,21 @@ export function bendWall(g: CurvedGraph, wallId: string, bend: number, fixedOn: 
   // curve is laid out again and again.
   const lengths = walls.map((w) => wallLength(g, w))
   const ends = curve ? [0, ...curve.via.map((p) => p.t), 1] : [0, 1]
-  const corners = curve ? [curve.a, ...curve.via.map((p) => p.id)] : [a]
+  const corners = curve ? cornersOf(curve) : [a]
+  const straight = Math.abs(bend) < MIN_BEND
+  // Straightened onto a wall that already joins its ends: the two become one, with the doors of both.
+  const across = curve && straight ? wallBetween(g, a, b) : undefined
   const spans = walls.map((wall, i) => {
     const [t0, t1] = [ends[i]!, ends[i + 1]!]
     const f = (u: number) => u / (lengths[i]! || 1)
-    return { wall, t0, t1, t: (u: number) => t0 + (t1 - t0) * (wall.a === corners[i] ? f(u) : 1 - f(u)) }
+    const along = wall.a === corners[i]
+    return { wall, t0, t1, along, t: (u: number) => t0 + (t1 - t0) * (along ? f(u) : 1 - f(u)) }
   })
+  if (across) {
+    const len = wallLength(g, across) || 1
+    const along = across.a === a
+    spans.push({ wall: across, t0: 0, t1: 1, along, t: (u) => (along ? u / len : 1 - u / len) })
+  }
   const picked = spans.find((s) => s.wall.id === wallId)
   const middle = picked ? (picked.t0 + picked.t1) / 2 : 0.5
   const openings = spans.flatMap((s) => openingsOn(g, s.wall.id).map((o) => ({ o, t: s.t(o.offset) })))
@@ -152,11 +178,10 @@ export function bendWall(g: CurvedGraph, wallId: string, bend: number, fixedOn: 
   // Corners along it where other walls join stay corners.
   const pins = (curve?.via ?? []).filter((p) => wallsAt(g, p.id).length > 2)
 
-  for (const w of walls) delete g.walls[w.id]
+  for (const s of spans) delete g.walls[s.wall.id]
   for (const p of curve?.via ?? []) if (!pins.includes(p)) delete g.vertices[p.id]
   if (old) delete g.curves![old]
 
-  const straight = Math.abs(bend) < MIN_BEND
   const A = g.vertices[a]!
   const B = g.vertices[b]!
   const arc = straight ? null : arcBetween(A, B, Math.max(-1, Math.min(1, bend)))
@@ -204,9 +229,12 @@ export function bendWall(g: CurvedGraph, wallId: string, bend: number, fixedOn: 
   for (let i = 0; i + 1 < row.length; i++) {
     // Pieces keep the names of what was in the same place, the given wall first: it stays selected while it bends.
     const [t0, t1] = [row[i]!.t, row[i + 1]!.t]
-    const was = spans.find((s) => s.wall.id !== wallId && !g.walls[s.wall.id] && (t0 + t1) / 2 >= s.t0 && (t0 + t1) / 2 < s.t1)
+    const here = spans.filter((s) => (t0 + t1) / 2 >= s.t0 && (t0 + t1) / 2 < s.t1)
+    const was = here.find((s) => s.wall.id !== wallId && !g.walls[s.wall.id])
     const id = middle >= t0 && middle < t1 ? wallId : (was?.wall.id ?? ids('w'))
     g.walls[id] = { ...first, id, a: row[i]!.id, b: row[i + 1]!.id }
+    // Rooms along it can each have their own paint.
+    paint(g.walls[id]!, here[0])
     made.push({ id, t0: row[i]!.t, t1: row[i + 1]!.t })
   }
   const place = (t: number) => {

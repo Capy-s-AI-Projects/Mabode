@@ -39,6 +39,8 @@ export class StorageFullError extends Error {
 export class BrowserHomes {
   private readonly storage: () => Storage
   private readonly now: () => number
+  /** When each home had last changed as far as this window knows: a later change was made in another. */
+  private readonly seen = new Map<string, number>()
   constructor(storage: () => Storage, now: () => number = Date.now) {
     this.storage = () => {
       try {
@@ -146,14 +148,27 @@ export class BrowserHomes {
   read(path: string): Project {
     const json = this.storage().getItem(path)
     if (json === null) throw new Error('it is no longer kept in this browser')
-    return parseProject(json)
+    const project = parseProject(json)
+    this.seen.set(path, this.info(path).modifiedAt)
+    return project
   }
+
+  /** Whether another window saved this home since this one last read or saved it. */
+  changedElsewhere(path: string): boolean {
+    const at = this.seen.get(path)
+    return at !== undefined && this.storage().getItem(path) !== null && this.info(path).modifiedAt !== at
+  }
+
+  /** The home a changed entry holds the facts of. */
+  static pathOfInfo = (key: string | null) => (key?.startsWith(`${ROOT}home-info:`) ? ROOT + key.slice(`${ROOT}home-info:`.length) : null)
 
   save(path: string, project: Project) {
     const openedAt = this.storage().getItem(path) === null ? this.now() : this.info(path).openedAt
     // Without the line breaks of a project file: room is short here.
     this.put(path, JSON.stringify(project))
-    this.putInfo(path, { name: project.name, modifiedAt: this.now(), openedAt })
+    const modifiedAt = this.now()
+    this.putInfo(path, { name: project.name, modifiedAt, openedAt })
+    this.seen.set(path, modifiedAt)
   }
 
   picture(path: string): string | null {
