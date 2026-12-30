@@ -70,7 +70,13 @@ To review every model at once, open `/catalog-gallery.html` on the dev server (`
 - Stairs (`src/catalog/generatorsStairs.ts`) cut holes in the slab and floors above
   (`src/scene/stairs.ts`); `stairHeightAt` gives Walk view the tread height under the feet.
 - Roofs are built by `buildRoof` (`src/kernel/roof.ts`) on the outside outline of the top floor
-  (`detectOutlines` in `src/kernel/rooms.ts`).
+  (`detectOutlines` in `src/kernel/rooms.ts`), for any outline. `src/kernel/skeleton.ts` finds the
+  slopes: it lets the eaves move in over the plan and notes where their corners pass (hips and
+  valleys) and where they meet (ridges); a gable is a side that stands still. The result is checked
+  (`isSound`) before it is used; a gable roof that does not work out becomes a hip roof, and a hip
+  roof a flat one. `src/kernel/roofParts.ts` makes boards, gutters, pipes and ridge tiles.
+- Each part comes in its own list so it can have its own finish (`src/catalog/roofs.ts`,
+  `src/scene/Roof.tsx`). `slopeAt` gives the slope at a plan point, for putting things on a roof.
 
 ## How the cutaway works
 

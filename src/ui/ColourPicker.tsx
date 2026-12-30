@@ -64,7 +64,7 @@ function nameOf(hex: string, suggestions: { name: string; color: string }[]): st
  * the whole palette on request, and any colour at all. `onPreview` follows the any-colour picker
  * live; null means it closed without a choice.
  */
-function ColourRow({
+export function ColourRow({
   label,
   value,
   suggestions,

@@ -883,13 +883,13 @@ this a widening rather than a rewrite.
   (`stairHeightAt` follows the treads): off the top you are on the floor above, and into a
   stairwell you go down the stairs below.
 - *Roofs.* Style → Roof: none, flat, gable, hip, lean-to, pitch, overhang, and a covering (clay
-  tiles, slate, standing-seam metal, membrane, wood, concrete) in any colour. Sloped roofs need a
-  rectangular outline; others are flat, and the panel says so.
+  tiles, slate, standing-seam metal, membrane, wood, concrete) in any colour. Every
+  type goes on any outline since 2026-12-30 (`docs/DEVELOPMENT.md`, Floors).
 - *Everything else.* A page per floor in the floor plan PDF (same scale and place on every page,
   so they lay over each other); a Floor column in the item list; a *Two floors* template (a house
   with a hall and stairs, a landing, two bedrooms, a bathroom and a tiled roof).
 
-Left for later: sloped roofs over L- and T-shaped outlines (one wing each); reordering floors;
+Left for later: reordering floors;
 a field for slab thickness; stairs whose rise is chosen rather than worked out.
 
 ### 13.6 Milestone 10: Outside and details

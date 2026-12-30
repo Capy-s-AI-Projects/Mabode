@@ -40,6 +40,10 @@ export interface Project {
 /** A roof over the top floor's outline: its shape and its finish (a texture and colours). */
 export interface Roof extends RoofSpec {
   finish?: string
+  /** Colour of the boards along the eaves and gables, the soffit and a flat roof's coping; white when absent. */
+  trim?: string
+  /** False leaves out the gutters and downpipes. */
+  gutters?: boolean
 }
 
 export interface SavedView {

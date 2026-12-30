@@ -142,6 +142,10 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
       and the first floor gets an opening there
 - [ ] Style → *Roof*: the roof shows (walls stand whole); try flat, gable, hip, lean-to, the pitch
       slider (one undo per drag), overhang, slate in a dark grey; *None* takes it away
+- [ ] Style → *Roof* on an L-, T- and U-shaped home: gable gives an upright wall at the end of each
+      wing in the finish of the wall below, hip slopes on every side; ridges, valleys, gutters and
+      downpipes meet at the corners, and nothing flickers while you turn the view
+- [ ] *Edge boards* changes the boards and soffit, *Gutters and downpipes* takes them away
 - [ ] Export → floor plan PDF: a page per floor, lined up; item list CSV has a Floor column
 - [ ] Save and reopen a home with three floors and a roof: all there, in order
 
