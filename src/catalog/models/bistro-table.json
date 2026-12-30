@@ -1,0 +1,6 @@
+{"base":{"w":0.7,"d":0.7,"h":0.74},"also":["garden-table-round"],"tris":4500,"bytes":38324,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Column","slot":"legs","box":[-0.045,0.052,-0.045,0.045,0.7089,0.045],"rules":{"x":"centre","y":"stretch","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Feet","slot":"legs","box":[-0.1895,0,-0.1895,0.1895,0.111,0.1895],"rules":{"x":"centre","y":"start","z":"centre"},"uv":"own"},
+  {"name":"Mounting cross","slot":"legs","box":[-0.1301,0.7084,-0.1301,0.1301,0.7167,0.1301],"rules":{"x":"centre","y":"end","z":"centre"}},
+  {"name":"Table top","slot":"top","box":[-0.35,0.718,-0.35,0.35,0.74,0.35],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

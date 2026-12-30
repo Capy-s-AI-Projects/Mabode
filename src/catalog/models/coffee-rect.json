@@ -1,0 +1,14 @@
+{"base":{"w":1.1,"d":0.6,"h":0.42},"zones":{"x":[-0.3,0.3],"z":[-0.12,0.12]},"also":["coffee-walnut"],"tris":2272,"bytes":30908,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"legs","box":[-0.5119,0,-0.2619,-0.467,0.3974,-0.217],"rules":{"x":"start","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back rail","slot":"legs","box":[-0.476,0.3499,-0.247,0.476,0.3969,-0.229],"rules":{"x":"stretch","y":"end","z":"start"},"uv":"own"},
+  {"name":"Back right leg","slot":"legs","box":[0.467,0,-0.2619,0.5119,0.3974,-0.217],"rules":{"x":"end","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"legs","box":[-0.5119,0,0.217,-0.467,0.3974,0.2619],"rules":{"x":"start","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front rail","slot":"legs","box":[-0.476,0.3499,0.229,0.476,0.3969,0.247],"rules":{"x":"stretch","y":"end","z":"end"},"uv":"own"},
+  {"name":"Front right leg","slot":"legs","box":[0.467,0,0.217,0.5119,0.3974,0.2619],"rules":{"x":"end","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Left rail","slot":"legs","box":[-0.497,0.3499,-0.226,-0.479,0.3969,0.226],"rules":{"x":"start","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Left shelf rail","slot":"legs","box":[-0.5055,0.112,-0.238,-0.4875,0.138,0.238],"rules":{"x":"start","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right rail","slot":"legs","box":[0.479,0.3499,-0.226,0.497,0.3969,0.226],"rules":{"x":"end","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right shelf rail","slot":"legs","box":[0.4875,0.112,-0.238,0.5055,0.138,0.238],"rules":{"x":"end","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Shelf","slot":"top","box":[-0.503,0.1386,-0.196,0.503,0.1506,0.196],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.3,0.3]}},
+  {"name":"Table top","slot":"top","box":[-0.55,0.398,-0.3,0.55,0.42,0.3],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.3,0.3],"z":[-0.12,0.12]}}
+]}

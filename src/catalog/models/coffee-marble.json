@@ -1,0 +1,7 @@
+{"base":{"w":1.2,"d":0.65,"h":0.35},"tris":2084,"bytes":25300,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Left loop","slot":"legs","box":[-0.425,0,-0.256,-0.375,0.3175,0.256],"rules":{"x":"start","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Pads","slot":"interior","box":[-0.411,0.3173,-0.1907,0.411,0.3197,0.1907],"rules":{"x":"stretch","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Rails","slot":"legs","box":[-0.4,0.289,-0.13,0.4,0.305,0.13],"rules":{"x":"stretch","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Right loop","slot":"legs","box":[0.375,0,-0.256,0.425,0.3175,0.256],"rules":{"x":"end","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Table top","slot":"top","box":[-0.6,0.32,-0.325,0.6,0.35,0.325],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

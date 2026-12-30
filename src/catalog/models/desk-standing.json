@@ -1,0 +1,16 @@
+{"base":{"w":1.4,"d":0.7,"h":1.1},"zones":{"x":[-0.4,0.4],"z":[-0.1,0.1]},"tris":2372,"bytes":38176,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Beam","slot":"legs","box":[-0.56,1.0304,-0.045,0.56,1.0664,0.045],"rules":{"x":"stretch","y":"end","z":"centre"}},
+  {"name":"Buttons","slot":"interior","box":[0.435,1.0579,0.291,0.565,1.0739,0.3429],"rules":{"x":"end","y":"end","z":"end"}},
+  {"name":"Desk top","slot":"top","box":[-0.7,1.075,-0.35,0.7,1.1,0.35],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.4,0.4],"z":[-0.1,0.1]}},
+  {"name":"Glides","slot":"interior","box":[-0.52,0,-0.3147,0.52,0.0075,0.3147],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Left bracket","slot":"legs","box":[-0.545,1.0679,-0.27,-0.495,1.0739,0.27],"rules":{"x":"start","y":"end","z":"stretch"},"grain":"z"},
+  {"name":"Left foot","slot":"legs","box":[-0.5375,0.008,-0.33,-0.4625,0.028,0.33],"rules":{"x":"start","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Left lower column","slot":"legs","box":[-0.525,0.0375,-0.04,-0.475,0.52,0.04],"rules":{"x":"start","y":"start","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Left middle column","slot":"legs","box":[-0.5215,0.5,-0.0365,-0.4785,0.86,0.0365],"rules":{"x":"start","y":"stretch","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Left upper column","slot":"legs","box":[-0.518,0.84,-0.033,-0.482,1.0304,0.033],"rules":{"x":"start","y":"end","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Right bracket","slot":"legs","box":[0.495,1.0679,-0.27,0.545,1.0739,0.27],"rules":{"x":"end","y":"end","z":"stretch"},"grain":"z"},
+  {"name":"Right foot","slot":"legs","box":[0.4625,0.008,-0.33,0.5375,0.028,0.33],"rules":{"x":"end","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right lower column","slot":"legs","box":[0.475,0.0375,-0.04,0.525,0.52,0.04],"rules":{"x":"end","y":"start","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Right middle column","slot":"legs","box":[0.4785,0.5,-0.0365,0.5215,0.86,0.0365],"rules":{"x":"end","y":"stretch","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Right upper column","slot":"legs","box":[0.482,0.84,-0.033,0.518,1.0304,0.033],"rules":{"x":"end","y":"end","z":"centre"},"uv":"own","grain":"y"}
+]}
