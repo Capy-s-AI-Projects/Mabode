@@ -115,7 +115,7 @@ function Settings() {
   if (!posed) return null
   const size = posed.size
   const units = unitsFor(s.scale)
-  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`
+  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`
   // Typing one side scales the whole model, keeping its proportions.
   const setSide = (current: number) => (v: number) => current > 0 && s.set({ scale: s.scale * (v / current) })
   const heavy = s.triangles > MAX_TRIANGLES
@@ -266,7 +266,7 @@ export function ImportDialog() {
 
         {stage === 'error' && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-10 text-center text-sm">
-            <AlertTriangle size={22} className="text-rose-600" />
+            <AlertTriangle size={22} className="text-rose-500" />
             <p className="max-w-md text-ink">{error}</p>
             <button type="button" onClick={() => pickModelFiles(target)} className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-white hover:brightness-110">
               <Upload size={14} /> Choose another file
@@ -282,7 +282,7 @@ export function ImportDialog() {
             </div>
             <div className="flex min-h-0 flex-col border-l border-line">
               <Settings />
-              {error && <p className="mx-4 mb-2 rounded-md bg-rose-50 px-2 py-1.5 text-xs text-rose-700">{error}</p>}
+              {error && <p className="mx-4 mb-2 rounded-md bg-rose-500/10 px-2 py-1.5 text-xs text-rose-500">{error}</p>}
               <footer className="mt-auto flex gap-2 border-t border-line p-3">
                 {target.kind === 'new' && (
                   <button type="button" disabled={busy} onClick={() => void finishImport(false)} className="flex-1 rounded-lg bg-sunken py-1.5 text-ink hover:bg-line/60 disabled:opacity-50">

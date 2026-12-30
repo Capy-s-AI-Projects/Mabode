@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PencilRuler, Copy, DoorClosed, DoorOpen, FlipHorizontal2, FlipVertical2, Group, Lock, RotateCw, Scissors, Trash2, Ungroup, Unlock, Upload, X } from 'lucide-react'
+import { ClipboardPaste, PencilRuler, Pipette, Copy, DoorClosed, DoorOpen, FlipHorizontal2, FlipVertical2, Group, Lock, RotateCw, Scissors, Trash2, Ungroup, Unlock, Upload, X } from 'lucide-react'
 import { pickModelFiles } from '../state/importer'
 import type { ReactNode } from 'react'
 import {
@@ -39,7 +39,10 @@ import { activeLevel, currentUnits, useDocStore, useLevel, useUnits, type Recipe
 import { formatDims, formatSize } from '../kernel/units'
 import { describeItems } from '../document/labels'
 import { useViewStore, type Selection } from '../state/viewStore'
-import { NumberField, Slider } from './fields'
+import { More, NumberField, Slider } from './fields'
+import { canCopyLook, canPasteLook, copyLook, pasteLook } from './clipboardActions'
+import { useClipboard } from '../state/clipboard'
+import { isMac } from './platform'
 import { LampSection } from './LampSection'
 import { PictureSection } from './PictureSection'
 import { PICTURE_SLOT } from '../scene/pictures'
@@ -57,10 +60,10 @@ function RoomWalls({ room }: { room: Room }) {
   return <FinishSection label="All its walls" value={value} textures={WALL_TEXTURES} onPick={paint} onPreview={(f) => previewLive(f ? cmdPaintRoomWalls(room.polygon, f) : null)} />
 }
 
-function Panel({ title, subtitle, children, onDelete }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode; onDelete?: () => void }) {
+function Panel({ title, subtitle, tools, children, onDelete }: { title: ReactNode; subtitle?: ReactNode; tools?: ReactNode; children?: ReactNode; onDelete?: () => void }) {
   const select = useViewStore((s) => s.select)
   return (
-    <aside data-covers="right" className="panel pointer-events-auto absolute top-[4.25rem] right-4 max-h-[calc(100vh-9.5rem)] w-64 overflow-y-auto p-4 text-sm">
+    <aside data-covers="right" className="panel pointer-events-auto absolute top-[4.25rem] right-4 max-h-[calc(100vh-9.5rem)] w-72 overflow-y-auto p-3.5 text-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="truncate font-medium text-ink">{title}</h2>
@@ -70,13 +73,39 @@ function Panel({ title, subtitle, children, onDelete }: { title: ReactNode; subt
           <X size={16} />
         </button>
       </div>
+      {tools && (
+        <div className="mt-2 -ml-1 flex items-center gap-0.5">
+          {tools}
+          {onDelete && (
+            <Tool label="Delete (⌫)" onClick={onDelete} danger>
+              <Trash2 size={16} />
+            </Tool>
+          )}
+        </div>
+      )}
       {children && <div className="mt-3 space-y-2">{children}</div>}
-      {onDelete && (
-        <button type="button" onClick={onDelete} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-muted hover:bg-rose-50 hover:text-rose-600" title="Delete (⌫)">
+      {onDelete && !tools && (
+        <button type="button" onClick={onDelete} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-muted hover:bg-rose-500/10 hover:text-rose-500" title="Delete (⌫)">
           <Trash2 size={15} /> Delete
         </button>
       )}
     </aside>
+  )
+}
+
+/** One of the small buttons under a panel's title. */
+function Tool({ label, onClick, danger, on, children }: { label: string; onClick: () => void; danger?: boolean; on?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+      className={`rounded-lg p-2 ${danger ? 'ml-auto text-muted hover:bg-rose-500/10 hover:text-rose-500' : on ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-sunken hover:text-ink'}`}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -132,7 +161,7 @@ function OpeningInspector({ id }: { id: string }) {
               role="radio"
               aria-checked={!!o.closed === closed}
               onClick={() => !!o.closed !== closed && update({ closed }, closed ? 'Close door' : 'Open door')}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 ${!!o.closed === closed ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 ${!!o.closed === closed ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
             >
               {closed ? <DoorClosed size={14} /> : <DoorOpen size={14} />} {closed ? 'Closed' : 'Open'}
             </button>
@@ -282,8 +311,7 @@ const PLACEMENTS: { value: ItemPlacement; label: string; hint: string }[] = [
 function PlacementControl({ ids, value }: { ids: string[]; value: ItemPlacement | null }) {
   return (
     <div>
-      <span className="text-muted">Placement</span>
-      <div className="mt-1.5 flex rounded-lg bg-sunken p-0.5 text-xs" role="radiogroup" aria-label="Placement">
+      <div className="flex rounded-lg bg-sunken p-0.5 text-xs" role="radiogroup" aria-label="Placement">
         {PLACEMENTS.map((p) => (
           <button
             key={p.value}
@@ -292,7 +320,7 @@ function PlacementControl({ ids, value }: { ids: string[]; value: ItemPlacement 
             aria-checked={value === p.value}
             title={p.hint}
             onClick={() => value !== p.value && setPlacement(p.value, ids)}
-            className={`flex-1 rounded-md px-1 py-1 whitespace-nowrap ${value === p.value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+            className={`flex-1 rounded-md px-1 py-1 whitespace-nowrap ${value === p.value ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
           >
             {p.label}
           </button>
@@ -302,51 +330,50 @@ function PlacementControl({ ids, value }: { ids: string[]; value: ItemPlacement 
   )
 }
 
-function ActionRow({ children }: { children: ReactNode }) {
-  return <div className="flex gap-2 pt-1">{children}</div>
-}
-
 function ItemInspector({ ids }: { ids: string[] }) {
   const level = useLevel()
+  const [open, setOpen] = useState<string | null>(null)
+  const [touched, setTouched] = useState(false)
+  // What can be copied and pasted changes with the look copied last.
+  useClipboard((s) => s.look)
   const items = ids.map((id) => level.items[id]).filter((i): i is Item => !!i)
   if (!items.length) return null
   const locked = items.some((i) => i.locked)
   const grouped = items.some((i) => i.groupId)
-  const actions = (
+  const tools = (
     <>
-      <ActionRow>
-        <ActionButton icon={<RotateCw size={15} />} onClick={() => rotateQuarter(ids)}>
-          Rotate
-        </ActionButton>
-        <ActionButton icon={<Copy size={15} />} onClick={() => duplicate(ids)}>
-          Duplicate
-        </ActionButton>
-      </ActionRow>
-      <ActionRow>
-        {items.length > 1 &&
-          (grouped ? (
-            <ActionButton icon={<Ungroup size={15} />} onClick={() => ungroup(ids)}>
-              Ungroup
-            </ActionButton>
-          ) : (
-            <ActionButton icon={<Group size={15} />} onClick={() => group(ids)}>
-              Group
-            </ActionButton>
-          ))}
-        <ActionButton icon={locked ? <Unlock size={15} /> : <Lock size={15} />} onClick={() => toggleLock(ids)}>
-          {locked ? 'Unlock' : 'Lock'}
-        </ActionButton>
-      </ActionRow>
-      <LookButtons />
+      <Tool label="Turn a quarter (R)" onClick={() => rotateQuarter(ids)}>
+        <RotateCw size={16} />
+      </Tool>
+      <Tool label={`Duplicate (${isMac ? '⌘D' : 'Ctrl+D'})`} onClick={() => duplicate(ids)}>
+        <Copy size={16} />
+      </Tool>
+      {items.length > 1 && (
+        <Tool label={grouped ? 'Ungroup' : 'Group: they move as one'} on={grouped} onClick={() => (grouped ? ungroup(ids) : group(ids))}>
+          {grouped ? <Ungroup size={16} /> : <Group size={16} />}
+        </Tool>
+      )}
+      <Tool label={locked ? 'Unlock' : 'Lock in place'} on={locked} onClick={() => toggleLock(ids)}>
+        {locked ? <Lock size={16} /> : <Unlock size={16} />}
+      </Tool>
+      {canCopyLook() && (
+        <Tool label="Copy its colours and materials, to give them to something else" onClick={copyLook}>
+          <Pipette size={16} />
+        </Tool>
+      )}
+      {canPasteLook() && (
+        <Tool label="Give this the colours and materials you copied" onClick={pasteLook}>
+          <ClipboardPaste size={16} />
+        </Tool>
+      )}
     </>
   )
   if (items.length > 1) {
     const kinds = new Set(items.map((i) => placementOf(i)))
     return (
-      <Panel title={`${items.length} items`} subtitle={grouped ? 'Grouped' : 'Shift-click to add or remove'} onDelete={() => deleteSelection({ kind: 'items', ids })}>
+      <Panel title={`${items.length} items`} subtitle={grouped ? 'Grouped' : 'Shift-click to add or remove'} tools={tools} onDelete={() => deleteSelection({ kind: 'items', ids })}>
         <PlacementControl ids={ids} value={kinds.size === 1 ? [...kinds][0]! : null} />
         {items.every((i) => isLamp(i.assetId)) && <LampSection lamps={items} />}
-        {actions}
       </Panel>
     )
   }
@@ -354,39 +381,64 @@ function ItemInspector({ ids }: { ids: string[] }) {
   const item = items[0]!
   const asset = getAsset(item.assetId)
   const dims = itemDims(item)
-  const size = (k: 'w' | 'd' | 'h', label: string) =>
-    asset?.resizable?.[k] ? (
-      <NumberField key={k} label={label} value={dims[k]} unit="cm" min={asset.resizable[k]![0]} max={asset.resizable[k]![1]} onCommit={(v) => apply(`Resize ${(item.label ?? asset.name).toLowerCase()}`, cmdUpdateItem(item.id, { params: { [k]: v } }))} />
-    ) : null
+  const placement = placementOf(item, asset)
+  const sizes = (['w', 'd', 'h'] as const).filter((k) => asset?.resizable?.[k])
+  const slots = asset?.materialSlots ?? []
+  // One surface open at a time, the first one until another is chosen.
+  const opened = touched ? open : (slots[0]?.slot ?? null)
   return (
-    <Panel title={item.label ?? asset?.name ?? 'Item'} subtitle={`${item.label && asset ? `${asset.name} · ` : ''}${formatDims(dims, currentUnits())}${locked ? ' · locked' : ''}`} onDelete={() => deleteSelection({ kind: 'items', ids })}>
-      <LabelField key={item.id} value={item.label ?? ''} onCommit={(v) => apply(v ? 'Label item' : 'Remove label', cmdUpdateItem(item.id, { label: v }))} />
-      {size('w', 'Width')}
-      {size('d', 'Depth')}
-      {size('h', 'Height')}
-      <PlacementControl ids={ids} value={placementOf(item, asset)} />
-      {['wall', 'free', 'ceiling'].includes(placementOf(item, asset)) && (
+    <Panel
+      title={item.label ?? asset?.name ?? 'Item'}
+      subtitle={`${item.label && asset ? `${asset.name} · ` : ''}${formatDims(dims, currentUnits())}${locked ? ' · locked' : ''}`}
+      tools={tools}
+      onDelete={() => deleteSelection({ kind: 'items', ids })}
+    >
+      {asset && sizes.length > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          {sizes.map((k) => (
+            <NumberField
+              key={k}
+              compact
+              label={k === 'w' ? 'Width' : k === 'd' ? 'Depth' : 'Height'}
+              value={dims[k]}
+              unit="cm"
+              min={asset.resizable![k]![0]}
+              max={asset.resizable![k]![1]}
+              onCommit={(v) => apply(`Resize ${(item.label ?? asset.name).toLowerCase()}`, cmdUpdateItem(item.id, { params: { [k]: v } }))}
+            />
+          ))}
+        </div>
+      )}
+      {['wall', 'free', 'ceiling'].includes(placement) && (
         <NumberField label="Height above floor" value={item.position.y} unit="cm" min={0} max={10} onCommit={(v) => apply(`Raise ${(item.label ?? asset?.name ?? 'item').toLowerCase()}`, cmdUpdateItem(item.id, { y: v }))} />
       )}
-      {placementOf(item, asset) === 'free' && <p className="text-xs text-muted">Drag the coloured arrows to move it along one direction, up and down too. Snapping and overlaps are off.</p>}
+      {placement === 'free' && <p className="text-xs text-muted">Drag the coloured arrows to move it along one direction, up and down too. Snapping and overlaps are off.</p>}
       {isLamp(item.assetId) && <LampSection lamps={items} />}
-      {asset?.materialSlots.some((s) => s.slot === PICTURE_SLOT) && <PictureSection item={item} />}
-      {asset?.materialSlots.map((slot, i) => {
-        const set = (f: string) => cmdSetItemMaterial([item.id], slot.slot, f)
-        return (
-          <FinishSection
-            key={slot.slot}
-            label={slot.label}
-            value={slotFinish(asset, slot.slot, item.materialOverrides)}
-            textures={asset.design ? texturesFor(slot.allowed).filter((t) => !specialTexture(t)) : texturesFor(slot.allowed)}
-            startOpen={i === 0}
-            onPick={(f) => finishLive(`Change ${slot.label.toLowerCase()}`, set(f))}
-            onPreview={(f) => previewLive(f ? set(f) : null)}
-          />
-        )
-      })}
+      {slots.some((s) => s.slot === PICTURE_SLOT) && <PictureSection item={item} />}
+      {asset &&
+        slots.map((slot) => {
+          const set = (f: string) => cmdSetItemMaterial([item.id], slot.slot, f)
+          return (
+            <FinishSection
+              key={slot.slot}
+              label={slot.label}
+              value={slotFinish(asset, slot.slot, item.materialOverrides)}
+              textures={asset.design ? texturesFor(slot.allowed).filter((t) => !specialTexture(t)) : texturesFor(slot.allowed)}
+              open={opened === slot.slot}
+              onOpen={(on) => {
+                setTouched(true)
+                setOpen(on ? slot.slot : null)
+              }}
+              onPick={(f) => finishLive(`Change ${slot.label.toLowerCase()}`, set(f))}
+              onPreview={(f) => previewLive(f ? set(f) : null)}
+            />
+          )
+        })}
+      <More label="Placement" summary={PLACEMENTS.find((p) => p.value === placement)?.label}>
+        <PlacementControl ids={ids} value={placement} />
+        <LabelField key={item.id} value={item.label ?? ''} onCommit={(v) => apply(v ? 'Label item' : 'Remove label', cmdUpdateItem(item.id, { label: v }))} />
+      </More>
       <DesignButton item={item} />
-      {actions}
     </Panel>
   )
 }

@@ -151,7 +151,7 @@ export function ShortcutsSheet() {
                   aria-checked={scroll === o.value}
                   onClick={() => setScroll(o.value)}
                   title={o.hint}
-                  className={`rounded-lg px-3 py-1.5 text-sm ${scroll === o.value ? 'bg-surface text-ink shadow-sm ring-1 ring-accent' : 'text-muted hover:text-ink'}`}
+                  className={`rounded-lg px-3 py-1.5 text-sm ${scroll === o.value ? 'bg-raised text-ink shadow-sm ring-1 ring-accent' : 'text-muted hover:text-ink'}`}
                 >
                   {o.label}
                 </button>
@@ -170,7 +170,7 @@ export function ShortcutsSheet() {
                   aria-checked={quality === o.value}
                   onClick={() => setQuality(o.value)}
                   title={o.hint}
-                  className={`rounded-lg px-3 py-1.5 text-sm ${quality === o.value ? 'bg-surface text-ink shadow-sm ring-1 ring-accent' : 'text-muted hover:text-ink'}`}
+                  className={`rounded-lg px-3 py-1.5 text-sm ${quality === o.value ? 'bg-raised text-ink shadow-sm ring-1 ring-accent' : 'text-muted hover:text-ink'}`}
                 >
                   {o.label}
                 </button>

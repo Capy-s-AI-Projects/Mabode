@@ -269,7 +269,7 @@ function ErrorBanner() {
   if (!error) return null
   return (
     <div role="alert" className="panel pointer-events-auto absolute top-16 left-1/2 flex max-w-xl -translate-x-1/2 items-center gap-2 px-3 py-2 text-sm">
-      <AlertTriangle size={16} className="shrink-0 text-rose-600" />
+      <AlertTriangle size={16} className="shrink-0 text-rose-500" />
       <span className="text-ink">{error}</span>
       <button type="button" aria-label="Dismiss" className="rounded-md p-1 text-muted hover:text-ink" onClick={clear}>
         <X size={15} />

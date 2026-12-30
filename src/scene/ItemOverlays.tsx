@@ -271,7 +271,7 @@ function ItemLabels() {
     <>
       {labelled.map((i) => (
         <Html key={i.id} position={[i.position.x, i.position.y + itemDims(i).h + 0.12, i.position.z]} center zIndexRange={[18, 12]} style={{ pointerEvents: 'none' }}>
-          <div className="rounded-md bg-ink/80 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white shadow-sm">{i.label}</div>
+          <div className="rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white shadow-sm">{i.label}</div>
         </Html>
       ))}
     </>

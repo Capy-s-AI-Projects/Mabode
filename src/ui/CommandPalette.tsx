@@ -14,6 +14,7 @@ import { deriveLevel } from '../scene/derived'
 import { flyTo, zoomBy } from '../scene/navigation'
 import { activeLevel, useDocStore } from '../state/documentStore'
 import { useNavStore, type Quality } from '../state/navStore'
+import { useTheme, type Theme } from '../state/theme'
 import { useSession } from '../state/session'
 import { useViewStore, type Mode, type Tool } from '../state/viewStore'
 import { library } from '../storage/library'
@@ -88,6 +89,7 @@ function actions(): Command[] {
   add({ id: 'zin', label: 'Zoom in', section: 'View', keys: '+', run: () => zoomBy(1.35) })
   add({ id: 'zout', label: 'Zoom out', section: 'View', keys: '−', run: () => zoomBy(1 / 1.35) })
   for (const m of ['auto', 'up', 'down'] as const) add({ id: `walls-${m}`, label: `Walls: ${m === 'auto' ? 'lower the ones in the way' : m === 'up' ? 'all up' : 'all down'}`, section: 'View', also: 'cutaway', run: () => view().setWallMode(m) }, v.wallMode !== m)
+  for (const t of ['light', 'dark', 'auto'] as Theme[]) add({ id: `t-${t}`, label: t === 'auto' ? 'Light or dark: same as the system' : `Use ${t} panels`, section: 'View', also: 'theme appearance dark mode light mode night', run: () => useTheme.getState().setTheme(t) }, useTheme.getState().theme !== t)
   for (const q of ['sharp', 'balanced', 'smooth'] as Quality[]) add({ id: `q-${q}`, label: `View quality: ${q}`, section: 'View', also: 'performance resolution', run: () => useNavStore.getState().setQuality(q) }, useNavStore.getState().quality !== q)
   // Floors (docs/DESIGN.md §13.5): go to each, add, delete; the roof.
   const levels = doc.project.levels

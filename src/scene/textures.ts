@@ -3,6 +3,7 @@
  * public/textures/, made by assets/textures.py and listed in catalog/textures/. They stay
  * compressed on the graphics card, a quarter of the memory plain images would take.
  */
+import { useSyncExternalStore } from 'react'
 import { LinearSRGBColorSpace, RepeatWrapping, SRGBColorSpace, type CompressedTexture, type WebGLRenderer } from 'three'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 
@@ -158,4 +159,6 @@ export const subscribeSwatches = (l: () => void) => {
   return () => void swatchListeners.delete(l)
 }
 export const swatchesVersion = () => swatchVersion
+/** Redraws a list of finishes once their small pictures have loaded. */
+export const useSwatches = () => useSyncExternalStore(subscribeSwatches, swatchesVersion)
 export const swatchImage = (set: string) => swatches.get(set) ?? null

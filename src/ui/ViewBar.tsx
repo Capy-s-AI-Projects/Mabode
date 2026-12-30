@@ -120,7 +120,7 @@ export function ViewBar() {
             key={m.value}
             value={m.value}
             title={m.hint}
-            className="rounded-md px-3 py-1 text-muted transition-colors duration-150 hover:text-ink data-[disabled]:opacity-50 data-[state=on]:bg-surface data-[state=on]:text-ink data-[state=on]:shadow-sm"
+            className="rounded-md px-3 py-1 text-muted transition-colors duration-150 hover:text-ink data-[disabled]:opacity-50 data-[state=on]:bg-raised data-[state=on]:text-ink data-[state=on]:shadow-sm"
           >
             {m.label}
           </ToggleGroup.Item>

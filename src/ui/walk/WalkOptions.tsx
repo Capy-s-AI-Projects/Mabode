@@ -46,7 +46,7 @@ export function WalkOptions() {
         <NumberField label="Eye height" unit="cm" value={walk.eye} min={WALK_LIMITS.eye[0]} max={WALK_LIMITS.eye[1]} onCommit={(eye) => set({ eye })} />
         <div className="flex rounded-lg bg-sunken p-0.5" role="group" aria-label="Eye height of">
           {EYES.map((e) => (
-            <button key={e.label} type="button" aria-pressed={walk.eye === e.eye} onClick={() => set({ eye: e.eye })} className={`flex-1 rounded-md py-1 text-xs ${walk.eye === e.eye ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
+            <button key={e.label} type="button" aria-pressed={walk.eye === e.eye} onClick={() => set({ eye: e.eye })} className={`flex-1 rounded-md py-1 text-xs ${walk.eye === e.eye ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
               {e.label}
             </button>
           ))}

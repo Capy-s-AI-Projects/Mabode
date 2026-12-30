@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { finishPreview } from '../scene/materials'
+import { useSwatches } from '../scene/textures'
 import { useDocStore, type Recipe } from '../state/documentStore'
 import { describeFinish, FinishEditor } from './ColourPicker'
 
@@ -14,6 +15,8 @@ export function FinishSection({
   value,
   textures,
   startOpen = false,
+  open: openNow,
+  onOpen,
   onPick,
   onPreview,
 }: {
@@ -21,10 +24,16 @@ export function FinishSection({
   value: string
   textures: readonly string[]
   startOpen?: boolean
+  /** Given together, the panel decides which of its surfaces is open (one at a time). */
+  open?: boolean
+  onOpen?: (open: boolean) => void
   onPick: (value: string) => void
   onPreview?: (value: string | null) => void
 }) {
-  const [open, setOpen] = useState(startOpen)
+  useSwatches()
+  const [own, setOwn] = useState(startOpen)
+  const open = openNow ?? own
+  const setOpen = onOpen ?? setOwn
   return (
     <div className="rounded-lg ring-1 ring-line">
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-sunken" aria-expanded={open}>

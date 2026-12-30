@@ -283,6 +283,7 @@ const EVERY: CatalogItem[] = [
 
 /** The starter pack as listed: everything but the colour copies (`COLOUR_COPIES`). */
 export const CATALOG: CatalogItem[] = EVERY.filter((a) => !COLOUR_COPIES.has(a.id))
+export const LISTED: ReadonlySet<string> = new Set(CATALOG.map((a) => a.id))
 /** Colour copies, still known so older homes that use them open as they were. */
 const RETIRED: CatalogItem[] = EVERY.filter((a) => COLOUR_COPIES.has(a.id)).map((a) => ({ ...a, hidden: true }))
 

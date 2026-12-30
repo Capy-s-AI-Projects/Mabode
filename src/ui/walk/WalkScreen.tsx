@@ -120,7 +120,7 @@ function Hint() {
       </>
     )
   if (!words) return null
-  return <p className="rounded-full bg-ink/65 px-3.5 py-1.5 text-xs whitespace-nowrap text-white backdrop-blur-sm [&_kbd]:!border-white/30 [&_kbd]:!bg-white/15">{words}</p>
+  return <p className="rounded-full bg-black/60 px-3.5 py-1.5 text-xs whitespace-nowrap text-white backdrop-blur-sm [&_kbd]:!border-white/30 [&_kbd]:!bg-white/15">{words}</p>
 }
 
 /** The middle of the view: a dot, and what a click does to a door there. */
@@ -131,7 +131,7 @@ function Middle() {
   return (
     <div className="absolute top-1/2 left-1/2" aria-hidden>
       <span className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.35)] transition-all duration-150 ${door ? 'h-2.5 w-2.5 opacity-100' : 'h-1.5 w-1.5 opacity-75'}`} />
-      {door && <span className="absolute top-3.5 -translate-x-1/2 rounded-full bg-ink/65 px-2.5 py-0.5 text-xs whitespace-nowrap text-white">{door.open ? 'Click to shut' : 'Click to open'}</span>}
+      {door && <span className="absolute top-3.5 -translate-x-1/2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs whitespace-nowrap text-white">{door.open ? 'Click to shut' : 'Click to open'}</span>}
     </div>
   )
 }

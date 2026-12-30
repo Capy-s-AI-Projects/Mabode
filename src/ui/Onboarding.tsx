@@ -42,7 +42,7 @@ interface Tip {
   title: string
   text: string
   /** Where the card sits; tips about the left rail sit next to it. */
-  place: 'centre' | 'rail'
+  place: 'corner' | 'rail'
   /** Moves on by itself once the user has done it. */
   doneWhen?: () => boolean
 }
@@ -52,7 +52,7 @@ const TIPS: Tip[] = [
     icon: Move3d,
     title: 'Look around',
     text: 'Drag to turn the view, right-drag to slide it, scroll or pinch to zoom. Double-click a room to go there. Walls in the way lower themselves. Press ? for every control.',
-    place: 'centre',
+    place: 'corner',
   },
   {
     icon: Sofa,
@@ -65,7 +65,7 @@ const TIPS: Tip[] = [
     icon: MousePointerClick,
     title: 'Move things',
     text: 'Click furniture to select it, then drag it to move it: it backs onto walls and lines up with its neighbours. Dragging anything not selected just turns the view.',
-    place: 'centre',
+    place: 'corner',
     doneWhen: () => useViewStore.getState().selection?.kind === 'items',
   },
 ]
@@ -92,7 +92,7 @@ export function Onboarding() {
   if (step === null || walking) return null
   const tip = TIPS[step]!
   const Icon = tip.icon
-  const position = tip.place === 'rail' ? 'top-[7.5rem] left-[4.75rem]' : 'bottom-20 left-1/2 -translate-x-1/2'
+  const position = tip.place === 'rail' ? 'top-[7.5rem] left-[4.75rem]' : 'bottom-20 left-4'
   return (
     <div role="dialog" aria-label="Tip" className={`panel pointer-events-auto absolute ${position} z-20 w-80 p-3 text-sm`}>
       {tip.place === 'rail' && <span aria-hidden className="absolute top-4 -left-1.5 h-3 w-3 rotate-45 bg-surface shadow-[-1px_1px_0_rgb(0_0_0/0.06)]" />}

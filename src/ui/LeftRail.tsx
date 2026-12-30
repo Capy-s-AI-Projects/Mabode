@@ -74,7 +74,7 @@ function BuildDrawer() {
                 type="button"
                 onClick={() => setThickness(o.t)}
                 title={`For ${o.title}: ${formatSize(o.t, units)} thick`}
-                className={`rounded-md px-1.5 py-1 tabular-nums ${thickness === o.t ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}
+                className={`rounded-md px-1.5 py-1 tabular-nums ${thickness === o.t ? 'bg-raised text-ink shadow-sm' : 'text-muted'}`}
               >
                 {o.label} {formatSize(o.t, units)}
               </button>

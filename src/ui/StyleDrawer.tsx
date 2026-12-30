@@ -33,7 +33,7 @@ export function Swatch({ id, active, onClick, title, size = 'md' }: { id: string
       title={title ?? f.name}
       aria-label={title ?? f.name}
       aria-pressed={active}
-      className={`${size === 'sm' ? 'h-6 w-6' : 'h-8 w-8'} rounded-full ring-offset-2 transition-shadow ${active ? 'ring-2 ring-accent' : 'ring-1 ring-black/10 hover:ring-black/30'}`}
+      className={`${size === 'sm' ? 'h-6 w-6' : 'h-8 w-8'} rounded-full ring-offset-2 ring-offset-surface transition-shadow ${active ? 'ring-2 ring-accent' : 'ring-1 ring-ink/20 hover:ring-ink/40'}`}
       style={{ background: swatchBackground(id) }}
     />
   )
@@ -88,7 +88,7 @@ function RoofPanel() {
   // An outline too awkward for the shape asked for gets the nearest one that fits.
   const built = useMemo(() => (roof.type === 'none' ? [] : outlinesOf(top).map((o) => buildRoof(o.outer, roof, { gutters: false }))).find((r) => r.fellBack)?.built, [roof, top])
   const sloped = roof.type !== 'none' && roof.type !== 'flat'
-  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`
+  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`
   return (
     <div className="space-y-4">
       <section className="space-y-2">
@@ -194,7 +194,7 @@ export function StyleDrawer() {
               if (brush && brush.target !== t) setBrush(null)
               setTab(t)
             }}
-            className={`flex-1 rounded-md py-1 ${tab === t ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}
+            className={`flex-1 rounded-md py-1 ${tab === t ? 'bg-raised text-ink shadow-sm' : 'text-muted'}`}
           >
             {t === 'wall' ? 'Walls' : t === 'floor' ? 'Floors' : 'Roof'}
           </button>

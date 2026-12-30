@@ -282,7 +282,7 @@ function More({ children }: { children: ReactNode }) {
 
 function IconAction({ label, onClick, children, danger }: { label: string; onClick: () => void; children: ReactNode; danger?: boolean }) {
   return (
-    <button type="button" onClick={onClick} title={label} aria-label={label} className={`flex flex-1 items-center justify-center rounded-lg bg-sunken py-2 text-ink ${danger ? 'hover:bg-rose-50 hover:text-rose-600' : 'hover:bg-line'}`}>
+    <button type="button" onClick={onClick} title={label} aria-label={label} className={`flex flex-1 items-center justify-center rounded-lg bg-sunken py-2 text-ink ${danger ? 'hover:bg-rose-500/10 hover:text-rose-500' : 'hover:bg-line'}`}>
       {children}
     </button>
   )
@@ -567,7 +567,7 @@ function ItemSettings() {
               ['ceiling', 'Ceiling'],
             ] as [Placement, string][]
           ).map(([p, label]) => (
-            <button key={p} type="button" onClick={() => s.set({ placement: p })} className={`flex-1 rounded-md py-1 ${s.placement === p ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}>
+            <button key={p} type="button" onClick={() => s.set({ placement: p })} className={`flex-1 rounded-md py-1 ${s.placement === p ? 'bg-raised text-ink shadow-sm' : 'text-muted'}`}>
               {label}
             </button>
           ))}
@@ -674,7 +674,7 @@ function DiscardButton() {
         else setAsking(true)
       }}
       onBlur={() => setAsking(false)}
-      className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-sm whitespace-nowrap ${asking ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : 'text-muted hover:bg-sunken hover:text-ink'}`}
+      className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-sm whitespace-nowrap ${asking ? 'bg-rose-500/10 text-rose-500 ring-1 ring-rose-200' : 'text-muted hover:bg-sunken hover:text-ink'}`}
       title={changed ? 'Close without saving your changes' : 'Close'}
     >
       <ArrowLeft size={16} /> {asking ? 'Click again to discard' : changed ? 'Discard' : 'Close'}
@@ -715,7 +715,7 @@ export function Designer() {
         </div>
         <div className="mx-auto flex rounded-lg bg-sunken p-0.5 text-sm">
           {(['3d', 'front', 'side', 'top'] as ViewPreset[]).map((p) => (
-            <button key={p} type="button" onClick={() => view(p)} className={`rounded-md px-3 py-1 ${preset === p ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
+            <button key={p} type="button" onClick={() => view(p)} className={`rounded-md px-3 py-1 ${preset === p ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
               {p === '3d' ? '3D' : p.charAt(0).toUpperCase() + p.slice(1)}
             </button>
           ))}

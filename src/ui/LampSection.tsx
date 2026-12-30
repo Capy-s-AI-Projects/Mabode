@@ -37,7 +37,7 @@ export function LampSection({ lamps }: { lamps: Item[] }) {
                 aria-label={b.name}
                 title={b.name}
                 onClick={() => set('Change the bulb', { colour: id === 'warm' ? undefined : (id as LampSettings['colour']) })}
-                className={`h-6 w-6 rounded-full ring-offset-2 ${chosen ? 'ring-2 ring-accent' : 'ring-1 ring-black/15 hover:ring-black/30'}`}
+                className={`h-6 w-6 rounded-full ring-offset-2 ring-offset-surface ${chosen ? 'ring-2 ring-accent' : 'ring-1 ring-black/15 hover:ring-black/30'}`}
                 style={{ background: b.light }}
               />
             )

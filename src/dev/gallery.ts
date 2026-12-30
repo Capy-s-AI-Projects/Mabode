@@ -7,9 +7,10 @@
  *   &w=1.4 (d, h)      the item at another size, times its own: checks resizing
  *   &finish=body:walnut,legs:brass               other finishes, by slot
  *   ?finishes=wood|linen                         balls and boards in finishes instead of items
+ *   ?thumbs=0/2          the catalog's own pictures (first half of them), for scripts/thumbnails.mjs
  * `document.body.dataset.done` is set when everything has been drawn.
  */
-import { AgXToneMapping, Box3, BoxGeometry, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, SphereGeometry, Vector3, WebGLRenderer } from 'three'
+import { AgXToneMapping, Box3, BoxGeometry, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, SphereGeometry, Vector3, WebGLRenderer } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { ALL_ASSETS, CATALOG } from '../catalog/manifest'
 import { FINISHES, TEXTURES } from '../catalog/finishes'
@@ -42,7 +43,7 @@ sun.shadow.mapSize.set(2048, 2048)
 sun.shadow.normalBias = 0.01
 sun.shadow.radius = 4
 scene.add(sun, sun.target)
-const floor = new Mesh(new PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new MeshStandardMaterial({ color: '#d9d5ce', roughness: 0.9 }))
+const floor: Mesh = new Mesh(new PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new MeshStandardMaterial({ color: '#d9d5ce', roughness: 0.9 }))
 floor.receiveShadow = true
 scene.add(floor)
 const camera = new PerspectiveCamera(30, 1, 0.01, 80)
@@ -152,4 +153,27 @@ async function finishes() {
   }
 }
 
-void (params.has('finishes') ? finishes() : items()).then(() => (document.body.dataset.done = '1'))
+/** The pictures on the catalog's cards: the item alone on the card's own colour, with a soft shadow. */
+async function thumbs(part: string) {
+  const [k = 0, n = 1] = part.split('/').map(Number)
+  scene.background = new Color('#f1efeb')
+  floor.material = new ShadowMaterial({ opacity: 0.16 })
+  sun.shadow.radius = 9
+  const wanted = words('filter')
+  const out: Record<string, string> = {}
+  for (const a of CATALOG.filter((x) => matching(x.id, wanted)).filter((_, i) => i % n === k)) {
+    await Promise.all(modelsOf(a).map(loadGlb))
+    modelGroup(a)
+    await texturesSettled()
+    const model = modelGroup(a)
+    scene.add(model)
+    // Hanging and wall items cast no shadow on a floor they are not near.
+    floor.visible = a.placement === 'floor' || a.placement === 'surface'
+    shot('front', model, 'floor' === a.placement || a.placement === 'surface' ? 'floor' : a.placement)
+    scene.remove(model)
+    out[a.id] = renderer.domElement.toDataURL('image/webp', 0.86)
+  }
+  Object.assign(window, { thumbs: out })
+}
+
+void (params.has('thumbs') ? thumbs(params.get('thumbs')!) : params.has('finishes') ? finishes() : items()).then(() => (document.body.dataset.done = '1'))

@@ -13,7 +13,7 @@ import { projectUVs, resizePart } from '../scene/glbModels'
 import { TEXTURE_SETS } from '../scene/textures'
 import { designParts } from './design'
 import { FINISHES, TEXTURES } from './finishes'
-import { ALL_ASSETS, FIXED_SLOT_DEFAULTS, SLOT_INHERITS } from './manifest'
+import { ALL_ASSETS, CATALOG, FIXED_SLOT_DEFAULTS, SLOT_INHERITS } from './manifest'
 import { catalogModelOf, modelDesign, modelPart, MODELS } from './models'
 import type { Dims } from './types'
 
@@ -241,5 +241,11 @@ describe('projected textures', () => {
     // On top, u follows z (the grain) and v follows x.
     const top = [...m.index].find((i) => m.position[i * 3] === 1 && m.position[i * 3 + 2] === 1)!
     expect([m.uv[top * 2], m.uv[top * 2 + 1]]).toEqual([1, 1])
+  })
+})
+
+describe('catalog pictures', () => {
+  it('has a ready-made picture for every listed item (npm run thumbnails)', () => {
+    expect(CATALOG.filter((a) => !existsSync(`${PUBLIC}/thumbs/${a.id}.webp`)).map((a) => a.id)).toEqual([])
   })
 })

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { canTint, colourName, COLOURS, figureWord, finish, PAINTS, suggestedColours, textureOf, tinted, withSecond, withTexture } from '../catalog/finishes'
 import { finishPreview } from '../scene/materials'
+import { useSwatches } from '../scene/textures'
 import { Swatch } from './StyleDrawer'
 
 /**
@@ -107,8 +108,9 @@ export function ColourRow({
  */
 export function TextureList({ value, textures, onPick }: { value: string; textures: readonly string[]; onPick: (texture: string) => void }) {
   const current = textureOf(value)
+  useSwatches()
   return (
-    <div className="max-h-44 space-y-0.5 overflow-y-auto overscroll-auto pr-0.5" role="listbox" aria-label="Texture">
+    <div className="grid max-h-40 grid-cols-2 gap-0.5 overflow-y-auto overscroll-auto pr-0.5" role="listbox" aria-label="Texture">
       {textures.map((t) => {
         const active = t === current
         return (
@@ -118,10 +120,11 @@ export function TextureList({ value, textures, onPick }: { value: string; textur
             role="option"
             aria-selected={active}
             onClick={() => !active && onPick(t)}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-left text-sm ${active ? 'bg-accent/10 text-ink ring-1 ring-accent/60' : 'text-ink hover:bg-sunken'}`}
+            title={finish(t).name}
+            className={`flex min-w-0 items-center gap-1.5 rounded-lg p-1 text-left text-[11px] leading-tight ${active ? 'bg-accent/10 text-ink ring-1 ring-accent/60 ring-inset' : 'text-ink hover:bg-sunken'}`}
           >
             <img src={finishPreview(active ? value : t, 56)} alt="" className="h-7 w-7 shrink-0 rounded-md ring-1 ring-black/10" draggable={false} />
-            <span className="truncate">{finish(t).name}</span>
+            <span className="line-clamp-2">{finish(t).name}</span>
           </button>
         )
       })}

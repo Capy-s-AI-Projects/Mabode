@@ -30,7 +30,7 @@ export function LightDrawer() {
   const outside = useDocStore((s) => s.project.surroundings) ?? 'garden'
   const sun = sunAt(light.time, light.north)
   const on = lampsOn(light.lamps, sun)
-  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`
+  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`
   return (
     <div data-covers="left" className="panel pointer-events-auto absolute top-0 left-[4.5rem] w-72 space-y-4 p-3 text-sm">
       <div className="flex items-center justify-between">

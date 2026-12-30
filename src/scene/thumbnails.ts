@@ -1,11 +1,14 @@
 /**
- * Catalog thumbnails, rendered on demand from the item's own model with a small offscreen
- * renderer, on a neutral background (docs/DESIGN.md §7.3). Cached for the session.
+ * Pictures of items (docs/DESIGN.md §7.3). The catalog's own come ready-made from public/thumbs/
+ * (scripts/thumbnails.mjs); designs, imports and older colour copies are drawn here from their models
+ * with a small offscreen renderer, which is let go again when it has nothing to do.
  */
 import { Box3, Color, PerspectiveCamera, PMREMGenerator, Scene, Vector3, WebGLRenderer, DirectionalLight, ACESFilmicToneMapping, type Object3D } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { getAsset } from '../catalog/assets'
-import { modelGroup } from './modelBuilder'
+import { LISTED } from '../catalog/manifest'
+import { modelGroup, modelsOf } from './modelBuilder'
+import { texturesSettled } from './textures'
 import { loadGlb } from './glbModels'
 import { controls } from './sceneAccess'
 import { useDocStore } from '../state/documentStore'
@@ -46,6 +49,7 @@ function draw(id: string) {
 /** Renders any object on the thumbnail stage, framed to fit, as a PNG data URL. */
 export function renderObject(model: Object3D, front = false, background?: string): string {
   drawObject(model, front ? 'front' : 'above', background)
+  rest()
   return renderer!.domElement.toDataURL('image/png')
 }
 
@@ -80,6 +84,19 @@ function snapshot(): Promise<string> {
 /** Thumbnails wait while the camera moves or something is dragged, so the 3D view keeps its frames. */
 const busy = () => !!controls()?.active || !!useDocStore.getState().txBase
 
+/** After a while with nothing to draw, the second graphics context and its textures are freed. */
+let resting = 0
+function rest() {
+  clearTimeout(resting)
+  resting = window.setTimeout(() => {
+    if (running || !renderer) return
+    renderer.dispose()
+    renderer.forceContextLoss()
+    renderer = null
+    stage = null
+  }, 20_000)
+}
+
 function pump() {
   if (running) return
   running = true
@@ -91,14 +108,19 @@ function pump() {
     const job = queue.shift()
     if (!job) {
       running = false
+      rest()
       return
     }
-    // Imported models load from storage first.
-    const hash = getAsset(job.id)?.glb?.hash
-    if (hash) await loadGlb(hash)
     let url = cache.get(keyOf(job.id))
     if (url === undefined) {
       try {
+        // Models and textures load first, or the picture would show stand-ins for good.
+        const asset = getAsset(job.id)
+        if (asset) {
+          await Promise.all(modelsOf(asset).map(loadGlb))
+          modelGroup(asset)
+          await texturesSettled()
+        }
         draw(job.id)
         url = await snapshot()
       } catch {
@@ -115,6 +137,9 @@ function pump() {
 
 /** Thumbnails of edited designs change, so the cache key includes the asset's revision. */
 const keyOf = (id: string) => `${id}@${getAsset(id)?.rev ?? 0}`
+
+/** The ready-made picture of a catalog item, if it has one. */
+export const madePicture = (id: string): string | null => (LISTED.has(id) ? `${import.meta.env.BASE_URL}thumbs/${id}.webp` : null)
 
 export function thumbnail(id: string): Promise<string> {
   const hit = cache.get(keyOf(id))

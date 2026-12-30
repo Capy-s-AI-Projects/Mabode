@@ -15,7 +15,8 @@
     "check-size": "node scripts/check-size.mjs",
     "models": "node scripts/build-models.mjs",
     "sources": "node scripts/sources.mjs",
-    "look": "node scripts/look.mjs"
+    "look": "node scripts/look.mjs",
+    "thumbnails": "node scripts/thumbnails.mjs"
   },
   "dependencies": {
     "@gltf-transform/core": "4.5.1",

@@ -86,7 +86,7 @@ function Lines({ points, cursor }: { points: P3[]; cursor: P3 | null }) {
 function Label({ at, text, strong }: { at: P3; text: string; strong?: boolean }) {
   return (
     <Html position={[at.x, at.y + 0.02, at.z]} center zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
-      <div className={`rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap tabular-nums shadow ${strong ? 'bg-ink text-white' : 'bg-accent text-white'}`}>{text}</div>
+      <div className={`rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap tabular-nums shadow ${strong ? 'bg-black/85 text-white' : 'bg-accent text-white'}`}>{text}</div>
     </Html>
   )
 }

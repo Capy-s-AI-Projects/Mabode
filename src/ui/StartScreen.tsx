@@ -40,7 +40,7 @@ function PlanPreview({ project }: { project: Project }) {
       {Object.values(l.walls).map((wl) => {
         const a = l.vertices[wl.a]!
         const b = l.vertices[wl.b]!
-        return <line key={wl.id} x1={a.x} y1={a.z} x2={b.x} y2={b.z} stroke="#2b2f36" strokeWidth={wl.thickness * 1.2} strokeLinecap="square" />
+        return <line key={wl.id} x1={a.x} y1={a.z} x2={b.x} y2={b.z} stroke="var(--color-ink)" strokeWidth={wl.thickness * 1.2} strokeLinecap="square" />
       })}
       {Object.values(l.openings).map((o) => {
         const wl = l.walls[o.wallId]
@@ -59,7 +59,7 @@ function PlanPreview({ project }: { project: Project }) {
             y1={a.z + uz * s}
             x2={a.x + ux * e}
             y2={a.z + uz * e}
-            stroke={o.kind === 'door' ? '#f7f5f1' : '#9cc3e6'}
+            stroke={o.kind === 'door' ? 'var(--color-sunken)' : '#9cc3e6'}
             strokeWidth={wl.thickness * (o.kind === 'door' ? 1.4 : 0.6)}
           />
         )
@@ -147,7 +147,7 @@ function HomeMenu({ home, current, onRename }: { home: HomeEntry; current: boole
           {!current && (
             <>
               <Menu.Separator className="my-1 h-px bg-line" />
-              <Menu.Item className={`${menuItem} data-[highlighted]:text-rose-700`} onSelect={() => void session().deleteHome(home)}>
+              <Menu.Item className={`${menuItem} data-[highlighted]:text-rose-500`} onSelect={() => void session().deleteHome(home)}>
                 <Trash2 size={15} className="text-muted" /> Delete
               </Menu.Item>
             </>
@@ -240,7 +240,7 @@ function HomeCard({ home, current, onOpen }: { home: HomeEntry; current: boolean
           onBlur={() => setAsking(false)}
           title={home.draft ? 'Delete this home' : 'Take it off this list (the file stays where it is)'}
           aria-label={home.draft ? `Delete ${home.name}` : `Take ${home.name} off the list`}
-          className={`absolute top-2 right-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs shadow-sm transition-opacity ${asking ? 'bg-rose-600 text-white opacity-100' : 'bg-surface/90 text-muted opacity-0 group-hover:opacity-100 hover:text-rose-700 focus:opacity-100'}`}
+          className={`absolute top-2 right-2 flex items-center gap-1 rounded-full px-2 py-1 text-xs shadow-sm transition-opacity ${asking ? 'bg-rose-600 text-white opacity-100' : 'bg-surface/90 text-muted opacity-0 group-hover:opacity-100 hover:text-rose-500 focus:opacity-100'}`}
         >
           {home.draft ? <Trash2 size={13} /> : <X size={13} />}
           {asking ? (home.draft ? 'Delete?' : 'Remove?') : null}

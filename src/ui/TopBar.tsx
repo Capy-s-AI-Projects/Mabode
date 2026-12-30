@@ -5,6 +5,7 @@ import { ChevronDown, Download, Redo2, Sparkles, Undo2 } from 'lucide-react'
 import { cmdRenameProject, cmdSetUnits } from '../document/commands'
 import type { Units } from '../kernel/units'
 import { useDocStore, useUnits } from '../state/documentStore'
+import { useTheme, type Theme } from '../state/theme'
 import { useSession } from '../state/session'
 import { useNavStore } from '../state/navStore'
 import { useViewStore, type ViewKind } from '../state/viewStore'
@@ -35,7 +36,7 @@ function SaveStatus() {
           : handle?.draft && projectStore.kind === 'desktop'
             ? 'Draft · saved'
             : 'Saved'
-  return <span className={`text-xs ${status === 'error' ? 'text-rose-600' : 'text-muted'}`}>{text}</span>
+  return <span className={`text-xs ${status === 'error' ? 'text-rose-500' : 'text-muted'}`}>{text}</span>
 }
 
 function ProjectName() {
@@ -89,7 +90,14 @@ async function run(fn: () => Promise<void>) {
   }
 }
 
+const THEMES: [Theme, string][] = [
+  ['auto', 'Same as the system'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+]
+
 function ProjectMenu() {
+  const theme = useTheme((s) => s.theme)
   const session = useSession()
   const units = useUnits()
   const desktop = projectStore.kind === 'desktop'
@@ -165,6 +173,23 @@ function ProjectMenu() {
               </Menu.SubContent>
             </Menu.Portal>
           </Menu.Sub>
+          <Menu.Sub>
+            <Menu.SubTrigger className={itemClass}>
+              Appearance <ChevronDown size={14} className="-rotate-90" />
+            </Menu.SubTrigger>
+            <Menu.Portal>
+              <Menu.SubContent sideOffset={6} className="panel z-50 min-w-48 p-1.5">
+                <Menu.RadioGroup value={theme} onValueChange={(t) => useTheme.getState().setTheme(t as Theme)}>
+                  {THEMES.map(([t, label]) => (
+                    <Menu.RadioItem key={t} value={t} className={itemClass}>
+                      {label}
+                      <Menu.ItemIndicator>✓</Menu.ItemIndicator>
+                    </Menu.RadioItem>
+                  ))}
+                </Menu.RadioGroup>
+              </Menu.SubContent>
+            </Menu.Portal>
+          </Menu.Sub>
           <Menu.Separator className="my-1 h-px bg-line" />
           <Menu.Item className={itemClass} onSelect={() => usePalette.getState().toggle()}>
             Find an action… <kbd>{mod}K</kbd>
@@ -218,7 +243,7 @@ function ViewSwitch() {
   // While choosing where to drop in, Walk shows as the active view.
   const view = useViewStore((s) => (s.walkPick ? 'walk' : s.view))
   const setView = useViewStore((s) => s.setView)
-  const item = 'rounded-md px-3 py-1 text-sm text-muted transition-colors duration-150 hover:text-ink data-[state=on]:bg-surface data-[state=on]:text-ink data-[state=on]:shadow-sm data-[disabled]:opacity-40'
+  const item = 'rounded-md px-3 py-1 text-sm text-muted transition-colors duration-150 hover:text-ink data-[state=on]:bg-raised data-[state=on]:text-ink data-[state=on]:shadow-sm data-[disabled]:opacity-40'
   return (
     <ToggleGroup.Root
       type="single"
