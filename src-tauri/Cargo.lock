@@ -1927,6 +1927,8 @@ name = "mabode"
 version = "0.2.0"
 dependencies = [
  "base64 0.23.1",
+ "block2",
+ "objc2",
  "rusqlite",
  "serde",
  "serde_json",
