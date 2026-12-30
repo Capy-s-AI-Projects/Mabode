@@ -11,6 +11,7 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { designModels } from '../catalog/design'
+import { catalogModelOf } from '../catalog/models'
 import type { Project } from '../document/types'
 import { parseProject, serializeProject } from './format'
 import { underlaysOf } from './underlays'
@@ -95,7 +96,7 @@ class DesktopStore implements ProjectStore {
   }
   save(handle: ProjectHandle, project: Project, thumbnail: string | null) {
     // Imported models the project uses are embedded in the file, also those designs are made from.
-    const models = [...new Set(Object.values(project.assets ?? {}).flatMap((a) => [...(a.glb ? [a.glb.hash] : []), ...designModels(a.design)]))]
+    const models = [...new Set(Object.values(project.assets ?? {}).flatMap((a) => [...(a.glb ? [a.glb.hash] : []), ...designModels(a.design)]).filter((h) => catalogModelOf(h) === null))]
     // So are the floor plan images traced over (docs/DESIGN.md §13.3).
     const underlays = underlaysOf(project.levels)
     return invoke<void>('project_save', { path: handle.path, projectId: project.id, json: serializeProject(project), thumbnail, models, underlays })

@@ -1,13 +1,15 @@
 /**
- * Finishes → three.js materials. Patterns are drawn on a canvas at runtime (no texture downloads):
- * a light, mostly-white detail map that the finish colour tints. Geometry UVs are in metres, so a
- * pattern's `patternScale` is simply how many metres one repeat covers.
+ * Finishes → three.js materials. A finish is made of a scanned surface (`texture`, see textures.ts)
+ * tinted by its colour, and may have a two-colour pattern printed on it. Geometry UVs are in
+ * metres: surfaces show at their true size, and a pattern's `patternScale` is how many metres one
+ * repeat covers.
  *
  * Materials are shared per (finish, clipping planes): wall-hosted things clip with their wall.
  */
-import { CanvasTexture, DoubleSide, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Plane, type Texture } from 'three'
+import { CanvasTexture, Color, DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Plane, type Texture } from 'three'
 import { finish } from '../catalog/finishes'
 import type { Finish, Pattern, TwoTonePattern } from '../catalog/types'
+import { dropOtherDetail, loadSet, setTextureDetail, swatchesVersion, swatchImage, TEXTURE_SETS, type Detail } from './textures'
 
 const SIZE = 512
 
@@ -622,21 +624,16 @@ function colouredCanvas(p: TwoTonePattern, ground: string, figure: string, kind:
   return c
 }
 
-const twoToneTextures = new Map<string, Texture>()
-function twoToneTexture(f: Finish): Texture | null {
-  const p = f.pattern as TwoTonePattern
-  const key = `${p}|${f.color}|${f.secondary}|${f.kind}`
-  let t = twoToneTextures.get(key)
-  if (t) return t
-  const c = colouredCanvas(p, f.color, f.secondary ?? '#000000', f.kind)
-  if (!c) return null
-  t = new CanvasTexture(c)
-  t.wrapS = RepeatWrapping
-  t.wrapT = RepeatWrapping
-  t.colorSpace = SRGBColorSpace
-  t.anisotropy = 4
-  twoToneTextures.set(key, t)
-  return t
+/** The mask of a two-colour pattern, about one and a half repeats across, as pixels. */
+function maskPixels(p: Pattern, px: number): Uint8ClampedArray | null {
+  const src = patternCanvas(p)
+  const c = document.createElement('canvas')
+  c.width = c.height = px
+  const ctx = c.getContext('2d')
+  if (!src || !ctx) return null
+  const t = Math.max(8, Math.round(px * 0.7))
+  for (let x = 0; x < px; x += t) for (let y = 0; y < px; y += t) ctx.drawImage(src, x, y, t, t)
+  return ctx.getImageData(0, 0, px, px).data
 }
 
 /**
@@ -645,7 +642,7 @@ function twoToneTexture(f: Finish): Texture | null {
  */
 const previews = new Map<string, string>()
 export function finishPreview(id: string, px = 48): string {
-  const key = `${id}@${px}`
+  const key = `${id}@${px}@${swatchesVersion()}`
   const hit = previews.get(key)
   if (hit) return hit
   if (typeof document === 'undefined') return ''
@@ -657,7 +654,29 @@ export function finishPreview(id: string, px = 48): string {
   if (!ctx) return ''
   ctx.fillStyle = f.color
   ctx.fillRect(0, 0, px, px)
-  if (f.pattern) {
+  const surface = f.texture ? swatchImage(f.texture) : null
+  if (surface) {
+    // The surface's picture holds colour over average, darkened by `swatch`: multiply, then lift back.
+    const k = TEXTURE_SETS[f.texture!]!.swatch!
+    const data = ctx.createImageData(px, px)
+    ctx.drawImage(surface, 0, 0, px, px)
+    const from = ctx.getImageData(0, 0, px, px).data
+    const main = new Color(f.color)
+    const figure = new Color(f.secondary ?? f.color)
+    const mask = f.twoTone && f.pattern && isTwoTone(f.pattern) ? maskPixels(f.pattern, px) : null
+    const c = new Color()
+    for (let i = 0; i < from.length; i += 4) {
+      const g = mask ? mask[i]! / 255 : 1
+      c.setRGB(from[i]! / 255, from[i + 1]! / 255, from[i + 2]! / 255, SRGBColorSpace)
+      c.setRGB(Math.min(1, c.r * k * (figure.r + (main.r - figure.r) * g)), Math.min(1, c.g * k * (figure.g + (main.g - figure.g) * g)), Math.min(1, c.b * k * (figure.b + (main.b - figure.b) * g)))
+      const hex = c.getHex(SRGBColorSpace)
+      data.data[i] = (hex >> 16) & 255
+      data.data[i + 1] = (hex >> 8) & 255
+      data.data[i + 2] = hex & 255
+      data.data[i + 3] = 255
+    }
+    ctx.putImageData(data, 0, 0)
+  } else if (f.pattern) {
     const src = f.twoTone && isTwoTone(f.pattern) ? colouredCanvas(f.pattern, f.color, f.secondary ?? '#000000', f.kind) : patternCanvas(f.pattern)
     if (src) {
       // About one and a half repeats across the picture.
@@ -690,6 +709,7 @@ export function finishPreview(id: string, px = 48): string {
 
 const textures = new Map<Pattern, Texture>()
 
+/** A pattern as a texture: a grey detail map, or the mask of a two-colour pattern. */
 function patternTexture(p: Pattern): Texture | null {
   let t = textures.get(p)
   if (t) return t
@@ -698,7 +718,8 @@ function patternTexture(p: Pattern): Texture | null {
   t = new CanvasTexture(canvas)
   t.wrapS = RepeatWrapping
   t.wrapT = RepeatWrapping
-  t.colorSpace = SRGBColorSpace
+  // Masks are amounts, not colours.
+  t.colorSpace = isTwoTone(p) ? NoColorSpace : SRGBColorSpace
   t.anisotropy = 4
   textures.set(p, t)
   return t
@@ -712,24 +733,16 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
   let m = materials.get(key)
   if (m) return m
   const f = finish(finishId)
-  m = new MeshStandardMaterial({
+  const settings = {
     color: f.color,
     roughness: f.roughness,
     metalness: f.metalness ?? 0,
     clippingPlanes: planes.length ? [...planes] : null,
-  })
+  }
+  m = f.sheen ? new MeshPhysicalMaterial({ ...settings, sheen: f.sheen, sheenRoughness: 0.45, sheenColor: new Color(f.color).lerp(WHITE, 0.35) }) : new MeshStandardMaterial(settings)
   if (opts.doubleSide) m.side = DoubleSide
-  if (f.twoTone && f.pattern && isTwoTone(f.pattern)) {
-    // Drawn in its own colours: the material itself stays white.
-    m.color.set('#ffffff')
-    const tex = twoToneTexture(f)
-    if (tex) {
-      const view = tex.clone()
-      view.needsUpdate = true
-      view.repeat.set(1 / (f.patternScale ?? 1), 1 / (f.patternScale ?? 1))
-      m.map = view
-    }
-  } else if (f.pattern) {
+  if (f.twoTone && f.pattern && isTwoTone(f.pattern)) printPattern(m, f)
+  else if (f.pattern && !f.texture) {
     const tex = patternTexture(f.pattern)
     if (tex) {
       // Each material gets its own texture view so the repeat can differ per finish.
@@ -738,6 +751,10 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
       view.repeat.set(1 / (f.patternScale ?? 1), 1 / (f.patternScale ?? 1))
       m.map = view
     }
+  }
+  if (f.texture) {
+    surfaced.set(m, f)
+    void dress(m, f)
   }
   if (f.opacity !== undefined) {
     m.transparent = true
@@ -751,6 +768,82 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
   }
   materials.set(key, m)
   return m
+}
+
+const WHITE = new Color('#ffffff')
+
+/** Materials made of a scanned surface, to dress again when the texture detail changes. */
+const surfaced = new Map<MeshStandardMaterial, Finish>()
+
+/** Puts a finish's scanned surface on its material once it has loaded; plain in its colour until then. */
+async function dress(m: MeshStandardMaterial, f: Finish) {
+  const set = await loadSet(f.texture!)
+  if (!set) return
+  const k = f.textureScale ?? 1
+  const at = (t: Texture | null) => {
+    if (!t || k === 1) return t
+    const view = t.clone()
+    view.repeat.divideScalar(k)
+    return view
+  }
+  if (set.color) {
+    m.map = at(set.color)
+    // The map holds the colour relative to its average: on average the finish's colour comes out.
+    m.color.set(f.color).multiplyScalar(set.info.gain!)
+  }
+  if (set.normal) {
+    m.normalMap = at(set.normal)
+    const r = f.relief ?? 1
+    // The picture's rows run downwards, so its "up" is towards lower v.
+    m.normalScale.set(r, -r)
+  }
+  if (set.arm) {
+    m.roughnessMap = at(set.arm)
+    m.aoMap = at(set.arm)
+    m.roughness = f.roughness * set.info.rough!
+  }
+  m.needsUpdate = true
+}
+
+/** Switches every surface between standard and full detail. */
+export async function setDetail(detail: Detail) {
+  if (!setTextureDetail(detail)) return
+  await Promise.all([...surfaced].map(([m, f]) => dress(m, f)))
+  dropOtherDetail()
+}
+
+/**
+ * Prints a two-colour pattern on a material: the figure in the second colour on the main colour,
+ * under the cloth or plaster's own texture. The pattern has its own size, apart from the surface's.
+ */
+function printPattern(m: MeshStandardMaterial, f: Finish) {
+  const mask = patternTexture(f.pattern!)
+  if (!mask) return
+  const uniforms = {
+    figureMap: { value: mask },
+    figureScale: { value: 1 / (f.patternScale ?? 1) },
+    // The figure's colour over the main one, so whatever multiplies the main colour works for both.
+    figureColor: { value: new Color(f.secondary ?? '#000000') },
+    groundColor: { value: new Color(f.color) },
+  }
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFigureUv;\nuniform float figureScale;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFigureUv = uv * figureScale;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFigureUv;\nuniform sampler2D figureMap;\nuniform vec3 figureColor;\nuniform vec3 groundColor;')
+      .replace(
+        '#include <map_fragment>',
+        `{
+  float ground = texture2D(figureMap, vFigureUv).r;
+  vec3 gain = diffuseColor.rgb / max(groundColor, vec3(1e-4));
+  diffuseColor.rgb = mix(figureColor, groundColor, ground) * gain;
+}
+#include <map_fragment>`,
+      )
+  }
+  m.customProgramCacheKey = () => 'figure'
 }
 
 /** Lamp shades and screens glow more when the lamps are on (Light mode). */

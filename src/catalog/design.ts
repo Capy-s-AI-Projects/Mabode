@@ -36,6 +36,11 @@ export interface Design {
   parts: DesignPart[]
   /** The item size the parts were designed at; resizing scales from here. */
   base: Dims
+  /**
+   * The span of the item that grows when it is resized, per axis; what lies outside keeps its size
+   * (a sofa's arms). The whole item grows evenly along axes not listed.
+   */
+  zones?: { x?: [number, number]; y?: [number, number]; z?: [number, number] }
 }
 
 // Natural bounds of primitives ----------------------------------------------------------------------
@@ -220,14 +225,23 @@ export function designBounds(parts: readonly DesignPart[]): { min: V3; max: V3 }
  * Moves the parts so the item's bottom centre is at the origin (how every catalog item is built),
  * and records that size as the design's base size.
  */
-export function normalise(parts: readonly DesignPart[]): Design {
+export function normalise(parts: readonly DesignPart[], zones?: Design['zones']): Design {
   const b = designBounds(parts)
   const dx = (b.min[0] + b.max[0]) / 2
   const dz = (b.min[2] + b.max[2]) / 2
   const dy = b.min[1]
   const moved = parts.map((p) => ({ ...p, at: [p.at[0] - dx, p.at[1] - dy, p.at[2] - dz] as V3 }))
   const s = sizeOf(b)
-  return { parts: moved, base: { w: Math.max(0.01, s[0]), d: Math.max(0.01, s[2]), h: Math.max(0.01, s[1]) } }
+  const design: Design = { parts: moved, base: { w: Math.max(0.01, s[0]), d: Math.max(0.01, s[2]), h: Math.max(0.01, s[1]) } }
+  if (zones) {
+    const shifted: NonNullable<Design['zones']> = {}
+    for (const [axis, off] of [['x', dx], ['y', dy], ['z', dz]] as const) {
+      const z = zones[axis]
+      if (z) shifted[axis] = [z[0] - off, z[1] - off]
+    }
+    design.zones = shifted
+  }
+  return design
 }
 
 const AXES = ['x', 'y', 'z'] as const
@@ -240,6 +254,27 @@ export function autoRule(lo: number, hi: number, itemLo: number, itemHi: number)
   return mid < 0.34 ? 'start' : mid > 0.66 ? 'end' : 'centre'
 }
 
+/**
+ * Where a coordinate goes when the item stretches from [lo, hi] to [nlo, nhi]: evenly, or only
+ * within `zone`, with everything outside it keeping its distance to its edge. Falls back to an even
+ * stretch when the item gets too small to keep its edges.
+ */
+export function stretchMap(lo: number, hi: number, nlo: number, nhi: number, zone?: [number, number]): (v: number) => number {
+  const s = hi > lo ? (nhi - nlo) / (hi - lo) : 1
+  if (zone) {
+    const a = Math.max(lo, Math.min(hi, zone[0]))
+    const b = Math.max(a, Math.min(hi, zone[1]))
+    const room = nhi - nlo - (a - lo) - (hi - b)
+    // At least a third of the middle must be left for its details to survive.
+    if (b - a > 1e-6 && room > (b - a) / 3) {
+      const k = room / (b - a)
+      const na = nlo + (a - lo)
+      return (v) => (v <= a ? nlo + (v - lo) : v >= b ? nhi - (hi - v) : na + (v - a) * k)
+    }
+  }
+  return (v) => nlo + (v - lo) * s
+}
+
 /** The parts of a design laid out for an item of size `dims`, following each part's rules. */
 export function designParts(design: Design, dims: Dims): Part[] {
   const { base } = design
@@ -247,6 +282,7 @@ export function designParts(design: Design, dims: Dims): Part[] {
   const hi: V3 = [base.w / 2, base.h, base.d / 2]
   const nlo: V3 = [-dims.w / 2, 0, -dims.d / 2]
   const nhi: V3 = [dims.w / 2, dims.h, dims.d / 2]
+  const maps = AXES.map((axis, k) => stretchMap(lo[k]!, hi[k]!, nlo[k]!, nhi[k]!, design.zones?.[axis]))
   return design.parts.map((p) => {
     const b = partBounds(p)
     const at: V3 = [...p.at]
@@ -255,15 +291,17 @@ export function designParts(design: Design, dims: Dims): Part[] {
     const stretch: V3 = [1, 1, 1]
     AXES.forEach((axis, k) => {
       const rule = p.rules?.[axis] && p.rules[axis] !== 'auto' ? p.rules[axis]! : autoRule(b.min[k]!, b.max[k]!, lo[k]!, hi[k]!)
-      const span = hi[k]! - lo[k]!
-      const nspan = nhi[k]! - nlo[k]!
-      const s = span > 0 ? nspan / span : 1
+      const map = maps[k]!
       if (rule === 'stretch') {
-        at[k] = nlo[k]! + (p.at[k]! - lo[k]!) * s
-        stretch[k] = s
+        const from = b.max[k]! - b.min[k]!
+        const a = map(b.min[k]!)
+        const c = map(b.max[k]!)
+        stretch[k] = from > 1e-9 ? (c - a) / from : 1
+        // The part's centre is its bounds' centre whatever its rotation.
+        at[k] = (a + c) / 2 + (p.at[k]! - (b.min[k]! + b.max[k]!) / 2)
       } else if (rule === 'start') at[k] = nlo[k]! + (p.at[k]! - lo[k]!)
       else if (rule === 'end') at[k] = nhi[k]! - (hi[k]! - p.at[k]!)
-      else at[k] = nlo[k]! + (p.at[k]! - lo[k]!) * s
+      else at[k] = map(p.at[k]!)
     })
     // Each of the part's own axes grows by how much the item stretches along its direction: exact
     // for quarter turns (a board turned 90° stretches with the item's depth), close for others.

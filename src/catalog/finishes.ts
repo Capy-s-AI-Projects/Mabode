@@ -12,15 +12,15 @@ import type { Finish, FinishKind } from './types'
 
 const f = (id: string, name: string, kind: FinishKind, color: string, roughness: number, extra: Partial<Finish> = {}): Finish => ({ id, name, kind, color, roughness, ...extra })
 
-const WOOD = (id: string, name: string, color: string) => f(id, name, 'wood', color, 0.62, { pattern: 'woodGrain', patternScale: 0.6 })
-const FABRIC = (id: string, name: string, color: string) => f(id, name, 'fabric', color, 0.95, { pattern: 'weave', patternScale: 0.08 })
+const WOOD = (id: string, name: string, color: string, texture = 'oak') => f(id, name, 'wood', color, 0.55, { texture })
+const FABRIC = (id: string, name: string, color: string) => f(id, name, 'fabric', color, 0.95, { texture: 'linen' })
 const LACQUER = (id: string, name: string, color: string) => f(id, name, 'lacquer', color, 0.45)
 
 export const FINISHES: Finish[] = [
   // Woods
   WOOD('oak', 'Oak', '#c9a476'),
   WOOD('ash', 'Ash', '#dcc6a4'),
-  WOOD('walnut', 'Walnut', '#6e4b33'),
+  WOOD('walnut', 'Walnut', '#6e4b33', 'walnut'),
   WOOD('teak', 'Teak', '#9a6a40'),
   WOOD('ebony', 'Black stained', '#2e2a27'),
   // Lacquers (painted furniture)
@@ -42,10 +42,10 @@ export const FINISHES: Finish[] = [
   FABRIC('mustard', 'Mustard', '#c99a3e'),
   FABRIC('blush', 'Blush', '#d8a99a'),
   FABRIC('boucle', 'Bouclé', '#ece6da'),
-  f('white-linen', 'White linen', 'fabric', '#f3f1ec', 0.95, { pattern: 'weave', patternScale: 0.08 }),
+  f('white-linen', 'White linen', 'fabric', '#f3f1ec', 0.95, { texture: 'linen' }),
   // Leather
-  f('cognac', 'Cognac leather', 'leather', '#8f5431', 0.55),
-  f('black-leather', 'Black leather', 'leather', '#2a2624', 0.5),
+  f('cognac', 'Cognac leather', 'leather', '#8f5431', 0.55, { texture: 'leather' }),
+  f('black-leather', 'Black leather', 'leather', '#2a2624', 0.5, { texture: 'leather' }),
   // Metals
   f('black-metal', 'Black metal', 'metal', '#2b2b2d', 0.45, { metalness: 0.7 }),
   f('brass', 'Brass', 'metal', '#c2a061', 0.32, { metalness: 1 }),
@@ -81,9 +81,9 @@ export const FINISHES: Finish[] = [
   f('flame', 'Flame', 'plastic', '#ffd27a', 0.5, { emissive: '#ffb347' }),
   f('space-grey', 'Space grey', 'metal', '#6d6f73', 0.35, { metalness: 0.8 }),
   // Plants
-  f('leaf', 'Leaf green', 'plant', '#4d7446', 0.8, { pattern: 'leaves', patternScale: 0.3 }),
-  f('leaf-dark', 'Dark green', 'plant', '#355a3a', 0.8, { pattern: 'leaves', patternScale: 0.3 }),
-  f('leaf-olive', 'Olive green', 'plant', '#7a8a55', 0.8, { pattern: 'leaves', patternScale: 0.3 }),
+  f('leaf', 'Leaf green', 'plant', '#4d7446', 0.5, { texture: 'leaf' }),
+  f('leaf-dark', 'Dark green', 'plant', '#355a3a', 0.42, { texture: 'leaf' }),
+  f('leaf-olive', 'Olive green', 'plant', '#7a8a55', 0.6, { texture: 'leaf' }),
   // Lamp shades glow a little so lamps read as lamps.
   f('shade-linen', 'Linen shade', 'fabric', '#f1e9d8', 0.9, { emissive: '#3a2f1c' }),
   f('shade-white', 'Opal glass', 'glass', '#f6f4ef', 0.3, { emissive: '#3a3324' }),
@@ -99,9 +99,9 @@ export const FINISHES: Finish[] = [
   f('rug-sage', 'Sage wool', 'carpet', '#9aa68c', 1, { pattern: 'carpet', patternScale: 0.25 }),
   f('rug-charcoal', 'Charcoal wool', 'carpet', '#55565a', 1, { pattern: 'carpet', patternScale: 0.25 }),
   // Floors
-  f('floor-oak', 'Oak planks', 'wood', '#c8a173', 0.6, { pattern: 'planks', patternScale: 1.2 }),
-  f('floor-pale-oak', 'Pale oak planks', 'wood', '#dcc7a5', 0.6, { pattern: 'planks', patternScale: 1.2 }),
-  f('floor-walnut', 'Walnut planks', 'wood', '#7a573c', 0.55, { pattern: 'planks', patternScale: 1.2 }),
+  f('floor-oak', 'Oak planks', 'wood', '#c8a173', 0.6, { texture: 'planks' }),
+  f('floor-pale-oak', 'Pale oak planks', 'wood', '#dcc7a5', 0.6, { texture: 'planks' }),
+  f('floor-walnut', 'Walnut planks', 'wood', '#7a573c', 0.55, { texture: 'planks' }),
   f('floor-parquet', 'Oak parquet', 'wood', '#bf9568', 0.6, { pattern: 'parquet', patternScale: 0.6 }),
   f('floor-concrete', 'Polished concrete', 'stone', '#bdb9b2', 0.5, { pattern: 'concrete', patternScale: 2 }),
   f('floor-marble', 'Marble tiles', 'stone', '#ecebe7', 0.25, { pattern: 'marble', patternScale: 1.2 }),
@@ -117,7 +117,7 @@ export const FINISHES: Finish[] = [
   f('wall-subway', 'Subway tiles', 'tile', '#f1f0ec', 0.25, { pattern: 'subway', patternScale: 0.3 }),
   f('wall-tile-green', 'Green tiles', 'tile', '#7f9b85', 0.3, { pattern: 'subway', patternScale: 0.3 }),
   f('wall-concrete', 'Concrete', 'stone', '#b8b4ad', 0.85, { pattern: 'concrete', patternScale: 2 }),
-  f('wall-wood', 'Wood panelling', 'wood', '#b08a60', 0.6, { pattern: 'planks', patternScale: 1.2 }),
+  f('wall-wood', 'Wood panelling', 'wood', '#b08a60', 0.6, { texture: 'planks' }),
   f('wall-marble', 'Marble', 'stone', '#ecebe7', 0.25, { pattern: 'marble', patternScale: 1.2 }),
 ]
 
@@ -170,11 +170,11 @@ export const COLOURS: { name: string; color: string }[] = [
 
 const T = (id: string, name: string, kind: FinishKind, color: string, roughness: number, extra: Partial<Finish> = {}): Finish => ({ id, name, kind, color, roughness, ...extra })
 const TWO = (id: string, name: string, kind: FinishKind, pattern: Finish['pattern'], color: string, secondary: string, scale: number, roughness: number): Finish =>
-  T(id, name, kind, color, roughness, { pattern, patternScale: scale, twoTone: true, secondary })
+  T(id, name, kind, color, roughness, { pattern, patternScale: scale, twoTone: true, secondary, ...(kind === 'fabric' ? { texture: 'linen' } : {}) })
 
 export const TEXTURES: Finish[] = [
   // Walls
-  T('paint', 'Paint', 'paint', '#f3f0ea', 0.9),
+  T('paint', 'Paint', 'paint', '#f3f0ea', 0.9, { texture: 'plaster' }),
   TWO('wallpaper-dots', 'Dots wallpaper', 'paint', 'dots', '#f3f0ea', '#2a2b2d', 0.4, 0.85),
   TWO('wallpaper-polka', 'Big dots wallpaper', 'paint', 'polka', '#efe8dc', '#c07d5e', 0.6, 0.85),
   TWO('wallpaper-pinstripe', 'Pinstripe wallpaper', 'paint', 'pinstripe', '#f3f0ea', '#7d8289', 0.5, 0.85),
@@ -189,7 +189,7 @@ export const TEXTURES: Finish[] = [
   T('wall-tiles', 'Square tiles', 'tile', '#eeece8', 0.3, { pattern: 'tiles', patternScale: 0.3 }),
   T('wall-brick', 'Brick', 'stone', '#a8573f', 0.85, { pattern: 'brick', patternScale: 0.5 }),
   // Floors
-  T('floor-planks', 'Wood planks', 'wood', '#c8a173', 0.6, { pattern: 'planks', patternScale: 1.2 }),
+  T('floor-planks', 'Wood planks', 'wood', '#c8a173', 0.6, { texture: 'planks' }),
   T('floor-herringbone', 'Herringbone', 'wood', '#bf9568', 0.6, { pattern: 'herringbone', patternScale: 0.6 }),
   T('floor-tiles', 'Floor tiles', 'tile', '#eeece8', 0.35, { pattern: 'tiles', patternScale: 0.6 }),
   TWO('floor-chequer', 'Chequerboard tiles', 'tile', 'chequer', '#eeece8', '#2a2b2d', 0.6, 0.3),
@@ -199,12 +199,12 @@ export const TEXTURES: Finish[] = [
   T('roof-metal', 'Standing-seam metal', 'metal', '#5b6066', 0.45, { pattern: 'seams', patternScale: 2, metalness: 0.35 }),
   T('roof-membrane', 'Roof membrane', 'stone', '#6d6f72', 0.92, { pattern: 'concrete', patternScale: 2 }),
   // Furniture
-  T('wood', 'Wood', 'wood', '#c9a476', 0.62, { pattern: 'woodGrain', patternScale: 0.6 }),
+  T('wood', 'Wood', 'wood', '#c9a476', 0.55, { texture: 'oak' }),
   T('lacquer', 'Painted', 'lacquer', '#f2f0eb', 0.45),
-  T('fabric', 'Woven fabric', 'fabric', '#d8cdb9', 0.95, { pattern: 'weave', patternScale: 0.08 }),
+  T('fabric', 'Woven fabric', 'fabric', '#d8cdb9', 0.95, { texture: 'linen' }),
   T('velvet', 'Velvet', 'fabric', '#3f5e4b', 0.75),
   T('boucle-fabric', 'Bouclé', 'fabric', '#ece6da', 1, { pattern: 'boucle', patternScale: 0.15 }),
-  T('leather', 'Leather', 'leather', '#8f5431', 0.55),
+  T('leather', 'Leather', 'leather', '#8f5431', 0.55, { texture: 'leather' }),
   TWO('fabric-stripes', 'Striped fabric', 'fabric', 'pinstripe', '#e6dccb', '#45474b', 0.12, 0.95),
   TWO('fabric-checks', 'Checked fabric', 'fabric', 'gingham', '#f3f0ea', '#8e2f36', 0.1, 0.95),
   TWO('fabric-dots', 'Dotted fabric', 'fabric', 'dots', '#2f3d55', '#f3f0ea', 0.14, 0.95),
@@ -404,7 +404,7 @@ export function finish(idOrColor: string): Finish {
   }
   if (idOrColor.startsWith('#')) {
     const named = PAINTS.find((p) => p.color.toLowerCase() === idOrColor.toLowerCase())
-    return { id: idOrColor, name: named?.name ?? 'Colour', kind: 'paint', color: idOrColor, roughness: 0.9 }
+    return { id: idOrColor, name: named?.name ?? 'Colour', kind: 'paint', color: idOrColor, roughness: 0.9, texture: 'plaster' }
   }
   return { id: idOrColor, name: 'Unknown', kind: 'paint', color: '#cccccc', roughness: 0.9 }
 }

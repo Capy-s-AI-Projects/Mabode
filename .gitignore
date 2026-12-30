@@ -7,3 +7,11 @@ src-tauri/gen/schemas
 
 # Local tool settings
 .claude/
+
+# Models straight out of Blender, before compression
+assets/.raw
+assets/.cache
+assets/.venv
+assets/.ktx
+pictures
+__pycache__

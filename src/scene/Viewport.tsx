@@ -26,6 +26,7 @@ import { useNavStore, type Quality } from '../state/navStore'
 import { NavigationInput, QualityWatch } from './navigation'
 import { MeasureTool } from './MeasureTool'
 import { OtherLevels } from './Levels'
+import { initTextures, onTextures } from './textures'
 import { ToolLayer } from './Tools'
 import { Walls } from './Walls'
 import { Underlay } from './Underlay'
@@ -106,6 +107,7 @@ function Scene() {
       <CutawayController runtime={runtime} derived={derived} />
 
       <ShadowUpdates />
+      <TextureUpdates />
       <Effects />
     </>
   )
@@ -120,6 +122,14 @@ function Effects() {
       <ToneMapping mode={ToneMappingMode.AGX} />
     </EffectComposer>
   )
+}
+
+/** Draws a frame when a texture arrives. */
+function TextureUpdates() {
+  const invalidate = useThree((s) => s.invalidate)
+  // The materials take the texture just after it is announced.
+  useEffect(() => onTextures(() => setTimeout(invalidate, 30)), [invalidate])
+  return null
 }
 
 /** Shadows are drawn when the scene changes (see `shadowsChanged`), not on every frame. */
@@ -147,6 +157,7 @@ export function Viewport() {
       gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         gl.localClippingEnabled = true
+        initTextures(gl)
       }}
     >
       <Scene />

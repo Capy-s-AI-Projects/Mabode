@@ -28,10 +28,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { generateParts } from '../catalog/generators'
 import { designModels, designParts, ORIGINAL } from '../catalog/design'
 import { slotFinish, type CatalogItem } from '../catalog/manifest'
+import { catalogModelOf, designOf } from '../catalog/models'
 import type { Dims, Part } from '../catalog/types'
 import { EDGE_IDS, filletBox } from '../kernel/filletBox'
 import { materialFor } from './materials'
-import { glbMaterial, glbPiece, loadGlb, peekGlb } from './glbModels'
+import { catalogPiece, glbMaterial, glbPiece, loadGlb, peekGlb } from './glbModels'
 
 type MeshPart = Extract<Part, { shape: 'mesh' }>
 
@@ -84,7 +85,7 @@ function meshGeometry(p: MeshPart, own: boolean): BufferGeometry {
 
 /** The imported model's own material for a piece, once the model has loaded. */
 export function pieceMaterial(p: Part): Material | null {
-  if (p.shape !== 'mesh') return null
+  if (p.shape !== 'mesh' || catalogModelOf(p.hash) !== null) return null
   const model = peekGlb(p.hash)
   return model && glbPiece(model, p.part, p.island) ? model.parts[p.part]!.material : null
 }
@@ -159,6 +160,31 @@ function metricUVs(g: BufferGeometry) {
   g.setAttribute('uv', new BufferAttribute(uv, 2))
 }
 
+/** A part of a catalog model, resized, placed and turned; null until the model has loaded. */
+function catalogGeometry(p: MeshPart): BufferGeometry | null {
+  const g = catalogPiece(p.hash, p.part, p.name, p.scale ?? [1, 1, 1])
+  if (!g) return null
+  if (p.mirror) {
+    const cx = ((p.bounds.min[0] + p.bounds.max[0]) / 2) * (p.scale?.[0] ?? 1)
+    const pos = g.getAttribute('position')
+    const nrm = g.getAttribute('normal')
+    for (let i = 0; i < pos.count; i++) {
+      pos.setX(i, 2 * cx - pos.getX(i))
+      nrm.setX(i, -nrm.getX(i))
+    }
+    const index = g.getIndex()!
+    for (let i = 0; i + 2 < index.count; i += 3) {
+      const b = index.getX(i + 1)
+      index.setX(i + 1, index.getX(i + 2))
+      index.setX(i + 2, b)
+    }
+  }
+  const rot = p.rot ?? [0, 0, 0]
+  g.applyMatrix4(m4.compose(new Vector3(...p.at), q.setFromEuler(e.set(rot[0], rot[1], rot[2])), one))
+  g.computeBoundingSphere()
+  return g
+}
+
 const m4 = new Matrix4()
 const q = new Quaternion()
 const e = new Euler()
@@ -169,6 +195,10 @@ const one = new Vector3(1, 1, 1)
  * finish. `own`: a piece of an imported model keeps its own UVs and colours, for its own material.
  */
 export function primitiveGeometry(p: Part, opts: { own?: boolean } = {}): BufferGeometry {
+  if (p.shape === 'mesh' && catalogModelOf(p.hash) !== null) {
+    const ready = catalogGeometry(p)
+    if (ready) return ready
+  }
   const own = !!opts.own && p.shape === 'mesh'
   let g = p.shape === 'mesh' ? meshGeometry(p, own) : partGeometry(p)
   g = g.index ? g.toNonIndexed() : g
@@ -184,6 +214,8 @@ export function primitiveGeometry(p: Part, opts: { own?: boolean } = {}): Buffer
 /** Geometries merged into one (the list is used up). */
 function merge(list: BufferGeometry[]): BufferGeometry | null {
   if (list.length === 1) return list[0]!
+  // Parts of catalog models are indexed and primitives are not; merging needs all of a kind.
+  if (list.some((g) => g.index) && !list.every((g) => g.index)) for (const g of list) if (!g.index) g.setIndex([...Array(g.getAttribute('position').count).keys()])
   const merged = list.length ? mergeGeometries(list, false) : null
   merged?.computeBoundingSphere()
   for (const g of list) g.dispose()
@@ -217,7 +249,7 @@ function slotModels(parts: Part[]): SlotModel[] {
     let s = bySlot.get(p.slot)
     if (!s) bySlot.set(p.slot, (s = { slot: p.slot, parts: [], pieces: false }))
     s.parts.push(p)
-    if (p.shape === 'mesh') s.pieces = true
+    if (p.shape === 'mesh' && catalogModelOf(p.hash) === null) s.pieces = true
   }
   return [...bySlot.values()]
 }
@@ -258,16 +290,25 @@ const cache = new Map<string, { slots: SlotModel[]; users: number; idleSince: nu
 const IDLE_MS = 20_000
 let sweepTimer: ReturnType<typeof setTimeout> | null = null
 
-/** The imported models a design's pieces come from, per design. */
+/** The models an item's pieces come from (imported, or the catalog's), per design. */
 const designHashes = new WeakMap<object, string[]>()
-function modelsOf(asset: CatalogItem): string[] {
-  if (!asset.design) return []
-  let hashes = designHashes.get(asset.design)
-  if (!hashes) designHashes.set(asset.design, (hashes = designModels(asset.design)))
+const plainHashes = new WeakMap<object, string[]>()
+const NONE: string[] = []
+/** The model files an item needs before it can be drawn as it is. */
+export function modelsOf(asset: CatalogItem): string[] {
+  const design = designOf(asset)
+  if (!design) {
+    if (!asset.glb) return NONE
+    let own = plainHashes.get(asset.glb)
+    if (!own) plainHashes.set(asset.glb, (own = [asset.glb.hash]))
+    return own
+  }
+  let hashes = designHashes.get(design)
+  if (!hashes) designHashes.set(design, (hashes = designModels(design)))
   return hashes
 }
 
-/** A design with pieces of imported models is built again once they have loaded (boxes until then). */
+/** A design with pieces of models is built again once they have loaded (boxes until then). */
 const piecesReady = (asset: CatalogItem) => modelsOf(asset).every((h) => peekGlb(h))
 
 export const modelKey = (asset: CatalogItem, dims: Dims) =>
@@ -278,7 +319,8 @@ function builtModel(asset: CatalogItem, dims: Dims): SlotModel[] {
   let entry = cache.get(key)
   if (!entry) {
     for (const h of modelsOf(asset)) if (!peekGlb(h)) void loadGlb(h)
-    const parts = asset.design ? designParts(asset.design, dims) : generateParts(asset.model.generator, dims, asset.model.params)
+    const design = designOf(asset)
+    const parts = design ? designParts(design, dims) : generateParts(asset.model.generator, dims, asset.model.params)
     entry = { slots: slotModels(parts), users: 0, idleSince: performance.now() }
     cache.set(key, entry)
     scheduleSweep()
@@ -377,7 +419,7 @@ export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<st
     const geometry = slotGeometry(s)
     if (!geometry) continue
     // Imported pieces can be open surfaces (leaves, a sheet), so they show from both sides.
-    const material = materialFor(f, planes, { doubleSide: s.slot === 'shade' || s.slot === 'fabric' || s.pieces })
+    const material = materialFor(f, planes, { doubleSide: s.slot === 'shade' || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces })
     out.push({ slot: s.slot, geometry, material, castShadow: shadow })
   }
   return out

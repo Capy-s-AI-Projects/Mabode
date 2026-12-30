@@ -4,12 +4,13 @@
  */
 import { create } from 'zustand'
 import type { Material, MeshStandardMaterial } from 'three'
-import { designBounds, designModels, meshToPart, mirrorEdges, normalise, ORIGINAL, partBounds, primitiveToPart, withEdgeRadius, type DesignPart, type EdgeId, type Rule, type V3 } from '../catalog/design'
+import { designBounds, designModels, designParts, meshToPart, mirrorEdges, normalise, ORIGINAL, partBounds, primitiveToPart, stretchMap, withEdgeRadius, type Design, type DesignPart, type EdgeId, type Rule, type V3 } from '../catalog/design'
 import { FINISHES } from '../catalog/finishes'
 import { generateParts } from '../catalog/generators'
 import { getAsset } from '../catalog/assets'
+import { catalogModelOf, designOf } from '../catalog/models'
 import { slotFinish } from '../catalog/manifest'
-import type { AssetDef, Category, Part, Placement } from '../catalog/types'
+import type { AssetDef, Category, Dims, Part, Placement } from '../catalog/types'
 import { cmdPutAsset, cmdSetItemAsset, itemDims } from '../document/commands'
 import type { Item } from '../document/types'
 import { EDGE_IDS } from '../kernel/filletBox'
@@ -43,6 +44,8 @@ interface DesignerState extends Snapshot {
   placement: Placement
   /** Things can stand on its top. */
   surface: boolean
+  /** The span that grows when the item is resized, kept from the item it was started from. */
+  zones: Design['zones']
   selected: string[]
   past: Snapshot[]
   future: Snapshot[]
@@ -55,7 +58,7 @@ interface DesignerState extends Snapshot {
   /** The edge under the pointer in round edges mode. */
   edgeHover: string | null
 
-  start: (init: Partial<Pick<DesignerState, 'name' | 'category' | 'placement' | 'surface' | 'parts' | 'slots'>> & { target?: DesignTarget }) => void
+  start: (init: Partial<Pick<DesignerState, 'name' | 'category' | 'placement' | 'surface' | 'zones' | 'parts' | 'slots'>> & { target?: DesignTarget }) => void
   close: () => void
   set: (patch: Partial<Pick<DesignerState, 'name' | 'category' | 'placement' | 'surface'>>) => void
   /** Change parts and record an undo step. */
@@ -77,6 +80,7 @@ export const useDesigner = create<DesignerState>((set, get) => ({
   category: 'storage',
   placement: 'floor',
   surface: false,
+  zones: undefined,
   parts: [],
   slots: [],
   selected: [],
@@ -95,6 +99,7 @@ export const useDesigner = create<DesignerState>((set, get) => ({
       category: init.category ?? 'storage',
       placement: init.placement ?? 'floor',
       surface: init.surface ?? false,
+      zones: init.zones,
       parts: init.parts ?? [],
       slots: init.slots ?? [{ slot: 'body', label: 'Main', finish: 'oak' }],
       selected: [],
@@ -508,7 +513,7 @@ export async function editInDesigner(asset: AssetDef): Promise<boolean> {
     surface: asset.surfaceHeight !== undefined,
   }
   if (asset.design) {
-    d().start({ ...base, parts: asset.design.parts, slots: asset.materialSlots.map((m) => ({ slot: m.slot, label: m.label, finish: m.default })) })
+    d().start({ ...base, zones: asset.design.zones, parts: asset.design.parts, slots: asset.materialSlots.map((m) => ({ slot: m.slot, label: m.label, finish: m.default })) })
     return true
   }
   return asset.glb ? openPieces(asset, base) : false
@@ -526,6 +531,24 @@ async function openPieces(asset: AssetDef, init: StartInit): Promise<boolean> {
   return true
 }
 
+/** Where a design's growing span is once it is laid out at another size. */
+function zonesAt(design: Design, dims: Dims): Design['zones'] {
+  if (!design.zones) return undefined
+  const { base } = design
+  const out: NonNullable<Design['zones']> = {}
+  for (const [axis, lo, hi, nlo, nhi] of [
+    ['x', -base.w / 2, base.w / 2, -dims.w / 2, dims.w / 2],
+    ['y', 0, base.h, 0, dims.h],
+    ['z', -base.d / 2, base.d / 2, -dims.d / 2, dims.d / 2],
+  ] as const) {
+    const zone = design.zones[axis]
+    if (!zone) continue
+    const map = stretchMap(lo, hi, nlo, nhi, zone)
+    out[axis] = [map(zone[0]), map(zone[1])]
+  }
+  return out
+}
+
 /** Opens an existing item to edit: a design of the user's, or a catalog item as a starting point. */
 export function designFromItem(item: Item): Promise<boolean> | void {
   const asset = getAsset(item.assetId)
@@ -535,7 +558,8 @@ export function designFromItem(item: Item): Promise<boolean> | void {
   if ((asset.design || asset.glb) && asset.source === 'user') return editInDesigner(asset)
   if (asset.glb) return openPieces(asset, { target: { kind: 'replace', itemId: item.id }, name: `My ${asset.name.toLowerCase()}`, category: asset.category, placement: asset.placement, surface: asset.surfaceHeight !== undefined })
   // A catalog item (or placeholder): start from its parts and finishes, then replace it.
-  const raw = asset.design ? [] : generateParts(asset.model.generator, dims, asset.model.params)
+  const own = designOf(asset)
+  const raw = own ? designParts(own, dims) : generateParts(asset.model.generator, dims, asset.model.params)
   const usedSlots = [...new Set(raw.map((p) => p.slot))]
   const slots: DesignSlot[] = usedSlots.map((slot) => ({
     slot,
@@ -549,7 +573,9 @@ export function designFromItem(item: Item): Promise<boolean> | void {
     category: placeholder ? 'storage' : asset.category,
     placement: asset.placement,
     surface: asset.surfaceHeight !== undefined,
-    parts: raw.map((p) => primitiveToPart(p, newId('part'))),
+    // Parts of a catalog model keep how they follow a resize.
+    parts: raw.map((p, i) => ({ ...primitiveToPart(p, newId('part')), ...(own?.parts[i]?.rules ? { rules: own.parts[i]!.rules } : {}) })),
+    zones: own && zonesAt(own, dims),
     slots,
   })
 }
@@ -567,7 +593,7 @@ const pieceMaterialOf = (shape: Part): Material | undefined => (shape.shape === 
 export function buildAsset(): AssetDef | null {
   const s = d()
   if (!s.parts.length) return null
-  const design = normalise(s.parts)
+  const design = normalise(s.parts, s.zones)
   const usedSlots = new Set(design.parts.map((p) => p.slot))
   const { w, d: depth, h } = design.base
   const existing = s.target.kind === 'edit' ? getAsset(s.target.assetId) : undefined
@@ -575,9 +601,9 @@ export function buildAsset(): AssetDef | null {
   const range = (v: number): [number, number] => [Math.max(0.02, Math.round(v * 30) / 100), Math.round(v * 300) / 100]
   // Pieces of an imported model: the asset keeps the model's file, so projects carry it and the
   // room shows the pieces once it has loaded.
-  const models = designModels(design)
+  const models = designModels(design).filter((h) => catalogModelOf(h) === null)
   const glb = models[0] ? { hash: models[0], bytes: modelBytes(models[0]) } : undefined
-  const slotPieces = (slot: string) => design.parts.filter((p) => p.slot === slot && p.shape.shape === 'mesh')
+  const slotPieces = (slot: string) => design.parts.filter((p) => p.slot === slot && p.shape.shape === 'mesh' && catalogModelOf(p.shape.hash) === null)
   const allowed = (x: DesignSlot): string[] => {
     const pieces = slotPieces(x.slot)
     if (!pieces.length) return [...new Set([x.finish, ...finishFamily(x.finish)])]

@@ -5,6 +5,7 @@
 import { ART, FABRICS, LACQUERS, METALS, POTS, WOODS } from './finishes'
 import type { AssetDef, Category, Dims, Placement, RoomTag } from './types'
 import { d, def, S, slot } from './defs'
+import { MODELS, modelFileFor } from './models'
 import { COLOUR_COPIES, MORE_ITEMS, VARIANTS, type Variant } from './catalogMore'
 
 /** Defaults for slots a model uses but does not offer for editing. */
@@ -273,7 +274,10 @@ const EVERY: CatalogItem[] = [
     if (!base) throw new Error(`Variant ${v.id}: no base item ${v.base}`)
     return [expand(v, base)]
   }),
-]
+].map((a) => {
+  const built = modelFileFor(a.id)
+  return built ? { ...a, built, license: MODELS[built]!.license, attribution: MODELS[built]!.source } : a
+})
 
 /** The starter pack as listed: everything but the colour copies (`COLOUR_COPIES`). */
 export const CATALOG: CatalogItem[] = EVERY.filter((a) => !COLOUR_COPIES.has(a.id))

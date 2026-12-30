@@ -12,7 +12,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "tauri": "tauri",
-    "check-size": "node scripts/check-size.mjs"
+    "check-size": "node scripts/check-size.mjs",
+    "models": "node scripts/build-models.mjs",
+    "sources": "node scripts/sources.mjs",
+    "look": "node scripts/look.mjs"
   },
   "dependencies": {
     "@gltf-transform/core": "4.5.1",

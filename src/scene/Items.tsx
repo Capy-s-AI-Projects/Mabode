@@ -12,8 +12,8 @@ import { dragItems, withGroup } from './itemInteractions'
 import { canPickUp, dragAction, passesThrough, releaseAction } from '../kernel/gestures'
 import { holdToPickUp, isArmed, pressFor, wasClick } from './pressing'
 import { shadowsChanged } from './sceneAccess'
-import { modelKey, modelMeshes, releaseModel, retainModel } from './modelBuilder'
-import { useGlb } from './glbModels'
+import { modelKey, modelMeshes, modelsOf, releaseModel, retainModel } from './modelBuilder'
+import { useModels } from './glbModels'
 import { findCollisions } from './placement'
 
 const currentLevel = () => activeLevel(useDocStore.getState().project)
@@ -43,16 +43,18 @@ function pressedItems(itemId: string) {
   return { ids, selectedIds, selected: ids.every((id) => selectedIds.includes(id)), locked: ids.some((id) => level.items[id]?.locked) }
 }
 
+const NO_MODELS: string[] = []
+
 const ItemModel = memo(function ItemModel({ item, asset, runtime, onWall, clip }: { item: Item; asset: CatalogItem | undefined; runtime: CutRuntime; onWall: boolean; clip?: Plane }) {
   const dims = itemDims(item)
   // Wall items clip with their wall's cutaway; stairs at the ceiling while the floor above is hidden.
   const planes = useMemo(() => (onWall && item.hostId ? runtime.planesFor(item.hostId) : clip ? [clip] : []), [onWall, item.hostId, runtime, clip])
-  // Imported models load in the background; the item shows as a box of its size until then.
-  const glb = useGlb(asset?.glb?.hash)
+  // Models load in the background; the item shows as boxes of its parts' sizes until then.
+  const loaded = useModels(asset ? modelsOf(asset) : NO_MODELS)
   const meshes = useMemo(
     () => (asset ? modelMeshes(asset, dims, item.materialOverrides, planes) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [asset, dims.w, dims.d, dims.h, item.materialOverrides, planes, glb],
+    [asset, dims.w, dims.d, dims.h, item.materialOverrides, planes, loaded],
   )
   const raycast = useMemo(() => (planes[0] ? CutRuntime.clippedRaycast(planes[0]) : undefined), [planes])
   useLayoutEffect(shadowsChanged)

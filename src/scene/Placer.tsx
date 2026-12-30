@@ -18,12 +18,14 @@ import { activeLevel, useDocStore } from '../state/documentStore'
 import { useViewStore, type Placing } from '../state/viewStore'
 import { library } from '../storage/library'
 import { derivedFor } from './derived'
-import { modelGroup } from './modelBuilder'
-import { useGlb } from './glbModels'
+import { modelGroup, modelsOf } from './modelBuilder'
+import { useModels } from './glbModels'
 import { computePose, type Pose } from './placement'
 import { overCanvas, scene, shadowsChanged } from './sceneAccess'
 import { isClick } from '../kernel/gestures'
 import { swallowNextClick } from './pressing'
+
+const NO_MODELS: string[] = []
 
 const defaultY = (a: CatalogItem, p?: Placing) => ((p?.placement ?? a.placement) === 'wall' ? (a.mountHeight ?? 1.2) : 0)
 
@@ -89,12 +91,12 @@ export function Placer() {
   /** The last pointer position, so turning the ghost (R) shows at once. */
   const lastRef = useRef<PointerEvent | null>(null)
   const asset = placing ? getAsset(placing.assetId) : undefined
-  const glb = useGlb(asset?.glb?.hash)
+  const loaded = useModels(asset ? modelsOf(asset) : NO_MODELS)
   const params = placing?.params
   const overrides = placing?.materialOverrides
   const ghost = useMemo(
     () => (asset ? modelGroup(asset, dimsOf(asset, params ? { assetId: asset.id, params } : undefined), overrides) : null),
-    [asset, params, overrides, glb], // eslint-disable-line react-hooks/exhaustive-deps
+    [asset, params, overrides, loaded], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   useEffect(() => {
