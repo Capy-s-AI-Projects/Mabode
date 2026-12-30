@@ -7,7 +7,7 @@ import { useEffect, useMemo } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl, Grid } from '@react-three/drei'
 import { AlertTriangle, Loader2, RotateCcw, RotateCw, Upload, X } from 'lucide-react'
-import { MeshStandardMaterial, Vector3, type PerspectiveCamera } from 'three'
+import { MeshStandardMaterial, NeutralToneMapping, Vector3, type PerspectiveCamera } from 'three'
 import { CATEGORY_LABELS } from '../catalog/manifest'
 import type { Category, Placement } from '../catalog/types'
 import { Environment } from '../designer/DesignerScene'
@@ -76,16 +76,16 @@ function Preview() {
 
   if (!posed || !root) return null
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ position: [2, 1.6, 3], fov: 35, near: 0.01, far: 200 }}>
-      <color attach="background" args={['#eeece8']} />
-      <Environment />
-      <directionalLight position={[-2, 4, 3]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004}>
+    <Canvas shadows dpr={[1, 2]} gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: 1 }} camera={{ position: [2, 1.6, 3], fov: 35, near: 0.01, far: 200 }}>
+      <color attach="background" args={['#cbc7c0']} />
+      <Environment strength={0.58} />
+      <directionalLight position={[-2, 4, 3]} intensity={1.9} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.012}>
         <orthographicCamera attach="shadow-camera" args={[-largest * 1.5, largest * 1.5, largest * 1.5, -largest * 1.5, 0.1, 30]} />
       </directionalLight>
-      <Grid infiniteGrid cellSize={0.1} cellThickness={0.6} sectionSize={1} sectionThickness={1} cellColor="#d5d1ca" sectionColor="#b9b3aa" fadeDistance={30} position={[0, -0.0005, 0]} />
+      <Grid infiniteGrid cellSize={0.1} cellThickness={0.6} sectionSize={1} sectionThickness={1} cellColor="#b9b4ac" sectionColor="#a19b92" fadeDistance={30} position={[0, -0.0005, 0]} />
       <mesh rotation-x={-Math.PI / 2} position-y={-0.001} receiveShadow>
         <planeGeometry args={[60, 60]} />
-        <shadowMaterial opacity={0.18} />
+        <shadowMaterial opacity={0.28} />
       </mesh>
       <group matrix={posed.matrix} matrixAutoUpdate={false}>
         <primitive object={root} />
