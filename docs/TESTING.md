@@ -188,3 +188,16 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] Browser build with a home from before: it is in *Your homes* and opens
 - [ ] Browser build: rename, duplicate, delete and *Undo*; *Download as a file*, then open that file
       in the desktop app, and a desktop file in the browser
+
+## Doors and windows (2026-12-30)
+
+- [ ] Build, Door: every type shows its picture; put in a sliding door, a garage door and an archway,
+      and walk through each
+- [ ] The same with a round and an arched window; the wall finish runs neatly round them
+- [ ] In Walk view look at a door and a window from close by, on both sides: handles, hinges, trim,
+      window board
+- [ ] Open and shut each type: it moves smoothly, and the light in the room follows
+- [ ] Change a door's type, top, glass, bars and colours; each is one undo
+- [ ] Turn a sliding, a barn and a double door round (*Other side*, *Other way*, *Swing side*); Plan
+      view and the PDF floor plan show the same
+- [ ] A home saved before this version opens with panelled doors and casement windows
