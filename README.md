@@ -24,13 +24,13 @@ designer, or import a model (GLB, glTF, OBJ, FBX or STL).
 **Walk through.** Pick a spot on the plan and drop in at eye height. Look around with the mouse and
 walk with W A S D; click a spot to walk there, through doorways and around the furniture.
 
-![Walking through the living room](docs/images/walk.jpg)
+![The living room at eye height, in Realistic](docs/images/walk.jpg)
 
 **Light.** Set the time of day and which way is north, and the sun, sky and shadows follow. In the
 evening the lamps come on. *Realistic* works out how light bounces round your rooms, for soft shadows
 and reflections.
 
-![The same flat at night, lit by its lamps](docs/images/night.jpg)
+![The same room in the evening, lit by its lamp](docs/images/night.jpg)
 
 **Share.** Save a 4K image of any view, the floor plan as a PDF at a proper scale with room names,
 areas and dimensions, or the item list as a spreadsheet.
