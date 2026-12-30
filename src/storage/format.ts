@@ -9,7 +9,7 @@ import { DEFAULT_LIGHT, FORMAT, FORMAT_VERSION, type Level, type LightSettings, 
 import type { AssetDef } from '../catalog/types'
 import { newId } from '../kernel/ids'
 import { restack } from '../kernel/levels'
-import { LOOK_KEYS, readLook } from '../kernel/openings'
+import { canMove, LOOK_KEYS, readLook } from '../kernel/openings'
 import { DEFAULT_ROOF } from '../kernel/roof'
 
 export class ProjectFormatError extends Error {}
@@ -83,6 +83,8 @@ export function parseProject(json: string): Project {
       const look = readLook(o as unknown as Record<string, unknown>, o.kind === 'window' ? 'window' : 'door')
       for (const k of LOOK_KEYS) delete o[k]
       Object.assign(o, look)
+      // An opening without a door has nothing to shut, and must stay walkable.
+      if (o.closed && !canMove(o)) delete o.closed
     }
     for (const [id, it] of Object.entries(level.items)) {
       if (!isObj(it) || !isObj(it.position)) {

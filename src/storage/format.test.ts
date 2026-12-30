@@ -80,6 +80,12 @@ describe('doors and windows in project files', () => {
     expect(some(back, 'door')).not.toHaveProperty('style')
   })
 
+  it('never shut an opening without a door', () => {
+    const p = house()
+    Object.assign(some(p, 'door'), { style: 'open', closed: true })
+    expect(some(parseProject(serializeProject(p)), 'door')).not.toHaveProperty('closed')
+  })
+
   it('drop looks that make no sense, and openings without a size', () => {
     const raw = JSON.parse(serializeProject(house()))
     const p = parseProject(JSON.stringify(raw))

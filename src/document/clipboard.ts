@@ -325,6 +325,7 @@ function readOpening(x: unknown): Opening | null {
   const height = num(x.height, 0.1, 20)
   const sill = num(x.sill, 0, 20)
   if (width === undefined || height === undefined || sill === undefined) return null
+  const look = readLook(x, x.kind)
   return {
     id: 'copied',
     wallId: 'copied',
@@ -335,8 +336,8 @@ function readOpening(x: unknown): Opening | null {
     sill: x.kind === 'door' ? 0 : sill,
     flipSide: x.flipSide === true,
     flipHinge: x.flipHinge === true,
-    ...(x.closed === true ? { closed: true } : {}),
-    ...readLook(x, x.kind),
+    ...(x.closed === true && look.style !== 'open' ? { closed: true } : {}),
+    ...look,
   }
 }
 
