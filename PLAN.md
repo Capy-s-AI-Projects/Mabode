@@ -74,7 +74,7 @@ Stairs keep being built by code, since their steps follow from their height, but
 |---|---|
 | Triangles | up to 6k for small things, 15k for most furniture, 25k for a bed, big sofa or plant |
 | File | 150 KB on average, 35 MB for all |
-| Checks (`scripts/check-models.mjs`, on every push) | size matches the catalog, slots exist, budgets, front faces +z, stands on the floor, licence recorded |
+| Checks (`src/catalog/models.test.ts`, on every push) | size matches the catalog, slots exist, budgets, front faces +z, stands on the floor, licence recorded |
 
 ## 5. Finishes
 
@@ -139,9 +139,9 @@ Still four modes, still no new top-level panels (`docs/DESIGN.md §14`).
 
 ## 10. Budgets
 
-| | Today | Target |
+| | Version 0.2 | Target |
 |---|---|---|
-| Draw calls, sample flat | about 450 | 250 |
+| Draw calls, sample flat | about 450 (215 now) | 250 |
 | Frame time while turning, M2 Air, Balanced | unknown | under 16 ms |
 | Graphics memory, furnished flat | small | 350 MB standard, 700 MB Realistic |
 | Light bake, sample flat, M2 Air | – | first result 2 s, finished 15 s |
@@ -167,7 +167,20 @@ splitting it up costs more than it saves.
 ### Status
 
 - [x] Audit and this plan
-- [ ] A · [ ] B · [ ] C · [ ] D · [ ] E · [ ] F · [ ] G · [ ] H
+- [x] **A** Model format, textures, loader, Blender kit and four finished examples (three-seat sofa, wooden
+      chair, sideboard, fiddle-leaf fig); [`docs/MODELLING.md`](docs/MODELLING.md) explains how to make more
+- [ ] **B** Every other catalog item and finish. **Waiting for the go-ahead to use a fleet.** Until then
+      they are the shapes made by code, better lit than before; 13 materials are scanned ones
+- [x] **C** Light, sky, doors and windows, room details; the sample flat takes 215 draw calls
+- [x] **D** Walk view (built and tested here in a browser; the macOS hook still has to be tried on a Mac)
+- [x] **E** Realistic mode
+- [x] **F** Everything in §8: doors, windows, garden, roofs, curved walls, columns, ceilings, trim, beams,
+      lamps, own pictures, 37 new items, copy and paste, several homes in the browser
+- [x] **G** Interface: panels, dark theme, keyboard, tips, floor plan PDF
+- [ ] **H** Old homes are checked by a test. Seeing every item up close and in a room comes after B
+
+**Still to measure on a real Mac:** frame time, memory, and how long Realistic takes. The computer this was
+built on has no graphics card, so those numbers mean nothing there.
 
 ## 12. Not planned
 

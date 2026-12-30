@@ -61,7 +61,8 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] Light: Evening, then Night; lamps glow; turn north and watch the sun move
 - [ ] Export the image, the floor plan PDF (check the scale bar with a ruler) and the item list
 - [ ] Designer: round the corners of a thin board; resize a placed design with turned parts
-- [ ] First launch (or project menu → Show tips): three tips; opening Furnish and selecting an item move them on
+- [ ] First launch (or project menu → Show tips): four tips; opening Furnish, selecting an item and
+      starting a walk move them on
 - [ ] Search "bunk", "piano", "parasol", "fireplace", "treadmill"; filter by Outdoor and by Gym and music
 - [ ] `npm run tauri build`, then open the built `.app` / `.dmg` (unsigned; see [Releasing](RELEASING.md))
 
@@ -226,3 +227,34 @@ On a Mac, in the desktop app (`npx tauri dev`), with a trackpad and then a mouse
 - [ ] Turn a sliding, a barn and a double door round (*Other side*, *Other way*, *Swing side*); Plan
       view and the PDF floor plan show the same
 - [ ] A home saved before this version opens with panelled doors and casement windows
+
+## Light and Realistic (2026-12-30)
+
+- [ ] Sample flat, Walk, Realistic on: a first version shows within a few seconds, then it gets cleaner.
+      Note how long it takes and whether the Mac gets warm
+- [ ] Turn and walk with Realistic on: as smooth as without it
+- [ ] Walls and ceilings are even, without clouds or spots, at noon and in the evening
+- [ ] Drag the time of day from morning to night: sun, sky and lamps follow
+- [ ] Move a sofa with Realistic on: its shadow is worked out again after you let go
+- [ ] Two rooms, one with its lamp off: no light comes through the wall
+- [ ] Select a lamp: switch, brightness and bulb colour change only that lamp
+- [ ] Save an image with Realistic on: it looks like the screen
+- [ ] Activity Monitor: memory with the two-storey house and Realistic on; no processor time when idle
+
+## Building and garden (2026-12-30)
+
+- [ ] Bend a wall, put a door and a window on it, bend it more: both stay on it; walk through the door
+- [ ] Give a room a classic cornice, beams and a wooden ceiling, then look up in Walk
+- [ ] Lay a terrace with a path across it, a fence, a hedge and trees; stretch each one
+- [ ] Light → *Outside*: each of the four, by day and at night
+- [ ] Put your own photo in a picture frame; save, reopen: it is still there
+- [ ] Open a home saved with version 0.2: everything is there, in its own colours
+- [ ] Floor plan PDF in Preview: furniture symbols, room names and sizes are easy to read; print one and
+      check the scale with a ruler
+
+## Keyboard and dark panels (2026-12-30)
+
+- [ ] `Tab` goes through every control with a visible ring; `P` switches 3D and Plan
+- [ ] Open `⌘K`, the `?` sheet and the designer: `Tab` stays inside, `Esc` closes, the focus goes back
+- [ ] Project menu → *Appearance* → *Dark*: every panel, menu and sheet is easy to read
+- [ ] Designer and import window: white furniture stands out from the backdrop

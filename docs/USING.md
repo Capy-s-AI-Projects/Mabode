@@ -48,8 +48,13 @@ architect's plan. *Draw it yourself* on the start screen opens here with the Wal
 - Select a door or window to change its type, size, which way it opens, the top (straight, glass
   above, an arch), its glass and bars, the trim round it, and the colours of the door, frame and
   handles. What is offered depends on the type. Changing the type keeps your colours.
+- *Curve* in a wall's panel bends it, up to a half circle; doors and windows can go anywhere along it.
+  *Height* makes a half-height wall.
 - Click a room's floor to select the whole room: drag its side handles to stretch it (only that side
   moves), the centre handle to move it, or type its width and depth. Furniture inside comes along.
+- *Ceiling and trim* in a room's panel has the skirting boards, cornice, beams and the ceiling's
+  finish. Skirting shows everywhere; the others show in Walk.
+- Columns, railings and corner kitchen units are in the catalog (Furnish).
 
 **Furnish mode** (`C`). Search the catalog (synonyms and typos are fine: "couch", "wardobe"),
 filter by room, type or "fits in" width. Click an item to pick it up: it follows the pointer, `R`
@@ -74,6 +79,14 @@ the scene:
 - `R` rotates 90°, arrows nudge 5 cm (`Shift` 1 cm; pictures and other wall items slide along
   their wall), `⌘D` duplicates, `⌘G` groups, `⇧⌘G` ungroups, `⌘L` locks and unlocks. Overlapping
   furniture is outlined red. In Plan view every piece of furniture has a thin outline.
+
+**Garden.** Paving, decking, gravel, setts, a path, flower beds and a pool are in Furnish → *Ground*;
+fences, hedges, trees, a pergola, a shed, a barbecue and more in *Garden*. Stretch them with the white
+handles: one fence or terrace can run the whole length of the garden. What lies beyond is under Light →
+*Outside*: garden, plain, town or coast.
+
+**Your own pictures.** Select a picture frame and choose a photo from your computer. It is saved with the
+home.
 
 **Copy and paste.** `⌘C` copies the selected furniture, or a selected door or window, `⌘X` cuts it
 and `⌘V` pastes it where the pointer is: furniture on the floor, pictures on the wall, a lamp on the
@@ -103,7 +116,14 @@ fabric · Oatmeal"); click it to change it. A selected room changes its floor or
 painted at once. Clicking furniture here selects it to change its materials, without moving it.
 
 **Light mode** (`L`). Slide the time of day (or pick Morning, Midday, Evening, Night) and set which way
-north points; the sun, sky and shadows follow. Lamps light up after sunset, or always, or never.
+north points; the sun, sky and shadows follow. Lamps light up after sunset, or always, or never. Select
+a lamp to give it its own switch, brightness and bulb colour.
+
+**Realistic.** The switch beside 3D, Plan and Walk works out how light really falls in your rooms: soft
+shadows, light bouncing off walls and floors, reflections and finer materials. A first version shows
+after a moment and gets cleaner while you look; the small ring on the switch shows how far it is. After a change it is
+worked out again. It looks best in Walk, and pictures you save use it too. Turn it off while you are
+rearranging a lot, or if your computer gets warm.
 
 **Walk view.** Top bar → Walk switches to a top-down plan; click where you want to stand and you
 drop in there (`Esc` cancels), facing into the room, the way with the most to see.
@@ -173,6 +193,12 @@ the floor plan PDF and the item list follow. Whatever the setting, you can type 
 `12'6"`, `12ft 6in` or `150in`; a plain number is read in the project's units. In feet and inches
 dragging snaps to an inch. New homes start in the units of where your computer is set to.
 
+**Light or dark.** Project menu → *Appearance*: light, dark, or the same as your computer. Your home keeps its
+colours either way.
+
+**Without a mouse.** `Tab` goes from one control to the next, `Enter` or `Space` uses it and `Esc` closes
+what is open. `⌘K` does the rest.
+
 **Editing.** `⌘Z` / `⇧⌘Z` (Ctrl+Z / Ctrl+Y), `Delete` removes the selection, `Esc` puts down a
 tool or paint, then deselects. `?` shows every control. `⌘K` finds any action, room or piece of
 furniture by typing.
@@ -193,7 +219,8 @@ stays open until its changes are saved or downloaded. Clearing the browser's dat
 clears the homes too, so download the ones you care about.
 
 **Files.** `⌘S` names a home and saves it as a file you choose (*Save as*), `⌘O` opens one. **Export** (top right) saves an
-image of the view (4K PNG), the floor plan (PDF at a standard scale, a page per floor) or the item
+image of the view (4K PNG), the floor plan (PDF at a standard scale, a page per floor, on A4 or A3, or on
+Letter or Tabloid with feet and inches) or the item
 list (CSV, with a floor column in a home with several); in Plan
 view the floor plan comes first. Recent projects
 and version history are in the project menu. `` ` `` toggles the cutaway debug overlay.

@@ -28,21 +28,29 @@ Needs Node 22+ and a Rust toolchain. On Windows, WebView2 ships with Windows 10/
 | `src/ui/` | Floating chrome: top bar, mode rail, drawers, inspector, view bar, start screen, tips |
 | `src/designer/` | The furniture designer |
 | `src/import/` | Model import: parsing, normalising, optimising in a worker |
-| `src/export/` | Image, floor plan PDF (a small PDF writer) and item list export |
+| `src/bake/` | The light solver: rays, probes and light maps, run in web workers. Pure |
+| `src/export/` | Image, floor plan PDF (a small PDF writer, plan symbols for furniture) and item list export |
+| `assets/` | What the catalog's models and materials are made with (Blender scripts, texture tools) and where they come from (`SOURCES.md`) |
 | `src-tauri/` | Rust shell: atomic `.mabode` writes, drafts, recent projects, version history, file association, library index (SQLite + full-text search) |
 
 ## The catalog
 
-The starter pack (259 items in 16 categories) is generated from parameters
-(`src/catalog/generators.ts` and `generatorsMore.ts`, built from the shapes in `parts.ts`). Each
-entry in `manifest.ts` or `catalogMore.ts` has real dimensions, a placement type, material slots and
+The starter pack has 296 items. Most are generated from parameters (`src/catalog/generators.ts`,
+`generatorsMore.ts` and `generatorsBuild.ts`, built from the shapes in `parts.ts`); some are models made
+in Blender (`public/models/`, listed in `src/catalog/models/`; see [Modelling](MODELLING.md)). Each
+entry in `manifest.ts`, `catalogMore.ts` or `catalogBuild.ts` (building parts and garden) has real dimensions, a placement type, material slots and
 a licence (CC0, made by this project); `catalogMore.ts` also lists variants of existing items (other
-sizes and finishes), which `manifest.ts` expands. Models are built at runtime and merged per material slot; textures (wood, fabric,
-marble, tiles…) are drawn procedurally, so nothing is downloaded. On desktop the manifest is synced
+sizes and finishes), which `manifest.ts` expands. Models are built at runtime and merged per material slot. Materials are scanned surfaces
+where there is one (`public/textures/`, `src/scene/textures.ts`) and drawn by code otherwise; all of them
+come with the app.
+Ids, slots and sizes in `src/catalog/released.json` are in people's saved homes, so a test checks that
+none goes missing. The pictures in the Furnish drawer are files (`public/thumbs/`): run
+`npm run thumbnails` after changing how an item looks. On desktop the manifest is synced
 into `library/index.sqlite` in app data (full-text search, favourites, recently used); the browser
 build runs the same search rules in memory.
 
-To review every model at once, open `/catalog-gallery.html` on the dev server (`?filter=bed`,
+`npm run look` takes pictures of chosen items for checking them, and
+to review every model at once, open `/catalog-gallery.html` on the dev server (`?filter=bed`,
 `?filter=piano|guitar`, `?size=160&cols=3`); it is a development page and not part of the app build.
 
 ## Clicks, drags and getting around
@@ -137,6 +145,31 @@ and writes the same `.mabode` zip as the desktop app.
   `src/scene/light/shading.ts` (`litRoomAt`, `litRoomLight`, `litOutdoors`), so change them together.
 - Light through an opening is `lightThrough`: an open door lets all of it in, glass its share, a shut
   solid door none.
+
+## Light
+
+- `src/bake/` is the solver (`docs/DESIGN.md §15.1`). `light.ts` works out probes and light maps,
+  `bvh.ts` traces rays, `roomMap.ts` says which room a point is in, `denoise.ts` smooths. It knows
+  nothing of three.js, so it is tested against sums done by hand and by brute force.
+- `src/scene/light/collect.ts` reads the home into triangles, windows and lamps. `baker.ts` keeps the
+  probes up to date in one worker; `refine.ts` makes the light maps for Realistic with up to four
+  (`PASSES` × `RAYS` per spot). `charts.ts` packs the maps into one texture.
+- `src/scene/light/shading.ts` changes how every standard material is lit. A new material needs nothing
+  special, as long as it is a `MeshStandardMaterial`.
+- When a wall looks cloudy, find what the rare bright rays hit (usually something small in the sun) and
+  make it a light in `findSills` or among the sunny spots, rather than adding passes.
+
+## Curved walls, trims and garden
+
+- `src/kernel/curve.ts` lays a curve out as short walls and keeps it in `Level.curves`;
+  `openingSpots.ts` says where along it a door or window can go.
+- `src/kernel/trims.ts` runs skirting and cornices round a room; `src/scene/Trims.tsx` draws them.
+- `src/scene/Ground.tsx` is the ground near the home, `src/scene/light/sky.ts` all that is beyond it.
+
+## Sheets and keys
+
+A sheet that covers the app spreads `useDialogFocus()` (`src/ui/dialogFocus.ts`) on its outer element:
+the focus goes in, stays in and goes back. `Tab` belongs to the browser; do not use it as a shortcut.
 
 ## How the cutaway works
 

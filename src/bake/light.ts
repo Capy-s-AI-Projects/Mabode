@@ -29,7 +29,6 @@ const REACH = 3
 /** Low-discrepancy points: the k-th of a sequence that fills a square evenly. */
 const r2 = (k: number, a: number, b: number): [number, number] => [(a + k * 0.7548776662466927) % 1, (b + k * 0.5698402909980532) % 1]
 
-/** The same directions turned as a whole, differently for each pass, so passes add new information. */
 /** A number between 0 and 1 that looks random but is always the same for these four. */
 function mix(a: number, b: number, c: number, d: number): number {
   let h = (Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b) ^ Math.imul(c + 1, 0xc2b2ae35) ^ Math.imul(d + 1, 0x27d4eb2f)) | 0
@@ -38,6 +37,7 @@ function mix(a: number, b: number, c: number, d: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296
 }
 
+/** The same directions turned as a whole, differently for each pass, so passes add new information. */
 function turned(dirs: Float32Array, pass: number): Float32Array {
   // About the vertical, then about a level axis, by steps that never repeat.
   const a = pass * 2.399963
