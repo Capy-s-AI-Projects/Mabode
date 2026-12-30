@@ -56,7 +56,30 @@ To review every model at once, open `/catalog-gallery.html` on the dev server (`
   events are classified by `src/kernel/wheel.ts` (pinch zooms, a trackpad slides, a wheel zooms);
   WebKit's `gesture*` events give pinch and twist on the Mac. Zooming is handed back to
   camera-controls as a plain wheel event so it keeps zooming toward the cursor.
+- Walk view has its own input, so none of the above applies there (next section).
 - `src/state/changeNotices.ts` turns every new undo step into a notice with Undo.
+
+## Walk view
+
+- `src/kernel/walk.ts` (what is solid, sliding, route finding, stair heights) and
+  `src/kernel/motion.ts` (speeding up and slowing down, following a route, when a door opens) are the
+  maths: pure and tested.
+- `src/scene/WalkControls.tsx` joins a walk to the scene and moves the camera. Its parts are in
+  `src/scene/walk/`: `look.ts` (who has the mouse), `input.ts` (mouse, trackpad, keys), `walker.ts`
+  (one step of the walk), `world.ts` (each floor as the walker meets it, kept until the floor
+  changes), `Marker.tsx` (the ring), `Overhead.tsx` (ceilings, left out on the way in).
+- `src/ui/walk/` is the screen. The two sides share `src/state/walkStore.ts`; settings are in
+  `navStore`, and doors opened on a walk in `src/state/walkDoors.ts`. The time of day uses the same
+  code as Light mode (`src/ui/lightControls.ts`).
+- The walker keeps a floor of its own (`useWalk.levelId`). The active level changes only on
+  leaving, and heights in the scene are measured from the active level: add `lift()`.
+- `useFrame` asks for the next frame only when `Walker.advance`, the ring or the way in is still
+  moving. If you add something that moves, add it to `busy`; check that
+  `mabode.scene().gl.info.render.frame` stands still when you do.
+- Pointer Lock needs a click or key press shortly before, and browsers refuse it for about a second
+  after `Esc`. Playwright's small headless browser always refuses; use `channel: 'chromium'`.
+- `src-tauri/src/pointer_lock.rs` is macOS only and uses a private WebKit method, so check it after
+  updating wry. The dev console says `[walk] mouse: locked`, `held` or `free`.
 
 ## Copy and paste
 

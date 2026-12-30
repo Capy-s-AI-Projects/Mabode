@@ -10,7 +10,7 @@
  * overhead and swings down to where the user left the orbit.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl } from '@react-three/drei'
 import { Box3, OrthographicCamera, PerspectiveCamera, Sphere, Vector3 } from 'three'
 import type { Item } from '../document/types'
@@ -20,6 +20,8 @@ import { outlinesOf } from '../kernel/levels'
 import { buildRoof } from '../kernel/roof'
 import { useViewStore } from '../state/viewStore'
 import { usePlot, type Derived } from './derived'
+import { reducedMotion } from '../state/walkStore'
+import { ease } from '../kernel/motion'
 import { configureControls, fitSphere, flyTo } from './navigation'
 import { getAsset } from '../catalog/assets'
 
@@ -141,12 +143,27 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
         const c = ref.current
         if (st.view !== 'walk' || prev.view === 'walk' || !c) return
         const target = c.getTarget(new Vector3())
-        const plan = activeRef.current === 'ortho'
+        // (Leaving Plan before the swing up had finished counts as Plan too.)
+        const plan = prev.view === 'plan'
         const position = plan ? target.clone().add(orbitOffset.current) : c.getPosition(new Vector3())
         orbit.current = { position, target, plan }
+        // The way in starts from what the plan showed, seen through the other camera.
+        if (activeRef.current === 'ortho') {
+          const showing = (ortho.top - ortho.bottom) / ortho.zoom
+          persp.position.set(ortho.position.x, target.y + showing / (2 * Math.tan((persp.fov * Math.PI) / 360)), ortho.position.z)
+          persp.quaternion.copy(ortho.quaternion)
+        }
       }),
-    [orbit],
+    [orbit, ortho, persp],
   )
+
+  // Back from a walk, the wider view it had narrows on the way out.
+  useFrame((state, dt) => {
+    if (walking || persp.fov === FOV) return
+    persp.fov = Math.abs(persp.fov - FOV) < 0.05 || reducedMotion() ? FOV : ease(persp.fov, FOV, 6, Math.min(dt, 0.1))
+    persp.updateProjectionMatrix()
+    state.invalidate()
+  })
 
   // Keep the pivot boundary in step with the home as walls are drawn.
   useEffect(() => {
@@ -174,7 +191,7 @@ export function CameraRig({ derived, orbit }: { derived: Derived; orbit: RefObje
       const ahead = eye.clone().add(persp.getWorldDirection(new Vector3()).multiplyScalar(2))
       void c.setLookAt(eye.x, eye.y, eye.z, ahead.x, ahead.y, ahead.z, false)
       const back = orbit.current
-      if (back) void c.setLookAt(back.position.x, back.position.y, back.position.z, back.target.x, back.target.y, back.target.z, view === '3d')
+      if (back) void c.setLookAt(back.position.x, back.position.y, back.position.z, back.target.x, back.target.y, back.target.z, view === '3d' && !reducedMotion())
       if (view === '3d') return
     }
     if (view === 'plan' && active === 'persp') {

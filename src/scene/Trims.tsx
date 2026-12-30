@@ -86,7 +86,8 @@ function beams(room: Room, inner: readonly Vec2[], height: number): BufferGeomet
   return merged
 }
 
-export function Trims({ derived, ceilings }: { derived: Derived; ceilings: boolean }) {
+/** Skirting (`low`), or cornices and beams, which are only shown together with the ceilings. */
+export function Trims({ derived, low, ceilings }: { derived: Derived; low?: boolean; ceilings?: boolean }) {
   const scope = useLevelScope()
   const level = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId))
   const { vertices, walls, wallHeight } = level
@@ -127,9 +128,7 @@ export function Trims({ derived, ceilings }: { derived: Derived; ceilings: boole
   useEffect(() => () => [...meshes.low, ...meshes.high, ...meshes.wood].forEach((m) => m.geometry.dispose()), [meshes])
   return (
     <group>
-      {meshes.low.map((m) => (
-        <mesh key={m.finish} geometry={m.geometry} material={materialFor(m.finish)} receiveShadow raycast={() => null} />
-      ))}
+      {low && meshes.low.map((m) => <mesh key={m.finish} geometry={m.geometry} material={materialFor(m.finish)} receiveShadow raycast={() => null} />)}
       {ceilings && meshes.high.map((m) => <mesh key={m.finish} geometry={m.geometry} material={materialFor(m.finish)} receiveShadow raycast={() => null} />)}
       {ceilings && meshes.wood.map((m, i) => <mesh key={i} geometry={m.geometry} material={materialFor(m.finish)} castShadow receiveShadow raycast={() => null} />)}
     </group>

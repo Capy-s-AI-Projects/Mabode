@@ -11,6 +11,7 @@ const SCROLL_KEY = 'mabode:scroll'
 const TRACKPAD_KEY = 'mabode:trackpad-seen'
 const QUALITY_KEY = 'mabode:quality'
 const REALISTIC_KEY = 'mabode:realistic'
+const WALK_KEY = 'mabode:walk'
 
 /**
  * How hard the 3D view works. Sharp renders at the screen's full resolution; Balanced (the default)
@@ -32,6 +33,46 @@ function write(key: string, value: string) {
   } catch {
     // Without storage the choice lasts until the app closes; harmless.
   }
+}
+
+/** How Walk view feels to you (docs/DESIGN.md §4.4). */
+export interface WalkSettings {
+  /** How far the view turns for a movement of the mouse; 1 is the default. */
+  sensitivity: number
+  /** Moving the mouse forward looks down instead of up. */
+  invert: boolean
+  /** Height of the eyes above the floor, in metres. */
+  eye: number
+  /** How much you see at once: the upright angle of view, in degrees. */
+  fov: number
+  /** A light movement of the head while walking. */
+  headMovement: boolean
+  /** The little plan in the corner. */
+  map: boolean
+  /** The first-time hint has done its job. */
+  hintSeen: boolean
+}
+
+export const WALK_DEFAULTS: WalkSettings = { sensitivity: 1, invert: false, eye: 1.6, fov: 60, headMovement: false, map: true, hintSeen: false }
+export const WALK_LIMITS = { sensitivity: [0.25, 3], eye: [0.8, 2], fov: [45, 80] } as const
+
+/** What was stored, with anything missing or odd set right. */
+export function readWalkSettings(text: string | null): WalkSettings {
+  const out: WalkSettings = { ...WALK_DEFAULTS }
+  try {
+    const raw = JSON.parse(text ?? '{}') as Record<string, unknown> | null
+    for (const k of ['sensitivity', 'eye', 'fov'] as const) {
+      const v = raw?.[k]
+      if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.min(WALK_LIMITS[k][1], Math.max(WALK_LIMITS[k][0], v))
+    }
+    for (const k of ['invert', 'headMovement', 'map', 'hintSeen'] as const) {
+      const v = raw?.[k]
+      if (typeof v === 'boolean') out[k] = v
+    }
+  } catch {
+    // Unreadable: start from the defaults.
+  }
+  return out
 }
 
 /** A camera position to go back to after jumping somewhere (double-click, Go to room, F). */
@@ -58,6 +99,8 @@ interface NavState {
   setScroll: (s: ScrollSetting) => void
   markTrackpadSeen: () => void
   setBack: (pose: CameraPose | null) => void
+  walk: WalkSettings
+  setWalk: (change: Partial<WalkSettings>) => void
 }
 
 const savedScroll = read(SCROLL_KEY)
@@ -93,4 +136,10 @@ export const useNavStore = create<NavState>((set, get) => ({
     set({ trackpadSeen: true })
   },
   setBack: (back) => set({ back }),
+  walk: readWalkSettings(read(WALK_KEY)),
+  setWalk: (change) => {
+    const walk = { ...get().walk, ...change }
+    write(WALK_KEY, JSON.stringify(walk))
+    set({ walk })
+  },
 }))

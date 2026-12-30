@@ -8,6 +8,7 @@ import { useDerived } from './derived'
 import { Ceilings, Floors } from './Floors'
 import { Ground } from './Ground'
 import { WalkControls, WalkPicker } from './WalkControls'
+import { Overhead } from './walk/Overhead'
 import { Atmosphere, RoomLight, Sun } from './Lighting'
 import { useViewStore } from '../state/viewStore'
 import { activeLevel, useDocStore } from '../state/documentStore'
@@ -61,7 +62,7 @@ function Scene() {
         <PlanGrid bounds={derived.bounds} />
       </group>
       <Floors rooms={derived.rooms} />
-      <Trims derived={derived} ceilings={walking} />
+      <Trims derived={derived} low />
       <OtherLevels />
       <Walls runtime={runtime} derived={derived} />
       <Openings runtime={runtime} />
@@ -69,7 +70,10 @@ function Scene() {
       <HintMarkers />
       {walking ? (
         <>
-          <Ceilings rooms={derived.rooms} height={wallHeight} />
+          <Overhead>
+            <Ceilings rooms={derived.rooms} height={wallHeight} />
+            <Trims derived={derived} ceilings />
+          </Overhead>
           <WalkControls derived={derived} orbit={orbit} />
         </>
       ) : (

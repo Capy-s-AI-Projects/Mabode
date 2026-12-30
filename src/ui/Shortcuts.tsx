@@ -47,6 +47,19 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
     ],
   },
   {
+    title: 'Walking',
+    rows: [
+      ['Mouse or two fingers', 'Look around (drag if the cursor shows)'],
+      ['W\u00a0A\u00a0S\u00a0D or ↑ ↓', 'Walk (with Shift, faster)'],
+      ['← →', 'Turn'],
+      ['Click or Space', 'Go to the ring · open or shut a door'],
+      ['Mouse wheel or pinch', 'Step forward and back'],
+      ['M · P', 'Map · save a photo'],
+      ['Tab', 'To the bar at the bottom'],
+      ['Esc', 'Get the cursor back; again to leave'],
+    ],
+  },
+  {
     title: 'Furniture',
     rows: [
       ['Click', 'Select'],

@@ -12,6 +12,8 @@ import { scene } from '../scene/sceneAccess'
 import { stats } from '../scene/light/baker'
 import { useLightMaps } from '../scene/light/charts'
 import { walkFrom } from '../scene/WalkControls'
+import { useWalk } from '../state/walkStore'
+import { useWalkDoors } from '../state/walkDoors'
 
 declare global {
   interface Window {
@@ -23,4 +25,4 @@ window.mabode = {
   /** Frames drawn so far, to see that nothing is drawn while nothing changes. */
   frames: () => scene()?.gl.info.render.frame ?? 0,
   scene,
-  useDocStore, activeLevel, useNavStore, useViewStore, derivedFor, EXPOSURE, LIT, useLightMaps, stats, walkFrom }
+  useDocStore, activeLevel, useNavStore, useViewStore, derivedFor, EXPOSURE, LIT, useLightMaps, stats, walkFrom, useWalk, useWalkDoors }
