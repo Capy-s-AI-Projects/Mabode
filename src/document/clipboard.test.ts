@@ -4,10 +4,11 @@ import type { AssetDef } from '../catalog/types'
 import { axes, overlaps, wallFaces } from '../kernel/placement'
 import { pointInPolygon } from '../kernel/polygon'
 import { derivedFor } from '../scene/derived'
-import { planOpening, planPaste, type Aim } from '../scene/pasting'
+import { middleOf, planOpening, planPaste, type Aim } from '../scene/pasting'
 import { activeLevel, useDocStore } from '../state/documentStore'
 import { clipItems, clipOpening, freshItems, isFinish, parseClip, readUserAsset, serializeClip, type ItemsClip } from './clipboard'
 import { cmdAddRectangle, cmdGroupItems, cmdPaintRoomWalls, cmdPasteItems, cmdPasteOpening, cmdSetItemLooks, cmdUpdateItem, itemBox, placementOf } from './commands'
+import { cmdAddFloor } from './levelCommands'
 import { cmdPasteRoomLook, lookFor, lookOfItem, lookOfRoom } from './look'
 import { emptyProject, sampleProject } from './sampleHome'
 import type { Item } from './types'
@@ -116,6 +117,31 @@ describe('pasting furniture', () => {
     const chairs = Object.values(level().items).filter((i) => i.assetId === 'chair-wood').slice(0, 2).map((c) => c.id)
     doc().apply('Group', cmdGroupItems(chairs, 'g-old'))
     expect(freshItems(clip(chairs[0]!).items)[0]!.groupId).toBeUndefined()
+  })
+
+  it('puts a set too wide for the room in it piece by piece', () => {
+    const c = clip(find('sofa-3').id, ...Object.values(level().items).filter((i) => i.assetId === 'nightstand').map((i) => i.id))
+    const bedroom = derivedFor(level()).rooms.find((r) => r.name === 'Bedroom')!
+    for (const i of pasteAt(c, down(3, 7.5)).filter((x) => !x.hostId)) {
+      expect(pointInPolygon({ x: i.position.x, z: i.position.z }, bedroom.polygon)).toBe(true)
+      expect(inTheWay(i)).toEqual([])
+    }
+  })
+
+  it('copies everything to another floor where it was', () => {
+    const all = clip(...Object.keys(level().items))
+    doc().apply('Floor', cmdAddFloor('above', 'first'))
+    doc().apply('Rooms', (p) => {
+      const [ground, first] = [p.levels[0]!, p.levels[1]!]
+      Object.assign(first, JSON.parse(JSON.stringify({ vertices: ground.vertices, walls: ground.walls, roomMeta: ground.roomMeta })))
+    })
+    doc().setActiveLevel('first')
+    const roots = all.items.filter((i) => !i.hostId)
+    const items = freshItems(all.items)
+    doc().apply('Paste', cmdPasteItems(items, planPaste(items, level(), { aim: null, sameFloor: false, centre: middleOf(roots) })))
+    const at = (i: Item) => `${i.assetId} ${i.position.x.toFixed(2)} ${i.position.z.toFixed(2)}`
+    const floor = (l: Item[]) => l.filter((i) => placementOf(i) === 'floor').map(at).sort()
+    expect(floor(Object.values(level().items))).toEqual(floor(all.items))
   })
 
   it('hangs wall items on the wall pointed at, facing into the room and beside what hangs there', () => {
@@ -265,7 +291,7 @@ describe('copy look', () => {
     doc().apply('Paint', cmdPaintRoomWalls(a.polygon, 'wall-brick'))
     const look = lookOfRoom(level(), a)
     expect(look).toMatchObject({ kind: 'room', floor: a.floor, walls: 'wall-brick' })
-    doc().apply('Look', cmdPasteRoomLook(b.key, b.polygon, look as never))
+    doc().apply('Look', cmdPasteRoomLook(b.key, b.polygon, look))
     expect(lookOfRoom(level(), rooms().find((r) => r.key === b.key)!)).toMatchObject({ floor: a.floor, walls: 'wall-brick' })
     expect(doc().past).toHaveLength(2)
   })

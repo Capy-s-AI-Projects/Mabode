@@ -68,6 +68,18 @@ the scene:
   their wall), `⌘D` duplicates, `⌘G` groups, `⇧⌘G` ungroups, `⌘L` locks and unlocks. Overlapping
   furniture is outlined red. In Plan view every piece of furniture has a thin outline.
 
+**Copy and paste.** `⌘C` copies the selected furniture, or a selected door or window, `⌘X` cuts it
+and `⌘V` pastes it where the pointer is: furniture on the floor, pictures on the wall, a lamp on the
+table under it, a door in the wall. If something is in the way it moves over to the nearest clear
+spot. With the pointer outside the home, or from `⌘K`, it goes next to the original. Groups stay
+together. It also works on another floor, in another home and in another window, and your own designs
+and imported models come along. (An imported model can only be pasted where its file is already
+known: on the same computer and, for the browser version, in the same browser.)
+- *Copy look* and *Paste look* (in the inspector, or `⌥⌘C` and `⌥⌘V`; Ctrl+Alt on other systems) give
+  the colours and materials of one item to others, for the parts they share: the upholstery and legs
+  of a chair to a sofa. With a room selected they copy its floor and its walls (the finish most of
+  its walls have) to another room.
+
 **Style mode** (`S`). Choose a texture from the list (Paint, a wallpaper, tiles, brick, wood…; for
 floors planks, parquet, herringbone, tiles, carpet…), then its colour, and for patterned textures
 the pattern colour too: *Dots wallpaper* with a white background and black dots. The wall side or
@@ -150,6 +162,13 @@ off the list (the file stays). *Open a file…* opens a `.mabode` file from anyw
 home*: one room of any size, a studio, one or two bedrooms, a house on two floors, an empty
 two-storey house to divide yourself, a bungalow, a showroom, the furnished sample, an empty plan,
 or a floor plan picture to trace.
+
+In the browser version your homes are kept in that browser. The `…` on a card renames, duplicates,
+downloads or deletes a home (*Undo* in the notice brings it back). *Download as a file* gives you a
+`.mabode` file, which *Open a file…* opens here, in another browser or in the desktop app. Browsers
+give a site only a few megabytes: when they are used up a message says so, and the home you are in
+stays open until its changes are saved or downloaded. Clearing the browser's data for the site
+clears the homes too, so download the ones you care about.
 
 **Files.** `⌘S` names a home and saves it as a file you choose (*Save as*), `⌘O` opens one. **Export** (top right) saves an
 image of the view (4K PNG), the floor plan (PDF at a standard scale, a page per floor) or the item

@@ -11,6 +11,7 @@ import { cmdPaintRoomWalls, cmdUpdateRoom, roomWallSides } from './commands'
 import type { Item, Level, RoomKey } from './types'
 import type { Recipe } from '../state/documentStore'
 
+export type RoomLook = Extract<Look, { kind: 'room' }>
 export type Look =
   | { kind: 'item'; name: string; slots: Record<string, string> }
   | { kind: 'room'; name: string; floor: string; walls: string }
@@ -34,7 +35,7 @@ export function lookFor(asset: AssetDef, look: Look): Record<string, string> | n
 }
 
 /** A room's floor, and the finish most of its walls have (measured along them). */
-export function lookOfRoom(level: Level, room: { name: string; floor: string; polygon: Vec2[] }): Look {
+export function lookOfRoom(level: Level, room: { name: string; floor: string; polygon: Vec2[] }): RoomLook {
   const metres = new Map<string, number>()
   for (const { wallId, side } of roomWallSides(level, room.polygon)) {
     const w = level.walls[wallId]!
@@ -49,7 +50,7 @@ export function lookOfRoom(level: Level, room: { name: string; floor: string; po
 
 /** Gives a room another room's floor and walls. */
 export const cmdPasteRoomLook =
-  (key: RoomKey, polygon: Vec2[], look: Extract<Look, { kind: 'room' }>): Recipe =>
+  (key: RoomKey, polygon: Vec2[], look: RoomLook): Recipe =>
   (p) => {
     cmdUpdateRoom(key, { floor: look.floor })(p)
     cmdPaintRoomWalls(polygon, look.walls)(p)

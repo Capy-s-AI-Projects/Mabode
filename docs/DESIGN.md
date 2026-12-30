@@ -958,7 +958,8 @@ Asked for on 2026-11-28 after the overhaul, kept here so nothing is lost:
 `homes_list` lists every draft and every named file on the recent list, with the name read from
 inside the file and its picture, newest first; deleting a draft moves it to app data `deleted/`
 (the newest 20 kept) so the notice's Undo can put it back; a named file can only be taken off the
-list. A save without a fresh picture keeps the file's old one. The browser build keeps one home.
+list. A save without a fresh picture keeps the file's old one. The browser build kept one home at first;
+it now keeps several, with rename, duplicate, download and delete on each card.
 New starting points: Empty house (two floors, stairs, roof, no inside walls), Bungalow (the
 two-bedroom layout with a roof) and Showroom (10 × 8 m, 3.2 m high). Homes with several floors or
 a roof open showing all of it.
@@ -967,8 +968,8 @@ a roof open showing all of it.
 such as "Walnut sideboard" or "Brass wall light") are no longer listed, since every item's colours
 and textures can be chosen; they stay known (`COLOUR_COPIES`) so older homes open as they were.
 Colour-named items that really differ in size or shape were renamed ("Dining table for eight").
-Drawing walls and rooms snaps to the ends of doors and windows (a cupboard as wide as its door). Not done: renaming or duplicating from the page (rename inside
-the home), several homes in the browser build.
+Drawing walls and rooms snaps to the ends of doors and windows (a cupboard as wide as its door). Not done: renaming or duplicating from the page on desktop
+(rename inside the home).
 
 The request, as written down the day before:
 

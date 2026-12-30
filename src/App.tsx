@@ -300,6 +300,7 @@ export function App() {
   const ready = useDocStore((s) => !!s.project)
   const designing = useDesigner((s) => s.open)
   const importing = useImporter((s) => s.open)
+  const homePage = useStartScreen((s) => s.open)
   const walking = useViewStore((s) => s.view === 'walk')
   const bound = useWalkLook((s) => mouseBound(s.mode))
   useEffect(() => {
@@ -322,8 +323,6 @@ export function App() {
           <PlanHint />
           <ArmedPill />
         </div>
-        <ErrorBanner />
-        <Notice />
         <Onboarding />
         <ViewBar />
         <NavControls />
@@ -341,6 +340,11 @@ export function App() {
         </Suspense>
       )}
       <StartScreen />
+      {/* Messages show over the home page too: that is where a deleted home's Undo is. */}
+      <div className={`pointer-events-none absolute inset-0 ${homePage ? 'z-[60]' : 'z-[46]'}`}>
+        <ErrorBanner />
+        <Notice />
+      </div>
       <ShortcutsSheet />
       <CommandPalette />
       <DropZone />

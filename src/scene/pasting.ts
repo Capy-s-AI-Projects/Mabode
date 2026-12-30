@@ -37,6 +37,8 @@ const STEP = 0.05
 /** How far from the asked-for spot to look for a clear one. */
 const REACH = 5
 
+const posOf = (i: Item): Vec2 => ({ x: i.position.x, z: i.position.z })
+
 /** Offsets ringing outwards from "right here", nearest first; straight across and along come first in each ring. */
 function* rings(reach: number): Generator<Vec2> {
   yield { x: 0, z: 0 }
@@ -80,6 +82,27 @@ function clearShift(items: readonly Item[], level: Level, room: Vec2[] | null): 
     if (ok) return o
   }
   return null
+}
+
+/** Furniture of several rooms at once (a whole floor copied to another): fine where it is when every piece is in some room and nothing is in the way. */
+const asTheyAre = (items: readonly Item[], level: Level, rooms: readonly Vec2[][]) =>
+  items.every((it) => rooms.some((r) => pointInPolygon(posOf(it), r)) && !Object.values(level.items).some((o) => !o.hostId && placementOf(o) !== 'wall' && clashes(it, itemBox(it), o)))
+
+/**
+ * For a set that fits nowhere as it is (a sofa and two bedside tables from another room): each
+ * thing in the clear spot nearest to its place, all in the room asked for. Null when they do not
+ * all fit.
+ */
+function oneByOne(items: readonly Item[], level: Level, room: Vec2[], at: Vec2): Item[] | null {
+  const placed: Item[] = []
+  for (const it of items) {
+    const start = pointInPolygon(posOf(it), room) ? it : { ...it, position: { ...it.position, ...at } }
+    const now = { ...level, items: { ...level.items, ...Object.fromEntries(placed.map((p) => [p.id, p])) } }
+    const o = clearShift([start], now, room)
+    if (!o) return null
+    placed.push({ ...start, position: { ...start.position, x: start.position.x + o.x, z: start.position.z + o.z } })
+  }
+  return placed
 }
 
 /** The furniture whose top is under a point; the highest when there are several. */
@@ -184,7 +207,14 @@ function faceNear(p: Vec2, faces: readonly WallFace[], item: Item): { face: Wall
   return face ? { face, u: dot(sub(p, face.a), faceDir(face)) } : null
 }
 
-const posOf = (i: Item): Vec2 => ({ x: i.position.x, z: i.position.z })
+/** The middle of the space several items take up. */
+export function middleOf(items: readonly Item[]): Vec2 {
+  const boxes = items.map(itemBox).map(bounds)
+  return {
+    x: (Math.min(...boxes.map((b) => b.minX)) + Math.max(...boxes.map((b) => b.maxX))) / 2,
+    z: (Math.min(...boxes.map((b) => b.minZ)) + Math.max(...boxes.map((b) => b.maxZ))) / 2,
+  }
+}
 
 /**
  * Where each pasted item goes: a pose for everything that does not stand on another pasted item
@@ -197,11 +227,7 @@ export function planPaste(items: readonly Item[], level: Level, target: PasteTar
   const { footprints, rooms } = derivedFor(level)
   const faces = wallFaces(footprints)
   const { aim } = target
-  const boxes = roots.map(itemBox).map(bounds)
-  const middle: Vec2 = {
-    x: (Math.min(...boxes.map((b) => b.minX)) + Math.max(...boxes.map((b) => b.maxX))) / 2,
-    z: (Math.min(...boxes.map((b) => b.minZ)) + Math.max(...boxes.map((b) => b.maxZ))) / 2,
-  }
+  const middle = middleOf(roots)
   const at = aim?.at(0) ?? (target.sameFloor ? middle : target.centre)
 
   // Only things that hang on a wall: onto the wall pointed at, else the nearest.
@@ -233,9 +259,14 @@ export function planPaste(items: readonly Item[], level: Level, target: PasteTar
   const standing = moved.filter((i) => placementOf(i) !== 'wall' && !(placementOf(i) === 'surface' && hostUnder(level, () => posOf(i))))
   const solid = standing.some((i) => !isRug(i)) ? standing.filter((i) => !isRug(i)) : standing
   const room = rooms.find((r) => pointInPolygon(at, r.polygon))?.polygon ?? null
-  const shift = !solid.length
-    ? { x: 0, z: 0 }
-    : (clearShift(solid, level, room) ?? (target.sameFloor && !aim ? { x: 0.3, z: 0.3 } : { x: 0, z: 0 }))
+  let shift: Vec2 = { x: 0, z: 0 }
+  const clear = solid.length ? clearShift(solid, level, room) : shift
+  if (clear) shift = clear
+  else if (!asTheyAre(solid, level, rooms.map((r) => r.polygon))) {
+    const apart = aim && room ? oneByOne(solid, level, room, at) : null
+    if (apart) moved = moved.map((i) => apart.find((x) => x.id === i.id) ?? i)
+    else if (target.sameFloor && !aim) shift = { x: 0.3, z: 0.3 }
+  }
   return moved.map((i): ItemPose => {
     const p = { x: i.position.x + shift.x, z: i.position.z + shift.z }
     const d = itemDims(i)

@@ -12,7 +12,7 @@ import { distanceToSegment, normalize, sub, type Vec2 } from '../kernel/vec'
 import { CutRuntime } from '../scene/cutRuntime'
 import { derivedFor } from '../scene/derived'
 import { withGroup } from '../scene/itemInteractions'
-import { planOpening, planPaste, type Aim } from '../scene/pasting'
+import { middleOf, planOpening, planPaste, type Aim } from '../scene/pasting'
 import { floorPoint, overCanvas, pixelTolerance, pointerRay, pointOnPlane, scene } from '../scene/sceneAccess'
 import { useClipboard } from '../state/clipboard'
 import { activeLevel, useDocStore } from '../state/documentStore'
@@ -63,7 +63,7 @@ export function copySelection() {
   const clip = clipSelection()
   if (clip) {
     keep(clip)
-    say(`Copied ${named(clip)}. ${mod}V pastes it where the pointer is.`)
+    say(`Copied ${named(clip)}. ${mod}V pastes at the pointer.`)
   } else if (view().selection) say('Furniture, doors and windows can be copied. Select one first.')
 }
 
@@ -85,6 +85,12 @@ const YARD = 10
 
 const isOutdoor = (i: Item) => getAsset(i.assetId)?.category === 'outdoor'
 
+/** The wall at a point of the plan, give or take a few pixels: seen from above there is no wall face to point at. */
+function wallUnder(l: Level, p: Vec2): string | undefined {
+  const tol = pixelTolerance(p, 14)
+  return Object.values(l.walls).find((w) => distanceToSegment(p, l.vertices[w.a]!, l.vertices[w.b]!) < w.thickness / 2 + tol)?.id
+}
+
 /** What the pointer is over, or null when it is over a panel or away from the home. */
 function aimAt(pointer: Pointer | null, l: Level, outdoors: boolean): Aim | null {
   if (!pointer || !overCanvas(pointer.x, pointer.y)) return null
@@ -94,7 +100,7 @@ function aimAt(pointer: Pointer | null, l: Level, outdoors: boolean): Aim | null
   const p = floorPoint(pointer.x, pointer.y)
   const { rooms, bounds: b } = derivedFor(l)
   const near = !!p && p.x > b.minX - YARD && p.x < b.maxX + YARD && p.z > b.minZ - YARD && p.z < b.maxZ + YARD
-  const over = !!wall || (!!p && near && (outdoors || !rooms.length || rooms.some((r) => pointInPolygon(p, r.polygon))))
+  const over = !!wall || (!!p && near && (outdoors || !rooms.length || rooms.some((r) => pointInPolygon(p, r.polygon)) || !!wallUnder(l, p)))
   return over ? { at: (y) => pointOnPlane(pointer.x, pointer.y, y), wall: wall || null } : null
 }
 
@@ -166,7 +172,7 @@ function pasteItems(clip: ItemsClip, pointer: Pointer | null, missing: ReadonlyS
   const roots = items.filter((i) => !i.hostId || !inSet.has(i.hostId))
   const aim = aimAt(pointer, l, roots.every(isOutdoor))
   // On another floor of the same home, straight above or below where it was, when that is in a room.
-  const above = sameHome ? { x: roots.reduce((s, i) => s + i.position.x, 0) / roots.length, z: roots.reduce((s, i) => s + i.position.z, 0) / roots.length } : undefined
+  const above = sameHome ? middleOf(roots) : undefined
   const poses = planPaste(items, l, { aim, sameFloor, centre: middleOfView(l, above) })
   const own = new Set(items.map((i) => i.assetId))
   const assets = [...own].flatMap((id) => {
@@ -194,12 +200,11 @@ function pasteOpening(clip: OpeningClip, pointer: Pointer | null) {
     p = { x: face.a.x + t.x * u, z: face.a.z + t.z * u }
     only = face.wallId
   } else {
-    // Seen from above there is no face to point at: the wall under the pointer, else the nearest.
+    // The wall under the pointer in Plan view, else the nearest.
     const at = aim?.at(0)
     if (at) {
       p = at
-      const tol = pixelTolerance(at, 14)
-      only = Object.values(l.walls).find((w) => distanceToSegment(at, l.vertices[w.a]!, l.vertices[w.b]!) < w.thickness / 2 + tol)?.id
+      only = wallUnder(l, at)
     }
   }
   const spot = planOpening(l, clip.opening, p, only)
