@@ -10,6 +10,8 @@ import { EXPOSURE } from '../scene/light/exposure'
 import { LIT } from '../scene/light/shading'
 import { stats } from '../scene/light/baker'
 import { walkFrom } from '../scene/WalkControls'
+import { useWalk } from '../state/walkStore'
+import { useWalkDoors } from '../state/walkDoors'
 
 declare global {
   interface Window {
@@ -17,4 +19,4 @@ declare global {
   }
 }
 
-window.mabode = { useDocStore, activeLevel, useNavStore, useViewStore, derivedFor, EXPOSURE, LIT, stats, walkFrom }
+window.mabode = { useDocStore, activeLevel, useNavStore, useViewStore, derivedFor, EXPOSURE, LIT, stats, walkFrom, useWalk, useWalkDoors }
