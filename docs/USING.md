@@ -41,6 +41,13 @@ architect's plan. *Draw it yourself* on the start screen opens here with the Wal
 - Select: click a wall, door or window, then drag it (connected walls stretch; doors and windows
   slide along the wall). Corners drag straight away (drop one on another corner to join them).
   Click a dimension to type an exact length.
+- Door and Window: choose a type by its picture, then click on a wall. Doors: panelled, plain, glazed,
+  front, double, French, sliding, folding, into the wall, barn, garage, or an opening or archway
+  without a door. Windows: casement, sash, sliding, picture, floor to ceiling, arched and round.
+  Garden doors are put in so they open outwards.
+- Select a door or window to change its type, size, which way it opens, the top (straight, glass
+  above, an arch), its glass and bars, the trim round it, and the colours of the door, frame and
+  handles. What is offered depends on the type. Changing the type keeps your colours.
 - Click a room's floor to select the whole room: drag its side handles to stretch it (only that side
   moves), the centre handle to move it, or type its width and depth. Furniture inside comes along.
 

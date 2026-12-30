@@ -213,3 +213,16 @@ On a Mac, in the desktop app (`npx tauri dev`), with a trackpad and then a mouse
 - [ ] Full screen, a second display, closing the lid and opening it: still works, no key stuck
 - [ ] System Settings → Accessibility → Display → Reduce motion: no flight on the way in
 - [ ] VoiceOver: the bar's controls and the rooms on the map have names
+
+## Doors and windows (2026-12-30)
+
+- [ ] Build, Door: every type shows its picture; put in a sliding door, a garage door and an archway,
+      and walk through each
+- [ ] The same with a round and an arched window; the wall finish runs neatly round them
+- [ ] In Walk view look at a door and a window from close by, on both sides: handles, hinges, trim,
+      window board
+- [ ] Open and shut each type: it moves smoothly, and the light in the room follows
+- [ ] Change a door's type, top, glass, bars and colours; each is one undo
+- [ ] Turn a sliding, a barn and a double door round (*Other side*, *Other way*, *Swing side*); Plan
+      view and the PDF floor plan show the same
+- [ ] A home saved before this version opens with panelled doors and casement windows

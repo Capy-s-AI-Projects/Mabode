@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findHints, spreadMarkers, swingArea, type HintItem, type HintLevel, type HintOpening, type HintRoom, type ItemInfo } from './hints'
+import { findHints, spreadMarkers, swingAreas, type HintItem, type HintLevel, type HintOpening, type HintRoom, type ItemInfo } from './hints'
 import { pointInPolygon } from './polygon'
 import { detectRooms } from './rooms'
 import type { Vec2 } from './vec'
@@ -107,7 +107,7 @@ const kinds = (hs: { kind: string }[]) => hs.map((h) => h.kind)
 
 describe('a door that cannot open fully', () => {
   it('draws the swing where the plan draws it', () => {
-    const area = swingArea({ o: door('d', 'CD', 2), centre: { x: 2, z: 4 }, dir: { x: -1, z: 0 }, n: { x: 0, z: -1 }, t: 0.2 })
+    const [area = []] = swingAreas({ o: door('d', 'CD', 2), centre: { x: 2, z: 4 }, dir: { x: -1, z: 0 }, n: { x: 0, z: -1 }, t: 0.2 })
     expect(area[0]!.x).toBeCloseTo(2.4)
     expect(area[0]!.z).toBeCloseTo(3.9)
     expect(area[1]!.x).toBeCloseTo(1.6)
@@ -140,6 +140,27 @@ describe('a door that cannot open fully', () => {
     pendant.position.y = 2.2
     expect(oneRoom([item('rug', 2, 3)], {})).toEqual([])
     expect(kinds(oneRoom([pendant]))).not.toContain('swing')
+  })
+})
+
+describe('other types of doors', () => {
+  const swings = (style: HintOpening['style'], items: TestItem[], extra: Partial<HintOpening> = {}) => twoRooms(items, { style, ...extra }).filter((h) => h.kind === 'swing').length
+
+  it('swing, slide along the wall or need no room at all', () => {
+    // A chair 60 cm in front of the door between the rooms, on the side it opens to.
+    const chair = () => [item('chair', 4.3, 2)]
+    expect(swings('panelled', chair())).toBe(1)
+    expect(swings('double', chair(), { width: 1.6 })).toBe(1)
+    for (const style of ['pocket', 'open', 'barn'] as const) expect(swings(style, chair())).toBe(0)
+  })
+
+  it('are called what people call them', () => {
+    expect(twoRooms([], { style: 'open', width: 0.5 }).map((h) => h.text)).toEqual(['The kitchen opening is too narrow to walk through (needs 60 cm)'])
+  })
+
+  it('count only the part of a sliding door that opens', () => {
+    expect(twoRooms([], { style: 'patio', width: 1.4 }).map((h) => h.kind)).toEqual([])
+    expect(twoRooms([], { style: 'patio', width: 1.2 })).toHaveLength(1)
   })
 })
 

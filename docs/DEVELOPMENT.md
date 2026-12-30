@@ -119,6 +119,25 @@ and writes the same `.mabode` zip as the desktop app.
 - Each part comes in its own list so it can have its own finish (`src/catalog/roofs.ts`,
   `src/scene/Roof.tsx`). `slopeAt` gives the slope at a plan point, for putting things on a roof.
 
+## Doors and windows
+
+- `src/kernel/openings.ts` has the types (`STYLES`), what the picker offers (`PRESETS`) and the facts
+  the rest of the app asks for: the shape of the hole, the width that can be walked through
+  (`clearWay`), the lines on a plan (`planSymbol`, for Plan view and the PDF alike) and the floor a
+  leaf sweeps (`sweptFloor`). Everything stored is optional: `lookOf` fills in what is missing, so
+  old homes open as panelled doors and casement windows. A new type starts here.
+- `src/kernel/joinery/` makes the parts, in metres, for any width, height and wall thickness: the
+  frame, the glass and each leaf with a `pose` from shut (0) to open (1). `build.test.ts` checks every
+  type at several sizes: at most 6000 triangles, and no two faces in one plane.
+- `src/scene/openingGeometry.ts` keeps the finished geometry, shared by equal openings. At rest an
+  opening is one or two meshes and its glass; only while it moves is each leaf a mesh of its own.
+  Sun shadows are redrawn once the movement has ended.
+- `src/scene/openingMaterials.ts` paints handles, rubber and steel inside the one mesh (the `made`
+  attribute) and lights each side by the room it faces (`shift`). It uses names from
+  `src/scene/light/shading.ts` (`litRoomAt`, `litRoomLight`, `litOutdoors`), so change them together.
+- Light through an opening is `lightThrough`: an open door lets all of it in, glass its share, a shut
+  solid door none.
+
 ## How the cutaway works
 
 - Every rendered frame, `findOccludingWalls` (`src/kernel/cutaway.ts`) casts a line from the

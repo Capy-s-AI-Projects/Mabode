@@ -28,6 +28,7 @@ import { shadowsChanged } from './sceneAccess'
 import { stairWells, type Well } from './stairs'
 import { Trims } from './Trims'
 import { Overhead } from './walk/Overhead'
+import { LIP } from './wallGeometry'
 import { Walls } from './Walls'
 
 /** Layer for things drawn but never picked: the camera shows it, the pointer's raycaster does not. */
@@ -54,14 +55,18 @@ const slabMaterials = [slabMaterial, new MeshStandardMaterial({ visible: false }
 /** One side of a slab, from p to q along the outside, with the pattern in step with the wall below. */
 function edgeGeometry(p: Vec2, q: Vec2, thickness: number, reach: number): BufferGeometry {
   const acrossX = Math.abs(q.x - p.x) >= Math.abs(q.z - p.z)
-  const at = [p, q, q, p]
-  const ys = [-thickness, -thickness, 0, 0]
+  // Its edges and ends turn in a little, like the walls' own (`seams` in wallGeometry.ts).
+  const len = Math.hypot(q.x - p.x, q.z - p.z) || 1
+  const inside = (v: Vec2): Vec2 => ({ x: v.x - ((q.z - p.z) / len) * LIP, z: v.z + ((q.x - p.x) / len) * LIP })
+  const at = [p, q, q, p, inside(p), inside(q), inside(q), inside(p)]
+  const ys = [-thickness, -thickness, 0, 0, -thickness, -thickness, 0, 0]
   const g = new BufferGeometry()
   g.setAttribute('position', new Float32BufferAttribute(at.flatMap((v, i) => [v.x, ys[i]!, v.z]), 3))
   g.setAttribute('uv', new Float32BufferAttribute(at.flatMap((v, i) => [acrossX ? v.x : v.z, ys[i]! + reach]), 2))
   // Outlines run counter-clockwise as seen from below, so this way round faces out.
-  g.setIndex([0, 2, 1, 0, 3, 2])
-  g.computeVertexNormals()
+  g.setIndex([0, 2, 1, 0, 3, 2, 4, 1, 5, 4, 0, 1, 3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 0, 7, 4, 0, 3, 7, 1, 5, 6, 1, 6, 2, 1, 6, 5, 1, 2, 6])
+  const n = [(q.z - p.z) / len, 0, -(q.x - p.x) / len]
+  g.setAttribute('normal', new Float32BufferAttribute(at.flatMap(() => n), 3))
   return g
 }
 

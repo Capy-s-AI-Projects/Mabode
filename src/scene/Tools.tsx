@@ -3,12 +3,13 @@
  * lengths, closing a loop makes a room), drag out a rectangular room, drop doors and windows onto
  * walls. They listen on the canvas so they work over the floor, the ground and existing walls alike.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Html } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { cmdAddOpening, cmdAddRectangle, cmdAddWall, OPENING_DEFAULTS } from '../document/commands'
+import { cmdAddOpening, cmdAddRectangle, cmdAddWall } from '../document/commands'
 import { clampOpenings, nearestWall, wallLength } from '../kernel/graph'
 import { newId } from '../kernel/ids'
+import { PRESETS, sizeOf } from '../kernel/openings'
 import { snapPoint, type SnapResult } from '../kernel/snap'
 import { add, length, normalize, scale, sub, type Vec2 } from '../kernel/vec'
 import { activeLevel, currentUnits, snapReferences, useDocStore, useLevel } from '../state/documentStore'
@@ -283,14 +284,17 @@ function OpeningTool({ kind }: { kind: 'door' | 'window' }) {
   const lvl = useLevel()
   const invalidate = useThree((s) => s.invalidate)
   const [ghost, setGhost] = useState<{ wallId: string; offset: number } | null>(null)
+  const chosen = useViewStore((s) => s.openingPreset[kind])
+  const preset = PRESETS[kind].find((p) => p.id === chosen) ?? PRESETS[kind][0]!
 
   const find = (p: Vec2) => {
     const l = level()
     const hit = nearestWall(l, p, Math.max(0.35, pixelTolerance(p, 20)))
     if (!hit) return null
+    const { width } = sizeOf(preset, wallLength(l, hit.wall))
     // Clamp like the command will, so the ghost shows where the opening really goes.
-    const probe = { vertices: l.vertices, walls: { [hit.wall.id]: hit.wall }, openings: { g: { id: 'g', wallId: hit.wall.id, offset: hit.offset, width: OPENING_DEFAULTS[kind].width } } }
-    if (wallLength(l, hit.wall) < OPENING_DEFAULTS[kind].width + 0.1) return null
+    const probe = { vertices: l.vertices, walls: { [hit.wall.id]: hit.wall }, openings: { g: { id: 'g', wallId: hit.wall.id, offset: hit.offset, width } } }
+    if (wallLength(l, hit.wall) < width + 0.1 - 1e-6) return null
     clampOpenings(probe, hit.wall.id)
     return { wallId: hit.wall.id, offset: Math.round(probe.openings.g.offset / 0.05) * 0.05 }
   }
@@ -304,7 +308,7 @@ function OpeningTool({ kind }: { kind: 'door' | 'window' }) {
       const g = find(p)
       if (!g) return
       const id = newId(kind)
-      useDocStore.getState().apply(kind === 'door' ? 'Add door' : 'Add window', cmdAddOpening(kind, g.wallId, g.offset, id))
+      useDocStore.getState().apply(kind === 'door' ? 'Add door' : 'Add window', cmdAddOpening(kind, g.wallId, g.offset, id, preset))
       useViewStore.getState().select({ kind: 'opening', id })
     },
   })
@@ -314,7 +318,6 @@ function OpeningTool({ kind }: { kind: 'door' | 'window' }) {
     useViewStore.getState().setTool('select')
   })
 
-  const geometry = useMemo(() => OPENING_DEFAULTS[kind], [kind])
   if (!ghost) return null
   const w = lvl.walls[ghost.wallId]
   if (!w) return null
@@ -322,9 +325,10 @@ function OpeningTool({ kind }: { kind: 'door' | 'window' }) {
   const b = lvl.vertices[w.b]!
   const dir = normalize(sub(b, a))
   const c = add(a, scale(dir, ghost.offset))
+  const size = sizeOf(preset, wallLength(lvl, w))
   return (
-    <mesh position={[c.x, geometry.sill + geometry.height / 2, c.z]} rotation-y={Math.atan2(-dir.z, dir.x)} raycast={() => null} renderOrder={6}>
-      <boxGeometry args={[geometry.width, geometry.height, w.thickness + 0.06]} />
+    <mesh position={[c.x, size.sill + size.height / 2, c.z]} rotation-y={Math.atan2(-dir.z, dir.x)} raycast={() => null} renderOrder={6}>
+      <boxGeometry args={[size.width, size.height, w.thickness + 0.06]} />
       <meshBasicMaterial color={ACCENT} transparent opacity={0.45} depthTest={false} />
     </mesh>
   )

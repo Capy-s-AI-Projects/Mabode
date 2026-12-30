@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ClipboardPaste, PencilRuler, Pipette, Copy, DoorClosed, DoorOpen, FlipHorizontal2, FlipVertical2, Group, Lock, RotateCw, Scissors, Trash2, Ungroup, Unlock, Upload, X } from 'lucide-react'
+import { ClipboardPaste, PencilRuler, Pipette, Copy, Group, Lock, RotateCw, Scissors, Trash2, Ungroup, Unlock, Upload, X } from 'lucide-react'
 import { pickModelFiles } from '../state/importer'
 import type { ReactNode } from 'react'
 import {
@@ -10,7 +10,6 @@ import {
   cmdDeleteWall,
   cmdSetWallLength,
   cmdSplitWall,
-  cmdUpdateOpening,
   cmdUpdateRoom,
   cmdUpdateWall,
   cmdPaintRoomWalls,
@@ -36,7 +35,7 @@ import { pointInPolygon } from '../kernel/polygon'
 import { formatArea, formatLength } from '../scene/BuildOverlays'
 import { useDerived } from '../scene/derived'
 import { activeLevel, currentUnits, useDocStore, useLevel, useUnits, type Recipe } from '../state/documentStore'
-import { formatDims, formatSize } from '../kernel/units'
+import { formatDims } from '../kernel/units'
 import { describeItems } from '../document/labels'
 import { useViewStore, type Selection } from '../state/viewStore'
 import { More, NumberField, Slider } from './fields'
@@ -48,6 +47,7 @@ import { PictureSection } from './PictureSection'
 import { PICTURE_SLOT } from '../scene/pictures'
 import { isLamp } from '../scene/light/lamps'
 import { LookButtons } from './LookButtons'
+import { OpeningInspector } from './OpeningInspector'
 import { lookOfRoom } from '../document/look'
 
 const apply = (label: string, recipe: Recipe) => useDocStore.getState().apply(label, recipe)
@@ -60,7 +60,7 @@ function RoomWalls({ room }: { room: Room }) {
   return <FinishSection label="All its walls" value={value} textures={WALL_TEXTURES} onPick={paint} onPreview={(f) => previewLive(f ? cmdPaintRoomWalls(room.polygon, f) : null)} />
 }
 
-function Panel({ title, subtitle, tools, children, onDelete }: { title: ReactNode; subtitle?: ReactNode; tools?: ReactNode; children?: ReactNode; onDelete?: () => void }) {
+export function Panel({ title, subtitle, tools, children, onDelete }: { title: ReactNode; subtitle?: ReactNode; tools?: ReactNode; children?: ReactNode; onDelete?: () => void }) {
   const select = useViewStore((s) => s.select)
   return (
     <aside data-covers="right" className="panel pointer-events-auto absolute top-[4.25rem] right-4 max-h-[calc(100vh-9.5rem)] w-72 overflow-y-auto p-3.5 text-sm">
@@ -109,7 +109,7 @@ function Tool({ label, onClick, danger, on, children }: { label: string; onClick
   )
 }
 
-function ActionButton({ onClick, icon, children }: { onClick: () => void; icon: ReactNode; children: ReactNode }) {
+export function ActionButton({ onClick, icon, children }: { onClick: () => void; icon: ReactNode; children: ReactNode }) {
   return (
     <button type="button" onClick={onClick} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-sunken py-1.5 text-ink hover:bg-line">
       {icon}
@@ -138,47 +138,6 @@ function WallInspector({ id }: { id: string }) {
           Split in half
         </ActionButton>
       </div>}
-    </Panel>
-  )
-}
-
-function OpeningInspector({ id }: { id: string }) {
-  const o = useLevel().openings[id]
-  if (!o) return null
-  const door = o.kind === 'door'
-  const update = (patch: Parameters<typeof cmdUpdateOpening>[1], label: string) => apply(label, cmdUpdateOpening(id, patch))
-  return (
-    <Panel title={door ? 'Door' : 'Window'} subtitle={`${formatSize(o.width, currentUnits())} × ${formatSize(o.height, currentUnits())}`} onDelete={() => deleteSelection({ kind: 'opening', id })}>
-      <NumberField label="Width" value={o.width} unit="cm" min={0.3} onCommit={(v) => update({ width: v }, 'Resize')} />
-      <NumberField label="Height" value={o.height} unit="cm" min={0.2} onCommit={(v) => update({ height: v }, 'Resize')} />
-      {!door && <NumberField label="Sill height" value={o.sill} unit="cm" min={0} onCommit={(v) => update({ sill: v }, 'Set sill height')} />}
-      {door && (
-        <div className="flex rounded-lg bg-sunken p-0.5 text-xs" role="radiogroup" aria-label="Door open or closed">
-          {[false, true].map((closed) => (
-            <button
-              key={String(closed)}
-              type="button"
-              role="radio"
-              aria-checked={!!o.closed === closed}
-              onClick={() => !!o.closed !== closed && update({ closed }, closed ? 'Close door' : 'Open door')}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1 ${!!o.closed === closed ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-            >
-              {closed ? <DoorClosed size={14} /> : <DoorOpen size={14} />} {closed ? 'Closed' : 'Open'}
-            </button>
-          ))}
-        </div>
-      )}
-      {door && (
-        <div className="flex gap-2 pt-1">
-          <ActionButton icon={<FlipVertical2 size={15} />} onClick={() => update({ flipSide: !o.flipSide }, 'Flip door')}>
-            Swing side
-          </ActionButton>
-          <ActionButton icon={<FlipHorizontal2 size={15} />} onClick={() => update({ flipHinge: !o.flipHinge }, 'Flip door')}>
-            Hinge
-          </ActionButton>
-        </div>
-      )}
-      <p className="text-xs text-muted">Drag it along the wall to move it.</p>
     </Panel>
   )
 }

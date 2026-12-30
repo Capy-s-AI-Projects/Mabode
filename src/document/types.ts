@@ -5,6 +5,7 @@
 import type { Curve } from '../kernel/curve'
 import type { Vec2 } from '../kernel/vec'
 import type { AssetDef } from '../catalog/types'
+import type { OpeningLook } from '../kernel/openings'
 import type { RoofSpec } from '../kernel/roof'
 
 export type Id = string
@@ -123,7 +124,8 @@ export type WallSide = 'left' | 'right'
 
 export type OpeningKind = 'door' | 'window'
 
-export interface Opening {
+/** A door or window. Its type, colours and so on are optional (`OpeningLook`); older homes have none. */
+export interface Opening extends OpeningLook {
   id: Id
   wallId: Id
   kind: OpeningKind

@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { getAsset, registerAssets, unregisterAsset } from '../catalog/assets'
 import type { AssetDef } from '../catalog/types'
 import { axes, overlaps, wallFaces } from '../kernel/placement'
+import { swingAreas } from '../kernel/hints'
+import { PRESETS } from '../kernel/openings'
 import { pointInPolygon } from '../kernel/polygon'
 import { derivedFor } from '../scene/derived'
 import { middleOf, planOpening, planPaste, type Aim } from '../scene/pasting'
 import { activeLevel, useDocStore } from '../state/documentStore'
 import { clipItems, clipOpening, freshItems, isFinish, parseClip, readUserAsset, serializeClip, type ItemsClip } from './clipboard'
-import { cmdAddRectangle, cmdGroupItems, cmdPaintRoomWalls, cmdPasteItems, cmdPasteOpening, cmdSetItemLooks, cmdUpdateItem, itemBox, placementOf } from './commands'
+import { cmdAddOpening, cmdAddRectangle, cmdGroupItems, cmdPaintRoomWalls, cmdPasteItems, cmdPasteOpening, cmdSetItemLooks, cmdUpdateItem, cmdUpdateOpening, itemBox, placementOf } from './commands'
 import { cmdAddFloor } from './levelCommands'
 import { cmdPasteRoomLook, lookFor, lookOfItem, lookOfRoom } from './look'
 import { emptyProject, sampleProject } from './sampleHome'
@@ -303,5 +305,56 @@ describe('lamp settings', () => {
     expect(readLamp({ on: false, level: 9, colour: 'cool' })).toEqual({ on: false, level: 2, colour: 'cool' })
     expect(readLamp({ on: 'yes', level: 'x', colour: 'pink' })).toBeNull()
     expect(readLamp(null)).toBeNull()
+  })
+})
+
+describe('types of doors and windows', () => {
+  const add = (kind: 'door' | 'window', presetId: string, wallId: string, offset: number) => {
+    doc().apply('Add', cmdAddOpening(kind, wallId, offset, 'new', PRESETS[kind].find((p) => p.id === presetId)))
+    return level().openings.new!
+  }
+
+  it('are put in as chosen, shut when they lead outside', () => {
+    doc().load(emptyProject())
+    doc().apply('Room', cmdAddRectangle({ x: 0, z: 0 }, { x: 6, z: 4 }, 0.2))
+    const wall = Object.keys(level().walls)[0]!
+    expect(add('door', 'french', wall, 2)).toMatchObject({ style: 'french', width: 1.6, closed: true, sill: 0 })
+    expect(add('window', 'arched', wall, 2)).toMatchObject({ style: 'fixed', head: 'arch', kind: 'window' })
+    expect(add('door', 'panelled', wall, 2).closed).toBeUndefined()
+  })
+
+  it('open outwards when they are garden doors, whichever way the wall runs', () => {
+    doc().load(emptyProject())
+    doc().apply('Room', cmdAddRectangle({ x: 0, z: 0 }, { x: 6, z: 4 }, 0.2))
+    for (const w of Object.values(level().walls)) {
+      const o = add('door', 'french', w.id, 2)
+      const a = level().vertices[w.a]!
+      const b = level().vertices[w.b]!
+      const len = Math.hypot(b.x - a.x, b.z - a.z)
+      const [ux, uz] = [(b.x - a.x) / len, (b.z - a.z) / len]
+      // A step to the side it opens to, from the middle of the door.
+      const [area] = swingAreas({ o, centre: { x: a.x + ux * o.offset, z: a.z + uz * o.offset }, dir: { x: ux, z: uz }, n: { x: -uz, z: ux }, t: w.thickness })
+      const tip = area![area!.length - 1]!
+      expect(tip.x < 0 || tip.x > 6 || tip.z < 0 || tip.z > 4).toBe(true)
+    }
+  })
+
+  it('go back to what the type comes with when a choice is cleared', () => {
+    doc().apply('Change', cmdUpdateOpening('door-front', { frosted: true, finish: 'oak' }))
+    expect(level().openings['door-front']).toMatchObject({ frosted: true, finish: 'oak' })
+    doc().apply('Change', cmdUpdateOpening('door-front', { frosted: undefined }))
+    expect(level().openings['door-front']).not.toHaveProperty('frosted')
+    expect(level().openings['door-front']!.finish).toBe('oak')
+  })
+
+  it('come along when copied, without anything that makes no sense', () => {
+    doc().apply('Change', cmdUpdateOpening('door-front', { style: 'glazed', bars: 'many' }))
+    const text = serializeClip(clipOpening(doc().project, level(), 'door-front')!)
+    expect(parseClip(text)).toMatchObject({ opening: { style: 'glazed', bars: 'many' } })
+    const bad = JSON.parse(text)
+    Object.assign(bad.opening, { style: 'portcullis', bars: 7 })
+    const back = parseClip(JSON.stringify(bad)) as { opening: object }
+    expect(back.opening).not.toHaveProperty('style')
+    expect(back.opening).not.toHaveProperty('bars')
   })
 })

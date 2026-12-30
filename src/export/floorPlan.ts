@@ -3,6 +3,7 @@
  * outlines, room names with areas, overall dimensions, a north arrow and a title block, at a
  * standard scale that fits an A4 or A3 landscape page.
  */
+import { planSymbol, type PlanLine } from '../kernel/openings'
 import { detectRooms } from '../kernel/rooms'
 import { computeWallFootprints } from '../kernel/wallFootprint'
 import type { Vec2 } from '../kernel/vec'
@@ -114,32 +115,12 @@ function floorPlanPage(project: Project, level: Level, items: PlanItem[], date: 
     const s1 = o.offset + o.width / 2
     const t = w.thickness / 2 + 0.01
     pdf.fill([at(s0, -t), at(s1, -t), at(s1, t), at(s0, t)].map(P), '#ffffff')
-    if (o.kind === 'window') {
-      pdf.stroke([at(s0, -t), at(s1, -t)].map(P), INK, 0.6)
-      pdf.stroke([at(s0, t), at(s1, t)].map(P), INK, 0.6)
-      pdf.stroke([at(s0, 0), at(s1, 0)].map(P), INK, 0.4)
-      continue
+    // The same symbol as in Plan view (kernel/openings.ts).
+    const ink: Record<PlanLine['kind'], [string, number]> = { leaf: [INK, 0.9], line: [INK, 0.6], glass: [INK, 0.4], swing: [GREY, 0.4], above: [GREY, 0.4] }
+    for (const l of planSymbol(o, w.thickness)) {
+      const [colour, thick] = ink[l.kind]
+      pdf.stroke(l.points.map(([along, across]) => P(at(o.offset + along, across))), colour, thick, l.kind === 'above' ? { dash: [3, 2.5] } : undefined)
     }
-    // Door: the leaf standing open at 90° and its swing.
-    const hingeSign = o.flipHinge ? 1 : -1
-    const side = o.flipSide ? -1 : 1
-    const leaf = o.width - 0.1
-    const hingeAlong = o.offset + hingeSign * (o.width / 2 - 0.05)
-    const hinge = at(hingeAlong, (side * w.thickness) / 2)
-    const open = at(hingeAlong, (side * w.thickness) / 2 + side * leaf)
-    const closed = at(hingeAlong - hingeSign * leaf, (side * w.thickness) / 2)
-    pdf.stroke([P(hinge), P(open)], INK, 0.9)
-    const K = 0.5523
-    const toOpen = { x: open.x - hinge.x, z: open.z - hinge.z }
-    const toClosed = { x: closed.x - hinge.x, z: closed.z - hinge.z }
-    pdf.curve(
-      P(closed),
-      P({ x: closed.x + toOpen.x * K, z: closed.z + toOpen.z * K }),
-      P({ x: open.x + toClosed.x * K, z: open.z + toClosed.z * K }),
-      P(open),
-      GREY,
-      0.4,
-    )
   }
 
   // Room names, areas and sizes.

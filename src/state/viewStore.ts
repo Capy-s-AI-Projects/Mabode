@@ -69,6 +69,9 @@ interface ViewState {
   planHintSeen: boolean
   /** Thickness for newly drawn walls. */
   wallThickness: number
+  /** The type of door and of window put in next (ids in kernel/openings.ts). */
+  openingPreset: { door: string; window: string }
+  setOpeningPreset: (kind: 'door' | 'window', id: string) => void
   /** A catalog item being placed (dragged in from the catalog, or a new placeholder). */
   placing: Placing | null
   brush: Brush | null
@@ -149,6 +152,7 @@ export const useViewStore = create<ViewState>((set) => ({
   frameRequest: { target: 'home', seq: 0 },
   planHintSeen: false,
   wallThickness: 0.2,
+  openingPreset: { door: 'panelled', window: 'casement' },
   placing: null,
   brush: null,
   collisions: EMPTY,
@@ -200,6 +204,7 @@ export const useViewStore = create<ViewState>((set) => ({
     }),
 
   setWallThickness: (wallThickness) => set({ wallThickness }),
+  setOpeningPreset: (kind, id) => set((s) => ({ openingPreset: { ...s.openingPreset, [kind]: id } })),
   // Walking closes drawers and tools: the home is just looked at.
   setView: (view) => set(view === 'walk' ? { view, walkPick: false, mode: null, tool: 'select', selection: null, brush: null, placing: null } : { view, walkPick: false }),
   setWallMode: (wallMode) => set({ wallMode }),

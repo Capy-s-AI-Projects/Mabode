@@ -10,6 +10,7 @@ import { DEFAULT_LIGHT, DEFAULT_TRIM, FORMAT, FORMAT_VERSION, readLamp, SURROUND
 import type { AssetDef } from '../catalog/types'
 import { newId } from '../kernel/ids'
 import { restack } from '../kernel/levels'
+import { canMove, LOOK_KEYS, readLook } from '../kernel/openings'
 import { DEFAULT_ROOF } from '../kernel/roof'
 
 export class ProjectFormatError extends Error {}
@@ -93,7 +94,16 @@ export function parseProject(json: string): Project {
       if (!isObj(w) || !level.vertices[w.a] || !level.vertices[w.b] || !(w.thickness > 0)) delete level.walls[id]
     }
     for (const [id, o] of Object.entries(level.openings)) {
-      if (!isObj(o) || !level.walls[o.wallId]) delete level.openings[id]
+      if (!isObj(o) || !level.walls[o.wallId] || !(o.width > 0) || !(o.height > 0)) {
+        delete level.openings[id]
+        continue
+      }
+      // Its type and looks: keep what makes sense, so a damaged one still opens as a plain door or window.
+      const look = readLook(o as unknown as Record<string, unknown>, o.kind === 'window' ? 'window' : 'door')
+      for (const k of LOOK_KEYS) delete o[k]
+      Object.assign(o, look)
+      // An opening without a door has nothing to shut, and must stay walkable.
+      if (o.closed && !canMove(o)) delete o.closed
     }
     for (const [id, it] of Object.entries(level.items)) {
       if (!isObj(it) || !isObj(it.position)) {

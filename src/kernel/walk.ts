@@ -2,6 +2,7 @@
  * Walking through the home (docs/DESIGN.md §4.4): the person is a circle on the floor plan that cannot
  * pass through walls or furniture but fits through doorways. Pure: plain numbers in, plain out.
  */
+import { clearWay, type OpeningShape } from './openings'
 import type { Vec2 } from './vec'
 
 /** A solid stretch of wall (doorways are left out), with half its thickness. */
@@ -46,13 +47,17 @@ export const MAX_STEP = 0.45
 /** How wide a person is, as a circle (metres). */
 export const BODY_RADIUS = 0.2
 
+/** A door, with its type and hinge side when it has them (see `clearWay`). */
+export type WalkDoor = { wallId: string; offset: number; width: number } & Omit<Partial<OpeningShape>, 'width'>
+
 /**
- * Walls as solid pieces, with a gap wherever there is a door. Windows stay solid.
+ * Walls as solid pieces, with a gap wherever there is a door. Windows stay solid, and so does the
+ * part of a sliding or folding door that never opens.
  */
 export function wallPieces(
   vertices: Readonly<Record<string, Vec2>>,
   walls: readonly { id: string; a: string; b: string; thickness: number }[],
-  doors: readonly { wallId: string; offset: number; width: number }[],
+  doors: readonly WalkDoor[],
 ): WallPiece[] {
   const out: WallPiece[] = []
   for (const w of walls) {
@@ -63,6 +68,7 @@ export function wallPieces(
     if (len < 1e-6) continue
     const gaps = doors
       .filter((d) => d.wallId === w.id)
+      .map(clearWay)
       .map((d) => [Math.max(0, d.offset - d.width / 2), Math.min(len, d.offset + d.width / 2)] as const)
       .sort((p, q) => p[0] - q[0])
     const at = (t: number): Vec2 => ({ x: a.x + ((b.x - a.x) * t) / len, z: a.z + ((b.z - a.z) * t) / len })
@@ -81,7 +87,7 @@ export function wallPieces(
 export function doorways(
   vertices: Readonly<Record<string, Vec2>>,
   walls: readonly { id: string; a: string; b: string; thickness: number }[],
-  doors: readonly { wallId: string; offset: number; width: number }[],
+  doors: readonly WalkDoor[],
 ): WallPiece[] {
   const out: WallPiece[] = []
   for (const d of doors) {
@@ -92,8 +98,9 @@ export function doorways(
     const len = Math.hypot(b.x - a.x, b.z - a.z)
     if (len < 1e-6) continue
     const at = (t: number): Vec2 => ({ x: a.x + ((b.x - a.x) * t) / len, z: a.z + ((b.z - a.z) * t) / len })
-    const s = Math.max(0, d.offset - d.width / 2)
-    const e = Math.min(len, d.offset + d.width / 2)
+    const way = clearWay(d)
+    const s = Math.max(0, way.offset - way.width / 2)
+    const e = Math.min(len, way.offset + way.width / 2)
     if (e > s + 1e-6) out.push({ a: at(s), b: at(e), half: w.thickness / 2, squareA: true, squareB: true })
   }
   return out

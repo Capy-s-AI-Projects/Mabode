@@ -122,6 +122,9 @@ export function faceNorth(northDeg: number) {
  * The part of the canvas that no drawer, rail or inspector covers (they mark themselves with
  * `data-covers="left"` or `"right"`), in canvas pixels. With too little left, panels are ignored.
  */
+/** What the bars at the top and bottom of the window cover, in pixels. */
+const BARS = { top: 60, bottom: 76 }
+
 function freeArea(canvas: HTMLElement) {
   const r = canvas.getBoundingClientRect()
   let left = 0
@@ -132,8 +135,10 @@ function freeArea(canvas: HTMLElement) {
     if (el.dataset.covers === 'left') left = Math.max(left, b.right - r.left + 12)
     else right = Math.min(right, b.left - r.left - 12)
   }
-  if (right - left < r.width * 0.4) return { left: 0, right: r.width, width: r.width, height: r.height }
-  return { left, right, width: r.width, height: r.height }
+  if (right - left < r.width * 0.4) [left, right] = [0, r.width]
+  // Above and below, the bars take the same strip in every mode; a very low window gives it back.
+  const [top, bottom] = r.height > 420 ? [BARS.top, r.height - BARS.bottom] : [0, r.height]
+  return { left, right, top, bottom, width: r.width, height: r.height }
 }
 
 /**
@@ -147,23 +152,27 @@ export function fitSphere(c: CameraControlsImpl, sphere: Sphere, smooth = true) 
   const free = area.right - area.left
   // Positive when the free part's middle is right of the canvas's middle.
   const shiftPx = (area.left + area.right) / 2 - area.width / 2
+  // The same up and down: positive when it is below.
+  const tall = area.bottom - area.top
+  const dropPx = (area.top + area.bottom) / 2 - area.height / 2
   const cam = s.camera
   if (cam instanceof OrthographicCamera) {
-    const zoom = Math.min(c.maxZoom, Math.max(c.minZoom, Math.min(free, area.height) / (2 * sphere.radius)))
+    const zoom = Math.min(c.maxZoom, Math.max(c.minZoom, Math.min(free, tall) / (2 * sphere.radius)))
     // Plan view looks down with north up: screen right is +x.
-    void c.moveTo(sphere.center.x - shiftPx / zoom, sphere.center.y, sphere.center.z, smooth)
+    void c.moveTo(sphere.center.x - shiftPx / zoom, sphere.center.y, sphere.center.z - dropPx / zoom, smooth)
     void c.zoomTo(zoom, smooth)
     return
   }
   if (!(cam instanceof PerspectiveCamera)) return void c.fitToSphere(sphere, smooth)
   // Fit the free part's own shape: its width limits only when it is narrower than it is tall.
   const vfov = (cam.fov * Math.PI) / 180
-  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (free / area.height))
-  const distance = Math.min(c.maxDistance, sphere.radius / Math.sin(Math.min(vfov, hfov) / 2))
+  const across = 2 * Math.atan(Math.tan(vfov / 2) * (Math.min(free, tall) / area.height))
+  const distance = Math.min(c.maxDistance, sphere.radius / Math.sin(across / 2))
   const away = c.getPosition(new Vector3()).sub(c.getTarget(new Vector3())).normalize()
   const right = new Vector3().crossVectors(away.clone().negate(), new Vector3(0, 1, 0)).normalize()
   const metresPerPx = (2 * distance * Math.tan((cam.fov * Math.PI) / 360)) / area.height
-  const target = sphere.center.clone().addScaledVector(right, -shiftPx * metresPerPx)
+  const up = new Vector3().crossVectors(right, away.clone().negate())
+  const target = sphere.center.clone().addScaledVector(right, -shiftPx * metresPerPx).addScaledVector(up, dropPx * metresPerPx)
   const position = target.clone().addScaledVector(away, distance)
   void c.setLookAt(position.x, position.y, position.z, target.x, target.y, target.z, smooth)
   void c.setFocalOffset(0, 0, 0, smooth)

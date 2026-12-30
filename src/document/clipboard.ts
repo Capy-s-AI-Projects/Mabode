@@ -13,6 +13,7 @@ import { designModels, type Design, type DesignPart, type Rule, type V3 } from '
 import type { AssetDef, Category, Dims, MaterialSlot, Part, RoomTag, Style } from '../catalog/types'
 import { EDGE_IDS } from '../kernel/filletBox'
 import { newId } from '../kernel/ids'
+import { readLook } from '../kernel/openings'
 import type { Vec2 } from '../kernel/vec'
 import { childrenOf } from './commands'
 import { readLamp, type Item, type ItemPlacement, type Level, type Opening, type Project } from './types'
@@ -327,6 +328,7 @@ function readOpening(x: unknown): Opening | null {
   const height = num(x.height, 0.1, 20)
   const sill = num(x.sill, 0, 20)
   if (width === undefined || height === undefined || sill === undefined) return null
+  const look = readLook(x, x.kind)
   return {
     id: 'copied',
     wallId: 'copied',
@@ -337,7 +339,8 @@ function readOpening(x: unknown): Opening | null {
     sill: x.kind === 'door' ? 0 : sill,
     flipSide: x.flipSide === true,
     flipHinge: x.flipHinge === true,
-    ...(x.closed === true ? { closed: true } : {}),
+    ...(x.closed === true && look.style !== 'open' ? { closed: true } : {}),
+    ...look,
   }
 }
 

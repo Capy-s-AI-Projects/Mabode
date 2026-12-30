@@ -9,6 +9,7 @@ import { stairHeightAt } from '../../catalog/generatorsStairs'
 import { itemDims, placementOf } from '../../document/commands'
 import type { Item, Level, Opening, Project, Room } from '../../document/types'
 import type { Doorway } from '../../kernel/motion'
+import { canMove, isOpen, STYLES, styleOf } from '../../kernel/openings'
 import { axes } from '../../kernel/placement'
 import { pointInPolygon } from '../../kernel/polygon'
 import type { Vec2 } from '../../kernel/vec'
@@ -23,7 +24,7 @@ export interface World {
   rooms: Room[]
   /** Everything solid, with every doorway open: for finding a way, as doors open for you. */
   open: Obstacles
-  doors: (Doorway & { piece: WallPiece; leaf: WallPiece; closed: boolean })[]
+  doors: (Doorway & { piece: WallPiece; leaves: WallPiece[]; closed: boolean })[]
   /** The floor above and below, and how far up and down they are. */
   up: { id: string; by: number } | null
   down: { id: string; by: number } | null
@@ -51,13 +52,20 @@ function solidItem(it: Item): Footprint[] {
   return []
 }
 
-/** A door's leaf when it stands open: straight into the room from its hinge. */
-function leafOf(o: Opening, { a, b, half }: WallPiece): WallPiece {
+/** A door's leaves when it stands open: straight into the room from each hinge. Sliding ones are out of the way. */
+function leavesOf(o: Opening, { a, b, half }: WallPiece): WallPiece[] {
+  const style = styleOf(o)
+  if (STYLES[style].moves !== 'swing') return []
+  const pair = style === 'double' || style === 'french'
   const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+  const long = pair ? l / 2 : l
   const side = o.flipSide ? -1 : 1
   const n = { x: (-(b.z - a.z) / l) * side, z: ((b.x - a.x) / l) * side }
-  const hinge = o.flipHinge ? b : a
-  return { a: { x: hinge.x + n.x * half, z: hinge.z + n.z * half }, b: { x: hinge.x + n.x * (half + l), z: hinge.z + n.z * (half + l) }, half: 0.03 }
+  return (pair ? [a, b] : [o.flipHinge ? b : a]).map((hinge) => ({
+    a: { x: hinge.x + n.x * half, z: hinge.z + n.z * half },
+    b: { x: hinge.x + n.x * (half + long), z: hinge.z + n.z * (half + long) },
+    half: 0.03,
+  }))
 }
 
 type HeightAt = (p: Vec2) => number | null
@@ -88,9 +96,10 @@ function build(levels: Level[], k: number): World {
   const below = levels[k - 1]
   const walls = Object.values(level.walls)
   const openings = Object.values(level.openings).filter((o) => o.kind === 'door')
-  const doors = openings.flatMap((o) => {
+  // Archways and plain openings are a way through, but nothing there opens or shuts.
+  const doors = openings.filter(canMove).flatMap((o) => {
     const [piece] = doorways(level.vertices, walls, [o])
-    return piece ? [{ id: o.id, a: piece.a, b: piece.b, piece, leaf: leafOf(o, piece), closed: !!o.closed }] : []
+    return piece ? [{ id: o.id, a: piece.a, b: piece.b, piece, leaves: leavesOf(o, piece), closed: !isOpen(o) }] : []
   })
   const down = below ? level.elevation - below.elevation : 0
   const here = stairsOn(level)
@@ -114,7 +123,7 @@ function build(levels: Level[], k: number): World {
     open: {
       walls: wallPieces(level.vertices, walls, openings),
       furniture: Object.values(level.items).flatMap(solidItem),
-      doorways: doors.map((d) => d.piece),
+      doorways: doorways(level.vertices, walls, openings),
       ...(here.length || under.length ? { ground } : {}),
     },
     doors,
@@ -154,7 +163,7 @@ export function solidNow(w: World): Obstacles {
  */
 export function clearOfDoors(w: World): Obstacles {
   const solid = solidNow(w)
-  return { ...solid, walls: [...solid.walls, ...w.doors.filter(doorOpen).map((d) => d.leaf)] }
+  return { ...solid, walls: [...solid.walls, ...w.doors.filter(doorOpen).flatMap((d) => d.leaves)] }
 }
 
 export function roomAt(w: World, p: Vec2): Room | null {
