@@ -16,6 +16,7 @@
     "models": "node scripts/build-models.mjs",
     "sources": "node scripts/sources.mjs",
     "look": "node scripts/look.mjs",
+    "room": "node scripts/room.mjs",
     "thumbnails": "node scripts/thumbnails.mjs"
   },
   "dependencies": {
