@@ -13,6 +13,7 @@ import type { Category, Placement } from '../catalog/types'
 import { Environment } from '../designer/DesignerScene'
 import { TextSprite } from '../scene/TextSprite'
 import { finishImport, pickModelFiles, useImporter } from '../state/importer'
+import { useDialogFocus } from '../ui/dialogFocus'
 import { NumberField } from '../ui/fields'
 import { MAX_TRIANGLES, UNIT_LABELS, UNIT_SCALE, unitsFor, type Units } from './normalise'
 import { poseMatrix } from './prepare'
@@ -229,6 +230,7 @@ function Settings() {
 }
 
 export function ImportDialog() {
+  const focus = useDialogFocus()
   const open = useImporter((s) => s.open)
   const stage = useImporter((s) => s.stage)
   const error = useImporter((s) => s.error)
@@ -248,7 +250,7 @@ export function ImportDialog() {
   if (!open) return null
   const busy = stage === 'saving'
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-6" role="dialog" aria-modal="true" aria-label="Import a model">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-6 outline-none" {...focus} aria-label="Import a model">
       <div className="panel flex h-[min(640px,100%)] w-[min(980px,100%)] flex-col overflow-hidden !bg-surface">
         <header className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <h2 className="text-sm font-medium text-ink">Import a model</h2>

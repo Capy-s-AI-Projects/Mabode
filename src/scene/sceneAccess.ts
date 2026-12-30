@@ -191,7 +191,7 @@ export function onSceneChanged(l: () => void) {
   }
 }
 
-/** A small PNG of the current view for the project file, or null if the scene is not ready. */
+/** A small PNG of the current view for the project file, or null while there is nothing to see yet. */
 export function captureThumbnail(maxWidth = 480): string | null {
   const s = scene()
   if (!s) return null
@@ -207,5 +207,9 @@ export function captureThumbnail(maxWidth = 480): string | null {
   const ctx = c.getContext('2d')
   if (!ctx) return null
   ctx.drawImage(src, 0, 0, c.width, c.height)
-  return c.toDataURL('image/png')
+  // All black: the home has only just opened and its light is not worked out yet.
+  const seen = ctx.getImageData(0, 0, c.width, c.height).data
+  let light = 0
+  for (let i = 0; i < seen.length; i += 4 * 97) light = Math.max(light, seen[i]!, seen[i + 1]!, seen[i + 2]!)
+  return light < 12 ? null : c.toDataURL('image/png')
 }

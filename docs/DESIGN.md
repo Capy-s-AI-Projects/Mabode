@@ -170,7 +170,7 @@ This is the feature that decides whether the app feels good, so it gets its own 
 | **Walk** | First person at eye height (1.6 m) | Checking how the space feels |
 
 Switching is an animated camera move (about 400 ms), never a cut, so people keep their bearings.
-`Tab` toggles 3D and Plan.
+`P` toggles 3D and Plan; `Tab` moves between buttons, as everywhere else.
 
 ### 4.2 Orbit controls
 

@@ -37,6 +37,7 @@ import { pieceMaterial, primitiveGeometry } from '../scene/modelBuilder'
 import { renderObject } from '../scene/thumbnails'
 import { EDGE_IDS, edgeLimit } from '../kernel/filletBox'
 import { describeFinish, FinishEditor } from '../ui/ColourPicker'
+import { useDialogFocus } from '../ui/dialogFocus'
 import { NumberField } from '../ui/fields'
 import { SwatchDot } from '../ui/StyleDrawer'
 import { DesignerScene, type ViewPreset } from './DesignerScene'
@@ -683,6 +684,7 @@ function DiscardButton() {
 }
 
 export function Designer() {
+  const focus = useDialogFocus()
   const s = useDesigner()
   const [preset, setPreset] = useState<ViewPreset>('3d')
   const [nonce, setNonce] = useState(0)
@@ -695,7 +697,7 @@ export function Designer() {
   const saveLabel = s.target.kind === 'new' ? 'Save and place' : s.target.kind === 'edit' ? 'Save changes' : 'Save and use here'
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-canvas">
+    <div className="fixed inset-0 z-50 flex flex-col bg-canvas outline-none" {...focus} aria-label="Furniture designer">
       <header className="flex items-center gap-3 border-b border-line bg-surface/80 px-4 py-2 backdrop-blur">
         <DiscardButton />
         <input

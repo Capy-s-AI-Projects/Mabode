@@ -13,6 +13,7 @@ import { emptyRoom, TEMPLATES } from '../document/templates'
 import type { Project } from '../document/types'
 import { detectRooms } from '../kernel/rooms'
 import { useSession } from '../state/session'
+import { useDialogFocus } from './dialogFocus'
 import { addPlanImage, pickPlanImage, useTrace } from '../state/underlay'
 import { useViewStore } from '../state/viewStore'
 import { projectStore, type HomeEntry } from '../storage/projectStore'
@@ -256,6 +257,7 @@ function HomeCard({ home, current, onOpen }: { home: HomeEntry; current: boolean
  * bar and with ⌘N.
  */
 export function StartScreen() {
+  const focus = useDialogFocus()
   const open = useStartScreen((s) => s.open)
   const hide = useStartScreen((s) => s.hide)
   const homes = useSession((s) => s.homes)
@@ -296,7 +298,7 @@ export function StartScreen() {
   const list = homes ? [...homes.filter((h) => h.path === current), ...homes.filter((h) => h.path !== current)] : null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-canvas" role="dialog" aria-modal="true" aria-label="Home">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-canvas outline-none" {...focus} aria-label="Home">
       <div className="mx-auto w-[min(1040px,100%)] px-6 pt-6 pb-10">
         <header className="mb-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">

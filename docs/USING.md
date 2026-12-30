@@ -6,7 +6,7 @@ Everything you can do, and the keys for it. Shortcuts use ⌘ on macOS (Ctrl on 
 
 **Camera.** 3D: left-drag turns the view, right- or middle-drag slides it over the floor, scroll
 zooms toward the cursor (and keeps going past the centre instead of stopping). Plan: any drag
-slides, scroll zooms. `Tab` switches 3D/Plan. Double-click a room or item to go to it; the notice
+slides, scroll zooms. `P` switches 3D/Plan. Double-click a room or item to go to it; the notice
 that follows has **Back**. The room name in the bottom bar is a menu for going to any room. `H` or
 `Home` shows the whole home, `F` what is selected (fitted beside any open drawer or inspector).
 The same menu saves the current view (*Save this view*) and lists saved views to go back to; they

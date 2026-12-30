@@ -23,7 +23,7 @@ Check in both webviews (WebKit on macOS, WebView2 on Windows):
 - [ ] Draw a wall across a room: it splits into two rooms; delete it: they merge, names kept
 - [ ] Add a door and a window, slide them, flip the door's swing and hinge
 - [ ] Type an exact wall length on a dimension label
-- [ ] Tab between 3D and Plan: animated, the view keeps its place
+- [ ] P between 3D and Plan: animated, the view keeps its place
 - [ ] Quit and relaunch: the last project reopens; Save as… names it; the draft disappears
 - [ ] Double-click a `.mabode` file in Finder / Explorer (needs an installed build: `npm run tauri build`)
 - [ ] Restore an older version from the project menu, then undo the restore

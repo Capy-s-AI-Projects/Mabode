@@ -88,21 +88,36 @@ export const useSession = create<SessionState>((set, get) => {
    * The project's thumbnail (a read-back of the view, encoded as PNG) is retaken at most every half
    * minute while editing, and always on an explicit save or before closing.
    */
-  let thumb: { url: string | null; at: number } | null = null
+  let thumb: { url: string; at: number } | null = null
   function thumbnail(fresh: boolean) {
     const now = performance.now()
-    if (fresh || !thumb || now - thumb.at > 30_000) thumb = { url: captureThumbnail(), at: now }
-    return thumb.url
+    if (fresh || !thumb || now - thumb.at > 30_000) {
+      const url = captureThumbnail()
+      // Nothing to see yet: the home keeps the picture it has, and the next save tries again.
+      if (url) thumb = { url, at: now }
+    }
+    return thumb?.url ?? null
   }
 
-  async function writeNow(fresh = false) {
+  /** A new home gets its picture once it is on the screen. */
+  function pictureSoon(path: string, tries = 6) {
+    setTimeout(() => {
+      if (thumb || get().handle?.path !== path || !tries) return
+      const doc = useDocStore.getState()
+      // Waiting changes save themselves, with a picture; walks and drags are left in peace.
+      if (!unsaved() && !doc.txBase && useViewStore.getState().view !== 'walk') void writeNow().then(() => pictureSoon(path, tries - 1))
+      else pictureSoon(path, tries - 1)
+    }, 4000)
+  }
+
+  async function writeNow(picture: 'usual' | 'fresh' | 'none' = 'usual') {
     const { handle } = get()
     const doc = useDocStore.getState()
     if (!handle || doc.txBase) return
     const revision = doc.revision
     set({ status: 'saving' })
     try {
-      await projectStore.save(handle, doc.project, thumbnail(fresh))
+      await projectStore.save(handle, doc.project, picture === 'none' ? null : thumbnail(picture === 'fresh'))
       set({ status: useDocStore.getState().revision === revision ? 'saved' : 'pending', savedRevision: revision, error: null })
     } catch (e) {
       set({ status: 'error', error: `Could not save: ${message(e)}` })
@@ -153,7 +168,8 @@ export const useSession = create<SessionState>((set, get) => {
   async function startDraft(project: Project) {
     const handle = await projectStore.newDraft(project)
     await show(project, handle)
-    await writeNow()
+    await writeNow('none')
+    pictureSoon(handle.path)
   }
 
   async function startup() {
@@ -362,7 +378,7 @@ export const useSession = create<SessionState>((set, get) => {
         timer = null
       }
       if (saving) await saving
-      if (useDocStore.getState().revision !== get().savedRevision) await writeNow(true)
+      if (useDocStore.getState().revision !== get().savedRevision) await writeNow('fresh')
     },
 
     refreshLists: async () => {

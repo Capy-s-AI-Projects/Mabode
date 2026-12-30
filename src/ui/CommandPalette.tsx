@@ -26,6 +26,7 @@ import { canCopy, canCopyLook, canPasteLook, copyLook, copySelection, cutSelecti
 import { useShortcutsSheet } from './Shortcuts'
 import { useStartScreen } from './StartScreen'
 import { useTips } from './Onboarding'
+import { useDialogFocus } from './dialogFocus'
 import { isMac, mod } from './platform'
 import { openHintList } from './HintsList'
 import { addFloor, deleteFloor, switchFloor } from './FloorSwitcher'
@@ -80,8 +81,8 @@ function actions(): Command[] {
   for (const [p, words] of places) add({ id: `place-${p}`, label: `Place ${words}`, section: 'Edit', also: 'placement snap', run: () => setPlacement(p) }, hasItems())
 
   add({ id: 'realistic', label: useNavStore.getState().realistic ? 'Turn Realistic off' : 'Turn Realistic on', section: 'View', run: () => useNavStore.getState().setRealistic(!useNavStore.getState().realistic) })
-  add({ id: '3d', label: 'Show in 3D', section: 'View', keys: 'Tab', run: () => view().setView('3d') }, v.view !== '3d')
-  add({ id: 'plan', label: 'Show the plan', section: 'View', keys: 'Tab', also: 'top down blueprint', run: () => view().setView('plan') }, v.view !== 'plan')
+  add({ id: '3d', label: 'Show in 3D', section: 'View', keys: 'P', run: () => view().setView('3d') }, v.view !== '3d')
+  add({ id: 'plan', label: 'Show the plan', section: 'View', keys: 'P', also: 'top down blueprint', run: () => view().setView('plan') }, v.view !== 'plan')
   add({ id: 'walk', label: 'Walk through', section: 'View', also: 'first person', run: () => view().startWalkPick() })
   add({ id: 'home', label: 'Show the whole home', section: 'View', keys: 'H', also: 'frame fit', run: () => view().requestFrame('home') })
   add({ id: 'check', label: 'Check the home', section: 'View', also: 'hints problems blocked doors walkways overlapping', run: () => openHintList() })
@@ -145,6 +146,7 @@ function score(c: Command, words: string[]): number {
 }
 
 export function CommandPalette() {
+  const focus = useDialogFocus()
   const open = usePalette((s) => s.open)
   const close = usePalette((s) => s.close)
   const [query, setQuery] = useState('')
@@ -205,7 +207,21 @@ export function CommandPalette() {
 
   let lastSection = ''
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 p-6 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Command palette" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 p-6 pt-[12vh] outline-none"
+      {...focus}
+      aria-label="Command palette"
+      onPointerDown={(e) => e.target === e.currentTarget && close()}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowDown') setIndex((i) => Math.min(results.length - 1, i + 1))
+        else if (e.key === 'ArrowUp') setIndex((i) => Math.max(0, i - 1))
+        else if (e.key === 'Enter') runAt(index)
+        else if (e.key === 'Escape') close()
+        else return
+        e.preventDefault()
+        e.stopPropagation()
+      }}
+    >
       <div className="panel flex max-h-[70vh] w-[min(560px,100%)] flex-col overflow-hidden">
         <label className="flex items-center gap-2 border-b border-line px-3 py-2.5">
           <Search size={16} className="text-muted" />
@@ -213,21 +229,17 @@ export function CommandPalette() {
             ref={input}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') setIndex((i) => Math.min(results.length - 1, i + 1))
-              else if (e.key === 'ArrowUp') setIndex((i) => Math.max(0, i - 1))
-              else if (e.key === 'Enter') runAt(index)
-              else if (e.key === 'Escape') close()
-              else return
-              e.preventDefault()
-              e.stopPropagation()
-            }}
+            role="combobox"
+            aria-label="Find an action, a room or a piece of furniture"
+            aria-expanded="true"
+            aria-controls="palette-results"
+            aria-activedescendant={results[index] ? `palette-${index}` : undefined}
             placeholder="Type an action, a room or a piece of furniture…"
-            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 bg-transparent text-sm text-ink !outline-none placeholder:text-muted"
           />
           <kbd>esc</kbd>
         </label>
-        <div ref={listRef} className="overflow-y-auto p-1.5" role="listbox" aria-label="Results">
+        <div ref={listRef} id="palette-results" className="overflow-y-auto p-1.5" role="listbox" aria-label="Results">
           {results.length === 0 && <p className="px-3 py-6 text-center text-sm text-muted">Nothing matches.</p>}
           {results.map((c, i) => {
             const header = c.section !== lastSection ? c.section : null
@@ -238,11 +250,13 @@ export function CommandPalette() {
                 <button
                   type="button"
                   role="option"
+                  id={`palette-${i}`}
+                  tabIndex={-1}
                   aria-selected={i === index}
                   data-index={i}
                   onPointerMove={() => setIndex(i)}
                   onClick={() => runAt(i)}
-                  className={`flex w-full items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-left text-sm text-ink ${i === index ? 'bg-sunken' : ''}`}
+                  className={`flex w-full items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-left text-sm text-ink ${i === index ? 'bg-accent/15' : ''}`}
                 >
                   <span className="truncate">{c.label}</span>
                   {c.keys && <kbd className="shrink-0">{c.keys}</kbd>}

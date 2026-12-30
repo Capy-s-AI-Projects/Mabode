@@ -259,10 +259,10 @@ function ViewSwitch() {
       aria-label="View"
       className="panel pointer-events-auto flex p-1"
     >
-      <ToggleGroup.Item value="3d" className={item} title="Orbit around the home (Tab)">
+      <ToggleGroup.Item value="3d" className={item} title="Orbit around the home (P)">
         3D
       </ToggleGroup.Item>
-      <ToggleGroup.Item value="plan" className={item} title="Top-down plan (Tab)">
+      <ToggleGroup.Item value="plan" className={item} title="Top-down plan (P)">
         Plan
       </ToggleGroup.Item>
       <ToggleGroup.Item value="walk" className={item} title="Walk through the home at eye height: pick where to stand">

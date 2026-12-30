@@ -75,7 +75,8 @@ function useShortcuts() {
       if (view.view === 'walk' && e.key !== '?') return
       const items = selectedItemIds().length > 0
       const plan = view.view === 'plan'
-      if (e.key === 'Tab') view.setView(view.view === '3d' ? 'plan' : '3d')
+      // (While something is being carried, P is how it stands.)
+      if (k === 'p' && !view.placing && !view.draggingItems) view.setView(view.view === '3d' ? 'plan' : '3d')
       else if (e.key === '?') useShortcutsSheet.getState().toggle()
       else if (e.key === 'Home' || k === 'h') view.requestFrame('home')
       else if (k === 'f' && view.selection) view.requestFrame('selection')
@@ -172,7 +173,7 @@ function PlanHint() {
     <div className="panel pointer-events-auto flex items-center gap-3 px-3 py-2 text-sm">
       <MapIcon size={16} className="text-accent" />
       <span className="whitespace-nowrap text-ink">Drawing walls is easiest from above.</span>
-      <button type="button" className="rounded-md bg-accent px-2.5 py-1 whitespace-nowrap text-white hover:brightness-110" title="Switch to Plan (Tab)" onClick={() => useViewStore.getState().setView('plan')}>
+      <button type="button" className="rounded-md bg-accent px-2.5 py-1 whitespace-nowrap text-white hover:brightness-110" title="Switch to Plan (P)" onClick={() => useViewStore.getState().setView('plan')}>
         Switch to Plan
       </button>
       <button type="button" aria-label="Dismiss" className="rounded-md p-1 text-muted hover:text-ink" onClick={dismiss}>
