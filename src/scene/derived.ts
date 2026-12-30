@@ -112,6 +112,13 @@ const plots = new Map<string, Bounds>()
  * same object.
  */
 export function plotOf(level: Level): Bounds {
+  let plot = plotOfLevel.get(level)
+  if (!plot) plotOfLevel.set(level, (plot = measurePlot(level)))
+  return plot
+}
+const plotOfLevel = new WeakMap<Level, Bounds>()
+
+function measurePlot(level: Level): Bounds {
   const b = { ...derivedFor(level).bounds }
   const down = (v: number) => Math.floor(v * 2) / 2
   const up = (v: number) => Math.ceil(v * 2) / 2

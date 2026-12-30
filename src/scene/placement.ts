@@ -142,14 +142,25 @@ export function computePose(i: PoseInput): Pose | null {
 
 /** Floor items that overlap another (soft collisions: shown, never prevented). */
 export function findCollisions(level: Level): Set<string> {
-  const items = Object.values(level.items).filter(isFloorBlocker)
-  const boxes = items.map((it) => ({ it, b: itemBox(it), y0: it.position.y, y1: it.position.y + itemDims(it).h }))
+  // From left to right, so each is compared only with those it can reach: a large home has hundreds.
+  const boxes = Object.values(level.items)
+    .filter(isFloorBlocker)
+    .map((it) => {
+      const b = itemBox(it)
+      const c = Math.abs(Math.cos(b.rot))
+      const s = Math.abs(Math.sin(b.rot))
+      const rx = (c * b.w + s * b.d) / 2
+      const rz = (s * b.w + c * b.d) / 2
+      return { it, b, y0: it.position.y, y1: it.position.y + itemDims(it).h, x0: b.x - rx, x1: b.x + rx, z0: b.z - rz, z1: b.z + rz }
+    })
+    .sort((p, q) => p.x0 - q.x0)
   const out = new Set<string>()
-  for (let i = 0; i < boxes.length; i++)
+  for (let i = 0; i < boxes.length; i++) {
+    const A = boxes[i]!
     for (let j = i + 1; j < boxes.length; j++) {
-      const A = boxes[i]!
       const B = boxes[j]!
-      if (A.y1 <= B.y0 || B.y1 <= A.y0) continue
+      if (B.x0 >= A.x1) break
+      if (B.z0 >= A.z1 || A.z0 >= B.z1 || A.y1 <= B.y0 || B.y1 <= A.y0) continue
       const a = getAsset(A.it.assetId)!
       const b = getAsset(B.it.assetId)!
       if ((hasKneeSpace(a) && tucksUnder(b)) || (hasKneeSpace(b) && tucksUnder(a))) continue
@@ -159,5 +170,6 @@ export function findCollisions(level: Level): Set<string> {
         out.add(B.it.id)
       }
     }
+  }
   return out
 }
