@@ -39,6 +39,7 @@ for (const id of ids) {
     const part = { name: node.getName(), slot: x.slot, box: [...b.min, ...b.max].map(mm) }
     const rules = { ...x.rules }
     if (Object.keys(rules).length) part.rules = rules
+    if (x.repeat) part.repeat = Object.fromEntries(Object.entries(x.repeat).map(([k, r]) => [k, { ...r, from: mm(r.from), to: mm(r.to), ...(r.within ? { within: { ...r.within } } : {}) }]))
     if (x.slice) part.slice = Object.fromEntries(Object.entries(x.slice).map(([k, v]) => [k, [...v].map(mm)]))
     if (x.uv !== 'box') part.uv = x.uv
     if (x.grain && x.grain !== 'x') part.grain = x.grain

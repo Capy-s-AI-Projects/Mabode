@@ -5,8 +5,8 @@
  * pieces of the model `cat:<id>` (see `CATALOG_MODEL`). Pure data: the geometry is loaded by
  * scene/glbModels.ts.
  */
-import type { Design, DesignPart, Rule } from './design'
-import { meshToPart } from './design'
+import type { Design, DesignPart, Repeat, Rule } from './design'
+import { copyOf, meshToPart } from './design'
 import type { AssetDef, Dims } from './types'
 
 export type Zones = { x?: [number, number]; y?: [number, number]; z?: [number, number] }
@@ -17,6 +17,8 @@ export interface ModelPart {
   /** min x, y, z, max x, y, z in the item's frame, metres. */
   box: [number, number, number, number, number, number]
   rules?: { x?: Rule; y?: Rule; z?: Rule }
+  /** Laid out as many times as fit along an axis, instead of stretching (see `Repeat`). */
+  repeat?: { x?: Repeat; y?: Repeat; z?: Repeat }
   /** The span that stretches when the part does; the ends keep their shape. */
   slice?: Zones
   /** 'own': the model's UVs (metres). Otherwise the texture is projected from the sides. */
@@ -60,15 +62,22 @@ export const modelFileFor = (assetId: string): string | undefined => fileOf.get(
 
 /**
  * The part of a catalog model a design's piece refers to. By name first: designs people saved keep
- * working when a later version of the model has its parts in another order.
+ * working when a later version of the model has its parts in another order. `copy` numbers the copies
+ * of a repeated part ("Post 3" is copy 3 of "Post").
  */
-export function modelPart(model: string, part: number, name?: string): { index: number; part: ModelPart } | null {
+export function modelPart(model: string, part: number, name?: string): { index: number; part: ModelPart; copy: number } | null {
   const parts = MODELS[model]?.parts
   if (!parts) return null
   let index = name === undefined || parts[part]?.name === name ? part : parts.findIndex((p) => p.name === name)
-  if (index < 0) index = part
+  let copy = 0
+  if (index < 0) {
+    const c = copyOf(name!)
+    index = parts.findIndex((p) => p.repeat && p.name === c.name)
+    if (index >= 0) copy = c.copy
+    else index = part
+  }
   const found = parts[index]
-  return found ? { index, part: found } : null
+  return found ? { index, part: found, copy } : null
 }
 
 const designs = new Map<string, Design>()
@@ -81,6 +90,7 @@ export function modelDesign(id: string): Design {
   const parts: DesignPart[] = m.parts.map((p, i) => ({
     ...meshToPart({ hash: CATALOG_MODEL(id), part: i, name: p.name }, { min: p.box.slice(0, 3), max: p.box.slice(3) }, p.slot, `m${i}`),
     ...(p.rules ? { rules: p.rules } : {}),
+    ...(p.repeat ? { repeat: p.repeat } : {}),
   }))
   design = { parts, base: m.base, ...(m.zones ? { zones: m.zones } : {}) }
   designs.set(id, design)

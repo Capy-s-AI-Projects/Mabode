@@ -300,7 +300,8 @@ export function catalogPiece(hash: string, part: number, name: string | undefine
   }
   const grain = 'xyz'.indexOf(ref.part.grain ?? 'x')
   // Boards cut from the same tree do not show the same grain side by side.
-  const shift = [((ref.index * 0.618) % 1) * 1.7, ((ref.index * 0.414) % 1) * 1.3] as const
+  const seed = ref.index + ref.copy * 7
+  const shift = [((seed * 0.618) % 1) * 1.7, ((seed * 0.414) % 1) * 1.3] as const
   const m = projectUVs(pos, nrm, index.array, grain, shift)
   g.setAttribute('position', new BufferAttribute(m.position, 3))
   g.setAttribute('normal', new BufferAttribute(m.normal, 3))
