@@ -1,0 +1,13 @@
+{"base":{"w":1.2,"d":0.35,"h":0.7},"zones":{"x":[-0.58,0.58]},"also":["kitchen-wall-80"],"tris":1752,"bytes":17428,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.5807,0.0188,-0.159,0.5807,0.6812,-0.153],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.5812,0.0004,-0.1734,0.5812,0.018,0.1548],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Case top","slot":"body","box":[-0.5812,0.682,-0.1734,0.5812,0.6994,0.1548],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Door 1","slot":"front","box":[-0.5985,0.0015,0.156,-0.0015,0.6985,0.175],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.5435,-0.0565],"y":[0.0565,0.6435]},"grain":"y"},
+  {"name":"Door 1 rails","slot":"front","box":[-0.5982,0.0015,0.1563,-0.0018,0.6985,0.1747],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.5425,-0.0575],"y":[0.0575,0.6425]}},
+  {"name":"Door 2","slot":"front","box":[0.0015,0.0015,0.156,0.5985,0.6985,0.175],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0565,0.5435],"y":[0.0565,0.6435]},"grain":"y"},
+  {"name":"Door 2 rails","slot":"front","box":[0.0018,0.0015,0.1563,0.5982,0.6985,0.1747],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0575,0.5425],"y":[0.0575,0.6425]}},
+  {"name":"Door handles 1","slot":"handles","box":[-0.034,0.07,0.175,0.034,0.23,0.2079],"rules":{"x":"centre","y":"start","z":"end"}},
+  {"name":"Left side","slot":"body","box":[-0.5996,0,-0.174,-0.5816,0.7,0.1554],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Right side","slot":"body","box":[0.5816,0,-0.174,0.5996,0.7,0.1554],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Shelf","slot":"body","box":[-0.5805,0.341,-0.157,0.5805,0.359,0.105],"rules":{"x":"stretch","y":"centre","z":"stretch"}}
+]}

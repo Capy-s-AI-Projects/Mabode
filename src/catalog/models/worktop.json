@@ -1,0 +1,6 @@
+{"base":{"w":1.8,"d":0.62,"h":0.9},"zones":{"x":[-0.8,0.8],"y":[0.1,0.75],"z":[-0.26,0.26]},"tris":512,"bytes":6196,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back rail","slot":"legs","box":[-0.8555,0.76,-0.282,0.8555,0.8592,-0.26],"rules":{"x":"stretch","y":"end","z":"start"}},
+  {"name":"Left panel","slot":"legs","box":[-0.896,0,-0.3,-0.856,0.8594,0.3],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Right panel","slot":"legs","box":[0.856,0,-0.3,0.896,0.8594,0.3],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Worktop","slot":"top","box":[-0.9,0.86,-0.31,0.9,0.9,0.31],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

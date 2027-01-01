@@ -1,0 +1,14 @@
+{"base":{"w":1.2,"d":0.62,"h":0.9},"zones":{"x":[-0.58,0.58]},"also":["kitchen-base-80","kitchen-base-120-sage","kitchen-base-120-navy"],"tris":2360,"bytes":21576,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.5807,0.1188,-0.289,0.5807,0.8406,-0.283],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.5812,0.1004,-0.3084,0.5812,0.118,0.2698],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Case top","slot":"body","box":[-0.5812,0.8414,-0.3084,0.5812,0.8588,0.2698],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Door 1","slot":"front","box":[-0.5985,0.1015,0.271,-0.0015,0.8585,0.29],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.5435,-0.0565],"y":[0.1565,0.8035]},"grain":"y"},
+  {"name":"Door 1 rails","slot":"front","box":[-0.5982,0.1015,0.2713,-0.0018,0.8585,0.2897],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.5425,-0.0575],"y":[0.1575,0.8025]}},
+  {"name":"Door 2","slot":"front","box":[0.0015,0.1015,0.271,0.5985,0.8585,0.29],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0565,0.5435],"y":[0.1565,0.8035]},"grain":"y"},
+  {"name":"Door 2 rails","slot":"front","box":[0.0018,0.1015,0.2713,0.5982,0.8585,0.2897],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0575,0.5425],"y":[0.1575,0.8025]}},
+  {"name":"Door handles 1","slot":"handles","box":[-0.034,0.63,0.29,0.034,0.79,0.3229],"rules":{"x":"centre","y":"end","z":"end"}},
+  {"name":"Left side","slot":"body","box":[-0.5996,0.1,-0.309,-0.5816,0.8594,0.2704],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Plinth","slot":"plinth","box":[-0.5996,0,-0.29,0.5996,0.0995,0.24],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.5816,0.5816],"z":[-0.272,0.222]}},
+  {"name":"Right side","slot":"body","box":[0.5816,0.1,-0.309,0.5996,0.8594,0.2704],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Worktop","slot":"top","box":[-0.6,0.86,-0.31,0.6,0.9,0.31],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}
