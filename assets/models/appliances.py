@@ -8,6 +8,7 @@ from casework import block
 from fixtures import circle_at, dial, disc, face, flat_lever, loft, plate, rect
 from mabode_kit import bar_handle, circle, join, move, rounded_rect, shade, smooth_path, sweep, tube, turned
 from registry import item
+from repeats import repeat
 
 
 # Shapes seen from the front: outlines in x and z, built up along the depth -----------------------
@@ -572,3 +573,67 @@ def valves(x, y, top, yb, low=0.055, sides=(-1, 1)):
     for s in sides:
         out += [move(disc(0.0085, top - low, 0.0005, 16), s * x, y, low), move(disc(0.0135, 0.012, 0.0012, 6), s * x, y, low + 0.004), move(disc(0.0125, 0.024, 0.003, 20), s * x, y, low - 0.018), face(disc(0.0075, yb - y, 0.0005, 14), 'back', (s * x, y, low - 0.006)), face(disc(0.0175, 0.004, 0.0015, 22), 'front', (s * x, yb - 0.0004, low - 0.006))]
     return join(*out)
+
+
+def corner_valves(m, x, y, top, yb):
+    """One valve at each end, so that they stay at the ends; the right one has a thermostat."""
+    for name, s, rule in (('Left valve', -1, 'start'), ('Right valve', 1, 'end')):
+        m.part(name, valves(x, y, top, yb, 0.034, (s,)), 'valve', w=rule, d='end', h='start', uv='own')
+
+
+@item('radiator', 0.8, 0.1, 0.6)
+def radiator(m):
+    """A double-panel steel radiator: pressed channels in front, fins inside and a grille on top."""
+    w, d, h = m.size
+    x, yb = w / 2, d / 2
+    z0 = 0.05
+    m.zones(w=(-x + 0.06, x - 0.06), h=(0.12, h - 0.06))
+    yf = -d / 2 + 0.008
+    cut = {'slice_w': (-x + 0.03, x - 0.03), 'slice_h': (z0 + 0.05, h - 0.05)}
+    m.part('Front panel', panel(-x + 0.0015, x - 0.0015, z0, h - 0.006, yf, yf + 0.010, 0.006, 0.0045), 'body', w='stretch', d='start', h='stretch', **cut)
+    m.part('Back panel', panel(-x + 0.006, x - 0.006, z0 + 0.002, h - 0.010, yb - 0.036, yb - 0.026, 0.006, 0.003), 'body', w='stretch', d='end', h='stretch', **cut)
+    rib = panel(-0.0105, 0.0105, z0 + 0.03, h - 0.036, yf - 0.0055, yf + 0.0005, 0.0085, 0.0045)
+    repeat(m.part('Channel', rib, 'body', w='centre', d='start', h='stretch', slice_h=(z0 + 0.06, h - 0.07)), w=(-x + 0.018, x - 0.018, 0.0335))
+    fin = block(-0.0005, 0.0005, yf + 0.0102, yb - 0.0362, z0 + 0.03, h - 0.03, 0)
+    repeat(m.part('Fin', fin, 'body', w='centre', d='stretch', h='stretch'), w=(-x + 0.02, x - 0.02, 0.025))
+    ya, yc = yf + 0.004, yb - 0.028
+    for name, s, rule in (('Left side', -1, 'start'), ('Right side', 1, 'end')):
+        m.part(name, block(min(s * x, s * (x - 0.0012)), max(s * x, s * (x - 0.0012)), ya + 0.007, yc - 0.006, z0 + 0.012, h - 0.0015, 0.0004, 1), 'body', w=rule, d='stretch', h='stretch')
+    m.part('Grille frame', join(block(-x + 0.0015, x - 0.0015, ya, ya + 0.009, h - 0.0055, h - 0.0004, 0.002), block(-x + 0.0015, x - 0.0015, yc - 0.009, yc, h - 0.0057, h - 0.0004, 0.002)), 'body', w='stretch', d='stretch', h='end')
+    bar = block(-0.0032, 0.0032, ya + 0.0085, yc - 0.0085, h - 0.0045, h - 0.0012, 0)
+    repeat(m.part('Grille bar', bar, 'body', w='centre', d='stretch', h='end'), w=(-x + 0.004, x - 0.004, 0.0132))
+    for name, s, rule in (('Left bracket', -1, 'start'), ('Right bracket', 1, 'end')):
+        c = s * (x - 0.11)
+        m.part(name, block(c - 0.014, c + 0.014, yb - 0.0262, yb - 0.0006, z0 + 0.06, h - 0.05, 0.002), 'body', w=rule, d='end', h='stretch')
+    corner_valves(m, x - 0.03, yb - 0.046, z0 + 0.012, yb)
+    m.part('Thermostat', move(face(thermostat(), 'front'), x - 0.03, yb - 0.053, 0.03), 'face', w='end', d='end', h='start')
+
+
+@item('radiator-column', 0.6, 0.1, 0.6)
+def radiator_column(m):
+    """Cast sections of three tubes each, screwed together: a wider radiator simply has more of them."""
+    w, d, h = m.size
+    x, yb = w / 2, d / 2
+    z0, yc = 0.05, -0.005
+    m.zones(w=(-x + 0.03, x - 0.03))
+    pitch = (w - 0.016) / 13
+
+    def node(z, up):
+        # The hollow head that joins the tubes, soft on the outside.
+        steps = ((0.0, 0.0125), (0.0035, 0.005), (0.010, 0.0012), (0.018, 0), (0.030, 0.0012), (0.0365, 0.005), (0.040, 0.011))
+        return loft([rect(-0.0205 + e * 0.9, 0.0205 - e * 0.9, yc - 0.041 + e, yc + 0.041 - e, max(0.004, 0.0195 - e * 0.95), z + t, 5) for t, e in steps], smooth=70)
+
+    parts = [node(z0, False), node(h - 0.040, True)]
+    for y in (-0.0275, 0, 0.0275):
+        parts.append(turned([(0.0135, z0 + 0.030), (0.0118, z0 + 0.052), (0.0118, h - 0.052), (0.0135, h - 0.030)], 14, at=(0, yc + y, 0)))
+    repeat(m.part('Section', join(*parts), 'body', w='centre', d='centre', h='stretch', slice_h=(z0 + 0.08, h - 0.08)), w=(-x + 0.008, x - 0.008, pitch))
+    hubs = [face(disc(0.0150, w - 0.036, 0.001, 18), 'right', (-x + 0.018, yc, z)) for z in (z0 + 0.020, h - 0.020)]
+    m.part('Nipples', join(*hubs), 'body', w='stretch', d='centre', h='stretch', slice_h=(z0 + 0.06, h - 0.06), slice_w=(-x + 0.05, x - 0.05))
+    for name, s, rule in (('Left plugs', -1, 'start'), ('Right plugs', 1, 'end')):
+        m.part(name, join(*[face(disc(0.0125, 0.008, 0.0012, 6), 'right' if s > 0 else 'left', (s * (x - 0.0105), yc, z)) for z in (z0 + 0.020, h - 0.020)]), 'valve', w=rule, d='centre', h='stretch', slice_h=(z0 + 0.06, h - 0.06))
+    for name, s, rule in (('Left bracket', -1, 'start'), ('Right bracket', 1, 'end')):
+        c = s * (x - 0.008 - 2 * pitch)
+        m.part(name, join(face(disc(0.0165, 0.005, 0.002, 22), 'front', (c, yb - 0.0005, h - 0.07)), face(disc(0.006, 0.05, 0.001, 14), 'front', (c, yb - 0.004, h - 0.07))), 'body', w=rule, d='end', h='end', uv='own')
+    vx = x - 0.008 - pitch / 2
+    corner_valves(m, vx, yc, z0 + 0.008, yb)
+    m.part('Valve wheel', face(turned([(0, 0), (0.007, 0), (0.007, 0.010), (0.0165, 0.012), (0.0185, 0.0145), (0.0185, 0.021), (0.0165, 0.0235), (0, 0.0245)], 24), 'front', (vx, yc - 0.008, 0.028)), 'valve', w='end', d='end', h='start', uv='own')
