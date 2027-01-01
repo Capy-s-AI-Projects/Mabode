@@ -256,7 +256,8 @@ def _lens(width, thick, crown=0.0, seg=6):
 
 
 def _slat(x0, x1, z, y, width, thick, tilt, crown=0.0, seg=6):
-    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    # The front edge hangs lower, so the light falls on the face seen from the room.
+    c, s = math.cos(math.radians(tilt)), -math.sin(math.radians(tilt))
     o = sweep([(x0, 0, 0), (x1, 0, 0)], [(a * c - b * s, a * s + b * c) for a, b in _lens(width, thick, crown, seg)], smooth=50)
     return move(o, 0, y, z)
 
@@ -295,14 +296,14 @@ def venetian(m, slats=31):
 # Shutters ---------------------------------------------------------------------------------------
 
 
-@item('shutters', 1.2, 0.05, 1.3, panels=4, louvres=19)
-def shutters(m, panels=4, louvres=19):
+@item('shutters', 1.2, 0.05, 1.3, panels=3, louvres=19)
+def shutters(m, panels=3, louvres=19):
     w, d, h = m.size
     f = 0.028
     m.zones(w=(-w / 2 + f, w / 2 - f), h=(f, h - f))
     # The frame on the wall round the window: a little deeper than the panels, with a lip behind them.
     for name, s in (('Frame left', -1), ('Frame right', 1)):
-        o = board(f - 0.001, d, h, at=(s * (w / 2 - f / 2 + 0.0002), 0, h / 2), bevel=0.0025, segments=3)
+        o = board(f - 0.001, d, h, at=(s * (w / 2 - f / 2), 0, h / 2), bevel=0.0025, segments=3)
         m.part(name, o, 'body', w='start' if s < 0 else 'end', d='stretch', h='stretch', slice_h=(0.1, h - 0.1), grain='h')
     for name, z, rule in (('Frame top', h - f / 2, 'end'), ('Frame bottom', f / 2, 'start')):
         o = board(w - 2 * f + 0.002, d - 0.0016, f - 0.001, at=(0, 0, z), bevel=0.0025, segments=3)
@@ -319,11 +320,11 @@ def shutters(m, panels=4, louvres=19):
         parts = [board(stile, t, z1 - z0, at=(xc + s * (hw - stile / 2), y, (z0 + z1) / 2), bevel=0.002, segments=2) for s in (-1, 1)]
         parts += [board(2 * xi + 0.002, t - 0.002, rail, at=(xc, y, z), bevel=0.001) for z in (z0 + rail / 2, z1 - rail / 2)]
         # Butt hinges on the side each panel folds from.
-        s = -1 if i % 2 == 0 else 1
-        for zz in (z0 + 0.1, z1 - 0.1):
+        s = -1 if i < panels - 1 else 1
+        for zz in (z0 + 0.045, z1 - 0.045):
             parts.append(tube([(xc + s * (hw - 0.0005), y - t / 2 - 0.002, zz - 0.025), (xc + s * (hw - 0.0005), y - t / 2 - 0.002, zz + 0.025)], 0.0032, 8))
         cut_w = (xc - xi + 0.006, xc + xi - 0.006)
-        cut_h = (z0 + rail + 0.06, z1 - rail - 0.06)
+        cut_h = (z0 + rail + 0.001, z1 - rail - 0.001)
         m.part(f'Panel {i + 1}', join(*parts), 'body', w='stretch', d='stretch', h='stretch', slice_w=cut_w, slice_h=cut_h, grain='h')
         a, b = z0 + rail, z1 - rail
         step = (b - a) / louvres
