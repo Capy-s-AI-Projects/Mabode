@@ -1,0 +1,6 @@
+{"base":{"w":0.6,"d":0.6,"h":1},"tris":21463,"bytes":285300,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Branches","slot":"stem","box":[-0.2117,0.228,-0.2227,0.2415,0.9567,0.2451],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Leaves","slot":"leaves","box":[-0.2875,0.2843,-0.2669,0.3,1,0.3],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Pot","slot":"pot","box":[-0.2035,0,-0.2035,0.2035,0.2988,0.2035],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Soil","slot":"soil","box":[-0.1901,0.2545,-0.1901,0.1901,0.2674,0.1901],"rules":{"x":"stretch","y":"start","z":"stretch"}}
+]}

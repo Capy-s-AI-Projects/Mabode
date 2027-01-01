@@ -1,0 +1,4 @@
+{"base":{"w":1.4,"d":1.4,"h":3.2},"tris":32030,"bytes":431728,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Leaves","slot":"leaves","box":[-0.8667,0,-0.8103,0.7945,3.2,0.8131],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Trunk and branches","slot":"stem","box":[-0.7735,0,-0.7035,0.7046,3.0997,0.7299],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"}
+]}
