@@ -1,0 +1,7 @@
+{"base":{"w":0.22,"d":0.22,"h":0.38},"tris":8352,"bytes":54724,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Cup","slot":"base","box":[-0.0443,0.1411,-0.0443,0.0443,0.1751,0.0443],"uv":"own"},
+  {"name":"Felt","slot":"cord","box":[-0.064,0,-0.064,0.064,0.0024,0.064],"uv":"own"},
+  {"name":"Shade","slot":"shade","box":[-0.1095,0.1646,-0.1095,0.1095,0.38,0.1095],"uv":"own"},
+  {"name":"Stand","slot":"base","box":[-0.0697,0.002,-0.0697,0.0697,0.1416,0.0697],"uv":"own"},
+  {"name":"Switch","slot":"base","box":[-0.0075,0.0145,0.0425,0.0075,0.0235,0.0575],"uv":"own"}
+]}

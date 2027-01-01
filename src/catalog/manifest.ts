@@ -54,6 +54,7 @@ export const FIXED_SLOT_DEFAULTS: Record<string, string> = {
   binding: 'lacquer~#e8dfc9',
   felt: 'fabric~#7c1f24',
   stop: 'lacquer~#b8232a',
+  bulb: 'shade-white',
 }
 
 /** Slots that look like another slot unless set themselves. */
