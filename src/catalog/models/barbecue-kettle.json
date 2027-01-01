@@ -1,0 +1,13 @@
+{"base":{"w":0.6,"d":0.6,"h":1},"tris":12328,"bytes":93036,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Ash tray","slot":"legs","box":[-0.12,0.506,-0.12,0.12,0.584,0.12]},
+  {"name":"Bowl","slot":"body","box":[-0.2775,0.568,-0.2775,0.2775,0.764,0.2775]},
+  {"name":"Legs","slot":"legs","box":[-0.262,0.015,-0.1615,0.262,0.6361,0.2732],"uv":"own"},
+  {"name":"Lid","slot":"body","box":[-0.2805,0.766,-0.2805,0.2805,0.949,0.2805]},
+  {"name":"Lid handle","slot":"handles","box":[-0.0609,0.9788,-0.0115,0.0609,1.0027,0.0115],"uv":"own"},
+  {"name":"Lid straps and vent","slot":"legs","box":[-0.0525,0.9181,-0.0864,0.1553,0.985,0.02]},
+  {"name":"Side grips","slot":"handles","box":[-0.312,0.7136,-0.0597,0.312,0.7308,0.0597],"uv":"own"},
+  {"name":"Thermometer","slot":"legs","box":[-0.0559,0.9013,0.1485,-0.0048,0.9295,0.1959]},
+  {"name":"Thermometer needle","slot":"handles","box":[-0.0345,0.9164,0.1644,-0.0215,0.9243,0.1775]},
+  {"name":"Wheels and foot","slot":"handles","box":[-0.265,0,-0.2323,0.265,0.164,0.2773],"uv":"own"},
+  {"name":"Wire rack","slot":"legs","box":[-0.2438,0.221,-0.2438,0.2438,0.2306,0.2438],"uv":"own"}
+]}
