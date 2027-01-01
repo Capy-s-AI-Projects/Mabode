@@ -272,7 +272,7 @@ def parasol(m):
     hubs = [turned([(0.0195, z - 0.03), (0.03, z - 0.03), (0.036, z - 0.024), (0.036, z + 0.012), (0.028, z + 0.028), (0.0195, z + 0.028)], 24, smooth=35) for z in (zr, zt - 0.045)]
     ribs, struts, ends = [], [], []
     for k in range(8):
-        pts = [spot(s, 0, k) - UP * 0.0105 for s in (0.0, 0.2, 0.4, 0.6, 0.8, 0.985)]
+        pts = [spot(s, 0, k) - UP * 0.0145 for s in (0.0, 0.14, 0.28, 0.43, 0.57, 0.71, 0.86, 0.985)]
         u = Vector((pts[0].x, pts[0].y, 0)).normalized()
         ribs.append(sweep([u * 0.03 + UP * (zt - 0.04), *pts], [(-0.0045, -0.008), (0.0045, -0.008), (0.0045, 0.008), (-0.0045, 0.008)]))
         meet = spot(0.52, 0, k) - UP * 0.02
@@ -311,7 +311,7 @@ def parasol_small(m):
     m.part('Hubs', join(*hubs), 'pole')
     ribs, struts = [], []
     for k in range(8):
-        pts = [spot(s, 0, k) - UP * 0.0115 for s in (0.14, 0.4, 0.7, 0.985)]
+        pts = [spot(s, 0, k) - UP * 0.0155 for s in (0.14, 0.2, 0.4, 0.6, 0.8, 0.985)]
         u = Vector((pts[0].x, pts[0].y, 0)).normalized()
         sec = [(-0.007, -0.0095), (0.007, -0.0095), (0.007, 0.0095), (-0.007, 0.0095)]
         ribs.append(sweep([u * 0.036 + UP * (zt - 0.048), *pts], sec, scale=lambda t: 1 - 0.35 * t))
@@ -385,16 +385,19 @@ def fire_pit(m):
     logs = []
     for k in range(5):
         az = 18 + 72 * k
-        a = unit(az) * 0.235 + UP * (zb + 0.063 + 0.008 * (k % 2))
-        b = unit(az + 172) * 0.055 + UP * (zb + 0.165 + 0.018 * (k % 3))
+        a = unit(az) * 0.245 + UP * (zb + 0.058 + 0.008 * (k % 2))
+        b = unit(az + 40) * 0.06 + UP * (zb + 0.125 + 0.018 * (k % 3))
         logs.append(log(a, b, 0.033 + 0.004 * (k % 3), k))
     logs += [log((-0.21, -0.075, zb + 0.045), (0.19, -0.105, zb + 0.05), 0.037, 11), log((-0.19, 0.11, zb + 0.05), (0.2, 0.08, zb + 0.045), 0.035, 12)]
     m.part('Coals', join(*lumps), 'logs')
     m.part('Logs', join(*logs), 'logs', uv='own')
     fl = Bunch()
-    for i in range(17):
-        r = 0.145 * math.sqrt(i / 17)
-        p = unit(i * 137.5) * r + UP * (zb + 0.05)
-        L = (h - zb - 0.055) * (1 - 0.62 * r / 0.145) * rnd.uniform(0.78, 1.0) if i else h - zb - 0.052
-        fl.fleshy(frame(p, unit(i * 137.5 + 180, 86 - 10 * r / 0.145), unit(rnd.uniform(0, 360))), L, 0.072 * rnd.uniform(0.7, 1.1), 0.020, lambda t: (0.34 + 0.66 * math.sin(math.pi * min(1, t * 1.9)) if t < 0.27 else (1 - (t - 0.27) / 0.73) ** 1.25) if t < 1 else 0, rows=9, seg=8, droop=rnd.uniform(-0.45, 0.45))
+    for i in range(13):
+        # A tall one in the middle and lower ones licking out between the logs.
+        ring = 0 if i < 3 else 1
+        az = i * 120 + 50 if ring == 0 else (i - 3) * 36 + 54 * (i % 2) + 18
+        r = 0.028 if ring == 0 else 0.125 + 0.035 * (i % 2)
+        p = unit(az) * r + UP * (zb + 0.045)
+        L = (h + 0.03 - p.z) * (rnd.uniform(0.86, 1.0) if ring == 0 else rnd.uniform(0.5, 0.72))
+        fl.fleshy(frame(p, unit(az + 180, 80 + 8 * ring), unit(az + 90)), L, L * 0.42, L * 0.2, lambda t: (math.sin(math.pi / 2 * min(1, 0.25 + t * 2.6)) if t < 0.29 else (1 - ((t - 0.29) / 0.71)) ** 1.15 * (1 + 0.35 * math.sin((t - 0.29) * 7))) if t < 1 else 0, rows=10, seg=8, droop=rnd.choice((-1, 1)) * rnd.uniform(0.35, 0.8))
     m.part('Flames', fl.build('flames'), 'flame', uv='own')

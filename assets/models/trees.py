@@ -3,9 +3,15 @@ import math
 import random
 
 from foliage import GOLDEN, UP, Bunch, Skeleton, along, ellipsoid, fit, frame, lance, oval, unit
-from mabode_kit import smooth_path
+from mabode_kit import board, smooth_path
 from mathutils import Vector
 from registry import item
+from repeats import repeat
+
+
+def HEX(t):
+    """The cheapest leaf that still looks like one: widest before its middle, four triangles."""
+    return 0 if t < 0.01 or t > 0.99 else 1.0 if t < 0.5 else 0.72
 
 
 def parts(m, leaves, wood, marks=None):
@@ -26,7 +32,7 @@ def leafy(s, leaves, rnd, mid, each, size, wide, hang=0.0, back=3, spread=0.0):
             way = (e * 0.5 + unit(az, rnd.uniform(-35, 45)) - UP * hang).normalized()
             out = (p - Vector(mid)).normalized()
             L = size * rnd.uniform(0.75, 1.25)
-            leaves.leaf(frame(p, way, out + UP * 0.35 + unit(rnd.uniform(0, 360), rnd.uniform(-40, 40)) * 0.45), L, L * wide, lambda t: oval(t) if t != 0.5 else 1.0, rows=2, half=1, droop=rnd.uniform(0.1, 0.8), fold=0.28, soft=mid)
+            leaves.leaf(frame(p, way, out + UP * 0.35 + unit(rnd.uniform(0, 360), rnd.uniform(-40, 40)) * 0.45), L, L * wide, HEX, rows=3, half=0, droop=rnd.uniform(0.2, 1.0), fold=0, soft=mid)
 
 
 @item('tree-round', 2.8, 2.8, 4.2)
@@ -36,11 +42,16 @@ def garden_tree(m):
     rnd = random.Random(2)
     s = Skeleton(smooth_path([(0, 0, 0), (0.012, 0.005, 0.5), (-0.01, 0.015, 1.0), (0.02, 0.0, 1.45), (0.0, -0.03, 2.1), (0.05, 0.02, 2.9)], 4))
     mid = (0, 0, 2.72)
-    for t in sorted(ellipsoid(150, (0, 0, 2.78), (1.3, 1.3, 1.38), rnd, 0.45), key=lambda p: (p - Vector((0, 0, 2.2))).length):
+    spots = ellipsoid(150, (0, 0, 2.78), (1.3, 1.3, 1.42), rnd, 0.45)
+    for p in spots:
+        # Rounder shoulders, and a little narrower at the foot.
+        k = 1 - 0.30 * max(0, (p.z - 2.78) / 1.42) ** 1.5 - 0.16 * max(0, (2.78 - p.z) / 1.42)
+        p.x, p.y = p.x * k, p.y * k
+    for t in sorted(spots, key=lambda p: (p - Vector((0, 0, 2.2))).length):
         s.reach(t, 11, rnd, step=0.26, rise=0.45, far=0.22, wiggle=0.10)
     wood, leaves = Bunch(), Bunch()
     s.wood(wood, s.thickness(0.0035, 0.062, 0.56), (14, 7, 4, 3), 0.03, flare=0.035)
-    leafy(s, leaves, rnd, mid, 29, 0.125, 0.66, spread=0.17)
+    leafy(s, leaves, rnd, mid, 27, 0.138, 0.62, spread=0.17)
     parts(m, *fit([leaves.build(soft=0.62), wood.build('wood')], w, d, h, 0))
 
 
@@ -69,12 +80,12 @@ def birch(m):
         L = rnd.uniform(0.16, 0.34)
         tail = [tw[-2], end, end + out * L * 0.28 - UP * L * 0.35, end + out * L * 0.36 - UP * L]
         wood.tube(tail[1:], [0.0022, 0.0016, 0.001], 3, cap=False)
-        for k in range(21):
-            p, e = along(tail, (k + rnd.random()) / 21)
+        for k in range(20):
+            p, e = along(tail, (k + rnd.random()) / 20)
             p = p + unit(k * 137.5, 0) * 0.07 * rnd.random()
             way = (unit(k * 137.5 + rnd.uniform(-30, 30), 0) * 0.8 - UP * rnd.uniform(0.3, 1.3)).normalized()
             size = rnd.uniform(0.062, 0.098)
-            leaves.leaf(frame(p, way, (p - Vector(mid)).normalized() + unit(rnd.uniform(0, 360)) * 0.5), size, size * 0.74, lambda t: 1.0 if t == 0.5 else 0, rows=2, half=1, droop=0.4, fold=0.25, soft=mid)
+            leaves.leaf(frame(p, way, (p - Vector(mid)).normalized() + unit(rnd.uniform(0, 360)) * 0.5), size, size * 0.72, HEX, rows=3, half=0, droop=0.5, fold=0, soft=mid)
     # Dark scars: short bands that wrap a little way round the stem.
     marks = Bunch()
     for k in range(64):
@@ -103,33 +114,83 @@ def conifer(m):
     wood, leaves = Bunch(), Bunch()
     wood.tube([(0, 0, 0), (0, 0, 0.1), (0, 0, 0.5), (0.005, 0, 1.6), (0, 0, h - 0.12)], [0.052, 0.043, 0.038, 0.024, 0.004], 12)
     mid = (0, 0, 0.9)
-    tiers = 25
+    tiers = 24
     turn = 0.0
     for i in range(tiers):
         f = i / (tiers - 1)
         z = 0.24 + (h - 0.42) * f ** 0.93
-        n = max(4, round(13 - 8 * f))
+        n = round(13 - 5.5 * f)
         turn += 23
         for k in range(n):
             az = turn + 360 * k / n + rnd.uniform(-9, 9)
-            R = (0.70 * (1 - f) ** 0.86 + 0.07) * rnd.uniform(0.84, 1.06)
+            R = (0.60 * (1 - f) ** 0.86 + 0.06) * rnd.uniform(0.84, 1.06)
             fall = (-16 + 52 * f) + rnd.uniform(-6, 6)
             base = Vector((0, 0, z + rnd.uniform(-0.035, 0.035)))
             pts = smooth_path([base, base + unit(az, fall - 4) * R * 0.5, base + unit(az, fall) * R * 0.8, base + unit(az, fall + 7) * R], 3)
             wood.tube(pts[::3], [0.008 * (1 - f) + 0.003, 0.006 * (1 - f) + 0.002, 0.003, 0.001], 3)
-            m2 = max(3, round(R * 15))
+            m2 = max(5, round(R * 32 + 2))
             for j in range(m2):
                 t = (j + 0.9) / (m2 + 0.4)
-                p, e = along(pts, 0.12 + 0.86 * t)
+                p, e = along(pts, 0.05 + 0.93 * t)
                 side = e.cross(UP).normalized()
                 up = side.cross(e)
-                L = (0.085 + 0.21 * R * math.sin(math.pi * (0.2 + 0.72 * (1 - t)))) * rnd.uniform(0.85, 1.15)
+                L = (0.075 + 0.21 * R * math.sin(math.pi * (0.2 + 0.72 * (1 - t)))) * rnd.uniform(0.8, 1.2)
                 for g in (-1, 1):
-                    way = (e * rnd.uniform(0.65, 0.95) + side * g + up * rnd.uniform(-0.12, 0.22)).normalized()
-                    leaves.leaf(frame(p, way, up + unit(az) * 0.25, rnd.uniform(-25, 25)), L, 0.030 + L * 0.16, lambda q: (0.75, 1.0, 0.72)[round(q * 3)] if q < 0.99 else 0, rows=3 if j % 2 else 2, half=1, droop=rnd.uniform(0.1, 0.6), fold=0.45, soft=mid)
+                    way = (e * rnd.uniform(0.65, 0.95) + side * g + up * rnd.uniform(-0.3, 0.4)).normalized()
+                    leaves.leaf(frame(p, way, up + unit(az) * 0.25, rnd.uniform(-25, 25)), L, 0.019 + L * 0.06, lambda q: 1.0 if 0.1 < q < 0.9 else 0, rows=2, half=0, droop=rnd.uniform(0.1, 0.6), fold=0, soft=mid)
             p, e = along(pts, 0.9)
             leaves.leaf(frame(p, e, UP), 0.10 + 0.08 * R, 0.045, lambda q: (0.7, 1.0, 0.7)[round(q * 3)] if q < 0.99 else 0, rows=3, half=1, droop=0.2, fold=0.5, soft=mid)
     for k in range(7):
         leaves.leaf(frame((0, 0, h - 0.25 + 0.016 * k), unit(k * 137.5, 62 + 3 * k)), 0.13, 0.026, lance, rows=3, half=1, droop=-0.3, fold=0.5)
     leaves.leaf(frame((0, 0, h - 0.2), UP, (1, 0, 0)), 0.2, 0.022, lance, rows=3, half=1, droop=0, fold=0.8)
     parts(m, *fit([leaves.build(soft=0.5), wood.build('wood')], w, d, h, 0))
+
+
+def foliage(a, b, n, out, seed, size=0.088, deep=0.055):
+    """A square of clipped leaves a x b, on the ground plane facing up, before it is turned to face `out`."""
+    rnd = random.Random(seed)
+    leaves = Bunch()
+    # The plane's own axes, seen from outside.
+    e1 = Vector((1, 0, 0)) if abs(out[0]) < 0.5 else Vector((0, 1, 0))
+    e2 = Vector(out).cross(e1)
+    side = math.ceil(math.sqrt(n))
+    for k in range(n):
+        # A jittered grid: no bare patches and no rows.
+        u = ((k % side) + rnd.random()) / side - 0.5
+        v = ((k // side) + rnd.random()) / math.ceil(n / side) - 0.5
+        q = rnd.random() ** 1.6
+        p = e1 * (u * a) + e2 * (v * b) - Vector(out) * (0.008 + deep * q)
+        L = size * rnd.uniform(0.72, 1.2)
+        # Mostly lying along the face, tips lifting out of it and upwards.
+        flat = rnd.uniform(0, math.tau)
+        way = (e1 * math.cos(flat) + e2 * math.sin(flat) + Vector(out) * rnd.uniform(-0.15, 0.55) + UP * 0.35 * (1 - abs(out[2]))).normalized()
+        p = p - way * L * 0.5
+        look = Vector(out) + UP * 0.3 + e1 * rnd.uniform(-0.55, 0.55) + e2 * rnd.uniform(-0.55, 0.55)
+        leaves.leaf(frame(p, way, look), L, L * 0.58, HEX, rows=3, half=0, droop=rnd.uniform(0.3, 1.0), fold=0, soft=p - Vector(out) * 0.5)
+    return leaves.build('leaves', soft=0.45)
+
+
+@item('hedge', 2.4, 0.6, 1.2)
+def hedge(m):
+    """A clipped beech hedge: a dark twiggy heart and squares of leaves, as many on each side as its size needs."""
+    w, d, h = m.size
+    s = 0.07
+    m.zones(w=(-w / 2 + 0.1, w / 2 - 0.1), d=(-d / 2 + 0.1, d / 2 - 0.1), h=(0.1, h - 0.1))
+    # One copy that fills its span: it stays as far inside the leaves at every size.
+    heart = m.part('Heart', board(w - 2 * s, d - 2 * s, h - s - 0.02, (0, 0, (h - s + 0.02) / 2), 0.02, 2), 'heart')
+    repeat(heart, w=(-w / 2 + s, w / 2 - s, 99), d=(-d / 2 + s, d / 2 - s, 99), h=(0.02, h - s, 99), fit=True)
+    e = 0.02
+    along_w, along_d, up = (-w / 2 + e, w / 2 - e, 0.6), (-d / 2 + e, d / 2 - e, 0.6), (0.042, h - 0.015, 0.6)
+    each = 178
+    cw, cd, ch = (w - 2 * e) / 4, d - 2 * e, (h - 0.057) / 2
+
+    def put(name, o, x, y, z, wall, **span):
+        for v in o.data.vertices:
+            v.co += Vector((x, y, z))
+        repeat(m.part(name, o, 'leaves', uv='own', **wall), fit=True, **span)
+
+    put('Front leaves', foliage(cw, ch, each, (0, -1, 0), 1), -w / 2 + e + cw / 2, -d / 2, 0.042 + ch / 2, dict(d='start'), w=along_w, h=up)
+    put('Back leaves', foliage(cw, ch, each, (0, 1, 0), 2), -w / 2 + e + cw / 2, d / 2, 0.042 + ch / 2, dict(d='end'), w=along_w, h=up)
+    put('Left leaves', foliage(cd, ch, each, (-1, 0, 0), 3), -w / 2, 0, 0.042 + ch / 2, dict(w='start'), d=along_d, h=up)
+    put('Right leaves', foliage(cd, ch, each, (1, 0, 0), 4), w / 2, 0, 0.042 + ch / 2, dict(w='end'), d=along_d, h=up)
+    put('Top leaves', foliage(cw, cd, each, (0, 0, 1), 5), -w / 2 + e + cw / 2, 0, h, dict(h='end'), w=along_w, d=along_d)

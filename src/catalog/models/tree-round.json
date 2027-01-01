@@ -1,4 +1,4 @@
-{"base":{"w":2.8,"d":2.8,"h":4.2},"tris":20283,"bytes":346964,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
-  {"name":"Leaves","slot":"leaves","box":[-1.4,1.2535,-1.3291,1.274,4.2,1.4],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
-  {"name":"Trunk and branches","slot":"stem","box":[-1.2167,0,-1.1937,1.1009,4.0462,1.2073],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"}
+{"base":{"w":2.8,"d":2.8,"h":4.2},"tris":19064,"bytes":279984,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Leaves","slot":"leaves","box":[-1.4,1.2633,-1.3708,1.2225,4.2,1.4],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Trunk and branches","slot":"stem","box":[-1.2204,0,-1.2545,1.0429,4.1712,1.2713],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"}
 ]}

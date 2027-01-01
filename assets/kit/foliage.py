@@ -74,7 +74,7 @@ class Bunch:
     def leaf(self, m, length, width, outline=oval, rows=3, half=1, droop=0.5, fold=0.25, wave=0.0, twist=0.0, phase=0.0, soft=None, start=0.0, curl=0.0, ends=False):
         """
         One leaf as a curved surface: `rows` steps along it and `half` steps from midrib to edge. `droop`
-        radians of bend, `fold` how much the halves rise, `twist` radians of turn. `soft`: a point (the
+        radians of bend, `half=0` leaves the midrib out (the cheapest leaf), `fold` how much the halves rise, `twist` radians of turn. `soft`: a point (the
         crown's middle); the leaf is then lit as part of a round crown instead of on its own.
         """
         prev = None
@@ -94,8 +94,7 @@ class Bunch:
                 row = [(len(self.v), t, 0.5)]
                 self.v.append(m @ Vector((x, 0, z)))
             else:
-                for j in range(-half, half + 1):
-                    s = j / half
+                for s in [j / half for j in range(-half, half + 1)] if half else (-1, 1):
                     lift = hw * (abs(s) * fold - curl * s * s) + (wave * hw * abs(s) * math.sin(phase + t * 13 + s * 2) if wave else 0)
                     y, l = s * hw * math.cos(tw) - lift * math.sin(tw), s * hw * math.sin(tw) + lift * math.cos(tw)
                     row.append((len(self.v), t, s / 2 + 0.5))
@@ -357,7 +356,7 @@ def fit(objs, w, d, h, z0):
         v.co.z = max(0.0, v.co.z)
         if v.co.z > z0:
             # Near the soil nothing moves sideways, so stems stay in the pot.
-            f = min(1, (v.co.z - z0) / (0.25 * (h - z0)))
+            f = min(1, (v.co.z - z0) / (0.12 * (h - z0)))
             v.co.x *= 1 + (kx - 1) * f
             v.co.y *= 1 + (ky - 1) * f
             v.co.z = z0 + (v.co.z - z0) * kz
