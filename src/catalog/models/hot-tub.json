@@ -1,0 +1,9 @@
+{"base":{"w":2,"d":2,"h":0.95},"tris":12832,"bytes":70656,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Head rests","slot":"interior","box":[-0.7355,0.92,-0.7355,0.7355,0.956,0.7355],"uv":"own"},
+  {"name":"Jets","slot":"metal","box":[-0.8267,0.829,-0.8267,0.8267,0.881,0.8267]},
+  {"name":"Lower band","slot":"metal","box":[-0.9806,0.15,-0.9806,0.9806,0.19,0.996]},
+  {"name":"Shell","slot":"shell","box":[-1,0.12,-1,1,0.949,1]},
+  {"name":"Staves","slot":"body","box":[-0.978,-0.024,-0.978,0.978,0.866,0.978],"grain":"y"},
+  {"name":"Upper band","slot":"metal","box":[-0.9806,0.64,-0.9806,0.9806,0.68,0.996]},
+  {"name":"Water","slot":"water","box":[-0.847,0.811,-0.847,0.847,0.8189,0.847],"uv":"own"}
+]}

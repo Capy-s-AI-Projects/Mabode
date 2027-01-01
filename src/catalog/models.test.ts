@@ -182,8 +182,9 @@ describe('catalog models', () => {
         const at = `${a.id} at ${dims.w}×${dims.d}×${dims.h}`
         const laid = laidOut(id, parts, dims)
         // A tap stands on top of its unit and is not part of the size.
-        const taps = new Set(model.parts.filter((p) => p.slot === 'tap').map((p) => p.name))
-        const { min, max } = extent(laid.filter((p) => !taps.has(p.name)))
+        // Nor are plants in a bed.
+        const taps = new Set(model.parts.filter((p) => p.slot === 'tap' || (a.category === 'ground' && ['flowers', 'leaves'].includes(p.slot))).map((p) => p.name))
+        const { min, max } = extent(laid.filter((p) => !taps.has(p.name) && !taps.has(p.name.replace(/ \d+$/, ''))))
         const drawn = laid.reduce((n, p) => n + p.index.length / 3, 0)
         // A repeated part is drawn many times in a long fence: more is fine there, within reason.
         say(drawn <= (dims === a.dims ? MOST : MOST * 3), `${at}: ${drawn} triangles`)
@@ -194,7 +195,9 @@ describe('catalog models', () => {
           say(real <= size + 0.045 && real >= size * 0.86 - 0.02, `${at}: ${real.toFixed(3)} m ${name}, should be ${size}`)
         }
         say(Math.abs((min[0]! + max[0]!) / 2) < 0.03 + dims.w * 0.04, `${at}: not centred across`)
-        say(min[1]! > -0.004 && (a.placement === 'wall' || min[1]! < 0.004), `${at}: its bottom is at ${min[1]!.toFixed(3)} m, not 0`)
+        // What is set in the ground reaches down to the lawn, 3 cm below the floors.
+        const deep = a.category === 'ground' || a.category === 'outdoor' ? -0.0305 : -0.004
+        say(min[1]! > deep && (a.placement === 'wall' || min[1]! < 0.004), `${at}: its bottom is at ${min[1]!.toFixed(3)} m, not 0`)
         for (const p of laid) if (p.pos.some((x) => !Number.isFinite(x)) || p.nrm.some((x) => !Number.isFinite(x))) problems.push(`${at}: ${p.name} has broken numbers`)
         if (a.surfaceHeight !== undefined && dims.h === a.dims.h) {
           const top = topAt(laid, 0.003, 0.002)

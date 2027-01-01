@@ -1,0 +1,20 @@
+{"base":{"w":4.8,"d":3,"h":0.05},"zones":{"x":[-2.1,2.1],"z":[-1.2,1.2]},"tris":2002,"bytes":29024,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back coping stone","slot":"edge","box":[-0.26,-0.03,-1.5,0.26,0.05,-1.2],"rules":{"z":"start"},"repeat":{"x":{"from":-2.1,"to":2.1,"pitch":0.5,"fit":true}}},
+  {"name":"Back left corner","slot":"edge","box":[-2.4,-0.03,-1.5,-2.1025,0.05,-1.2025],"rules":{"x":"start","z":"start"}},
+  {"name":"Back right corner","slot":"edge","box":[2.1025,-0.03,-1.5,2.4,0.05,-1.2025],"rules":{"x":"end","z":"start"}},
+  {"name":"Back tiles","slot":"tiles","box":[-2.122,-0.026,-1.222,2.122,0.038,-1.222],"rules":{"x":"stretch","y":"start","z":"start"}},
+  {"name":"Front coping stone","slot":"edge","box":[-0.26,-0.03,1.2,0.26,0.05,1.5],"rules":{"z":"end"},"repeat":{"x":{"from":-2.1,"to":2.1,"pitch":0.5,"fit":true}}},
+  {"name":"Front left corner","slot":"edge","box":[-2.4,-0.03,1.2025,-2.1025,0.05,1.5],"rules":{"x":"start","z":"end"}},
+  {"name":"Front right corner","slot":"edge","box":[2.1025,-0.03,1.2025,2.4,0.05,1.5],"rules":{"x":"end","z":"end"}},
+  {"name":"Front tiles","slot":"tiles","box":[-2.122,-0.026,1.222,2.122,0.038,1.222],"rules":{"x":"stretch","y":"start","z":"end"}},
+  {"name":"Left coping stone","slot":"edge","box":[-2.4,-0.03,-0.2375,-2.1,0.05,0.2375],"rules":{"x":"start"},"repeat":{"z":{"from":-1.2,"to":1.2,"pitch":0.5,"fit":true}}},
+  {"name":"Left tiles","slot":"tiles","box":[-2.122,-0.026,-1.222,-2.122,0.038,1.222],"rules":{"x":"start","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Lower nosing","slot":"nosing","box":[-1.83,-0.024,-1.22,-1.7985,0.0219,1.22],"rules":{"x":"start","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Lower step","slot":"tiles","box":[-2.121,-0.0255,-1.221,-1.8,0.021,1.221],"rules":{"x":"start","y":"start","z":"stretch"}},
+  {"name":"Pool floor","slot":"tiles","box":[-2.122,-0.026,-1.222,2.122,-0.026,1.222],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Right coping stone","slot":"edge","box":[2.1,-0.03,-0.2375,2.4,0.05,0.2375],"rules":{"x":"end"},"repeat":{"z":{"from":-1.2,"to":1.2,"pitch":0.5,"fit":true}}},
+  {"name":"Right tiles","slot":"tiles","box":[2.122,-0.026,-1.222,2.122,0.038,1.222],"rules":{"x":"end","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Upper nosing","slot":"nosing","box":[-1.97,-0.023,-1.217,-1.9385,0.0247,1.217],"rules":{"x":"start","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Upper step","slot":"tiles","box":[-2.118,-0.0245,-1.218,-1.94,0.0238,1.218],"rules":{"x":"start","y":"start","z":"stretch"}},
+  {"name":"Water","slot":"water","box":[-2.1215,0.025,-1.2215,2.1215,0.0272,1.2215],"rules":{"x":"stretch","y":"start","z":"stretch"}}
+]}
