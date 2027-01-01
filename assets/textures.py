@@ -164,14 +164,15 @@ def normal_from_height(height, size, strength=1.0):
 # Writing ----------------------------------------------------------------------------------------
 
 
-def ktx(img, path, srgb, mode):
+def ktx(img, path, srgb, mode, loss=1.0):
+    """`loss` above 1 makes a smaller, slightly rougher file: for busy surfaces, which hide it."""
     tmp = path + '.png'
     Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(tmp, compress_level=1)
     args = [KTX, 'create', '--format', 'R8G8B8_SRGB' if srgb else 'R8G8B8_UNORM', '--assign-oetf', 'srgb' if srgb else 'linear', '--generate-mipmap', '--mipmap-wrap', 'wrap', '--threads', '2']
     if mode == 'small':
-        args += ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '190']
+        args += ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', str(round(190 / loss))]
     else:
-        args += ['--encode', 'uastc', '--uastc-quality', '1', '--uastc-rdo', '--uastc-rdo-l', '1.6', '--zstd', '18']
+        args += ['--encode', 'uastc', '--uastc-quality', '1', '--uastc-rdo', '--uastc-rdo-l', str(1.6 * loss), '--zstd', '18']
         if mode == 'fine':
             args += ['--normalize']
     r = subprocess.run([*args, tmp, path], capture_output=True, text=True)
@@ -205,7 +206,7 @@ def write(name, spec):
         gain = float(min(4, max(1.05, np.percentile(c, 99.7))))
         out = to_srgb(np.clip(c / gain, 0, 1))
         joint = fit(s['joint'], px) if 'joint' in s else None
-        ktx(out, os.path.join(folder, 'color.ktx2'), True, 'small')
+        ktx(out, os.path.join(folder, 'color.ktx2'), True, 'small', spec.get('loss', 1))
         entry['gain'] = round(gain, 4)
         p = min(out.shape[0], out.shape[1])
         crop = to_srgb(np.clip(resize(np.clip(c[:p, :p], 0, 4), 96, 96) / 1.6, 0, 1))
@@ -219,7 +220,7 @@ def write(name, spec):
         n[..., :2] *= spec.get('relief', 1)
         n[..., 2] = np.maximum(n[..., 2], 0.05)
         n /= np.linalg.norm(n, axis=-1, keepdims=True)
-        ktx((n + 1) / 2, os.path.join(folder, 'normal.ktx2'), False, 'fine')
+        ktx((n + 1) / 2, os.path.join(folder, 'normal.ktx2'), False, 'fine', spec.get('loss', 1))
         entry['normal'] = True
     if spec.get('arm', True):
         ao, r = fit(s['ao'], spec.get('arm_px', 1024)), fit(s['rough'], spec.get('arm_px', 1024))
@@ -227,7 +228,7 @@ def write(name, spec):
         rg = float(min(3, max(1.05, np.percentile(r, 99.7))))
         joint = fit(s['joint'], spec.get('arm_px', 1024)) if 'joint' in s else np.zeros_like(ao)
         # Three maps that differ need the better format; two that rise and fall together do not.
-        ktx(np.concatenate([ao, np.clip(r / rg, 0, 1), joint], axis=-1), os.path.join(folder, 'arm.ktx2'), False, 'mask' if 'joint' in s else 'small')
+        ktx(np.concatenate([ao, np.clip(r / rg, 0, 1), joint], axis=-1), os.path.join(folder, 'arm.ktx2'), False, 'mask' if 'joint' in s else 'small', spec.get('loss', 1))
         entry['rough'] = round(rg, 4)
         if 'joint' in s:
             entry['joint'] = True

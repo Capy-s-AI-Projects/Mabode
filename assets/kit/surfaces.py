@@ -208,7 +208,7 @@ def scratched(size, px, lines, seed=1, smears=0.12):
             a, bend = rng.uniform(0, 2 * np.pi), rng.normal() * 1.2 / px
             t = a + bend * np.arange(n)
             x, y = rng.uniform(0, px) + np.cumsum(np.cos(t)), rng.uniform(0, px) + np.cumsum(np.sin(t))
-            out[y.astype(int) % px, x.astype(int) % px] += rng.uniform(0.1, 0.5) * np.sin(np.linspace(0, np.pi, n))
+            out[y.astype(int) % px, x.astype(int) % px] += rng.uniform(0.05, 0.22) * np.sin(np.linspace(0, np.pi, n))
         r = 1 + blur(out, 0.45) + smears * clouds((px, px), seed + 5, px / 9, 5)
         return {'color': np.ones((px, px, 3)), 'normal': None, 'ao': np.ones((px, px)), 'rough': np.maximum(r, 0.5), 'size': (size, size), 'source': MADE}
 
