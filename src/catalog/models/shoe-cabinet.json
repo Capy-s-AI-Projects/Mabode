@@ -1,0 +1,19 @@
+{"base":{"w":0.8,"d":0.3,"h":0.9},"tris":2076,"bytes":20032,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.3791,0.0888,-0.138,0.3791,0.8586,-0.132],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.3796,0.0704,-0.1474,0.3796,0.088,0.1259],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Case top","slot":"body","box":[-0.3796,0.8594,-0.1474,0.3796,0.8768,0.1259],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Divider 1","slot":"body","box":[-0.009,0.089,-0.1305,0.009,0.8584,0.1235],"rules":{"x":"centre","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Flap 1","slot":"front","box":[-0.3965,0.4752,0.127,-0.0015,0.8739,0.146],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.3865,-0.0115],"y":[0.4852,0.8639]}},
+  {"name":"Flap 2","slot":"front","box":[0.0015,0.4752,0.127,0.3965,0.8739,0.146],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0115,0.3865],"y":[0.4852,0.8639]}},
+  {"name":"Flap 3","slot":"front","box":[-0.3965,0.0735,0.127,-0.0015,0.4722,0.146],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.3865,-0.0115],"y":[0.0835,0.4622]}},
+  {"name":"Flap 4","slot":"front","box":[0.0015,0.0735,0.127,0.3965,0.4722,0.146],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0115,0.3865],"y":[0.0835,0.4622]}},
+  {"name":"Handle 1","slot":"handles","box":[-0.254,0.8229,0.146,-0.144,0.8349,0.1762],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Handle 2","slot":"handles","box":[0.144,0.8229,0.146,0.254,0.8349,0.1762],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Handle 3","slot":"handles","box":[-0.254,0.4212,0.146,-0.144,0.4332,0.1762],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Handle 4","slot":"handles","box":[0.144,0.4212,0.146,0.254,0.4332,0.1762],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Left side","slot":"body","box":[-0.398,0,-0.148,-0.38,0.8774,0.1265],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Plinth","slot":"body","box":[-0.3795,0,0.088,0.3795,0.0695,0.106],"rules":{"x":"stretch","y":"start","z":"end"}},
+  {"name":"Rail","slot":"body","box":[-0.3795,0.4647,-0.132,0.3795,0.4827,0.08],"rules":{"x":"stretch","y":"centre","z":"stretch"}},
+  {"name":"Right side","slot":"body","box":[0.38,0,-0.148,0.398,0.8774,0.1265],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Top","slot":"body","box":[-0.4,0.878,-0.15,0.4,0.9,0.15],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}
