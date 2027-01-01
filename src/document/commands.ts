@@ -333,7 +333,10 @@ export const cmdRenameProject =
 export function itemDims(item: Pick<Item, 'assetId' | 'params'>): Dims {
   const a = getAsset(item.assetId)
   const base = a?.dims ?? { w: 0.5, d: 0.5, h: 0.5 }
-  return { w: item.params?.w ?? base.w, d: item.params?.d ?? base.d, h: item.params?.h ?? base.h }
+  const w = item.params?.w ?? base.w
+  // Round things are as deep as they are wide, so they stay round when only the width can be changed.
+  const round = a?.model.params?.shape === 'round' && !a.resizable?.d
+  return { w, d: item.params?.d ?? (round ? (base.d * w) / base.w : base.d), h: item.params?.h ?? base.h }
 }
 
 export function itemBox(item: Item): PlanBox {

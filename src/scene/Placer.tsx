@@ -6,11 +6,11 @@
  *   another one in hand), a drag still turns the camera, a click on a panel or Esc puts it back.
  *   R turns it a quarter.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useThree } from '@react-three/fiber'
-import { type CatalogItem } from '../catalog/manifest'
-import { getAsset } from '../catalog/assets'
-import { cmdAddItem, cmdPutAsset } from '../document/commands'
+import { itemDims, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { itemDims, useThree } from '@react-three/fiber'
+import { itemDims, type CatalogItem } from '../catalog/manifest'
+import { itemDims, getAsset } from '../catalog/assets'
+import { itemDims, cmdAddItem, cmdPutAsset } from '../document/commands'
 import type { Item, ItemPlacement } from '../document/types'
 import { newId } from '../kernel/ids'
 import { wallFaces } from '../kernel/placement'
@@ -32,7 +32,7 @@ const defaultY = (a: CatalogItem, p?: Placing) => ((p?.placement ?? a.placement)
 /** P while carrying: the next way to place it. */
 export const PLACEMENT_CYCLE: ItemPlacement[] = ['floor', 'surface', 'wall', 'ceiling', 'free']
 export const PLACEMENT_NAMES: Record<ItemPlacement, string> = { floor: 'on the floor', surface: 'on top of furniture', wall: 'on a wall', ceiling: 'from the ceiling', free: 'freely' }
-const dimsOf = (a: CatalogItem, p?: Placing) => ({ w: p?.params?.w ?? a.dims.w, d: p?.params?.d ?? a.dims.d, h: p?.params?.h ?? a.dims.h })
+const dimsOf = (a: CatalogItem, p?: Placing) => itemDims({ assetId: a.id, params: p?.params })
 
 function poseAt(asset: CatalogItem, clientX: number, clientY: number, noSnap: boolean, placing?: Placing): Pose | null {
   const level = activeLevel(useDocStore.getState().project)
