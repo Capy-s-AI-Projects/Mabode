@@ -1,0 +1,7 @@
+{"base":{"w":0.4,"d":0.4,"h":2.6},"zones":{"y":[0.35,2.2]},"tris":12556,"bytes":105020,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Base","slot":"body","box":[-0.19,0.0706,-0.19,0.19,0.19,0.19],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Capital","slot":"body","box":[-0.192,2.3698,-0.192,0.192,2.5394,0.192],"rules":{"x":"stretch","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Plinth","slot":"body","box":[-0.2,0,-0.2,0.2,0.07,0.2],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Shaft","slot":"body","box":[-0.152,0.1904,-0.152,0.152,2.3694,0.152],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"y":[0.35,2.2]},"uv":"own","grain":"y"},
+  {"name":"Slab","slot":"body","box":[-0.2,2.54,-0.2,0.2,2.6,0.2],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}
