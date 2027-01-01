@@ -206,7 +206,7 @@ def write(name, spec):
         gain = float(min(4, max(1.05, np.percentile(c, 99.7))))
         out = to_srgb(np.clip(c / gain, 0, 1))
         joint = fit(s['joint'], px) if 'joint' in s else None
-        ktx(out, os.path.join(folder, 'color.ktx2'), True, 'small', spec.get('loss', 1))
+        ktx(out, os.path.join(folder, 'color.ktx2'), True, 'small', spec.get('color_loss', spec.get('loss', 1)))
         entry['gain'] = round(gain, 4)
         p = min(out.shape[0], out.shape[1])
         crop = to_srgb(np.clip(resize(np.clip(c[:p, :p], 0, 4), 96, 96) / 1.6, 0, 1))

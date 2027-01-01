@@ -277,7 +277,7 @@ def pile(size=0.4, px=1024, pitch=0.0042, seed=9):
         deep = np.clip(best, 0, 1) ** 2
         height = blur(-0.0022 * deep + 0.00035 * up.ravel()[who] + 0.00016 * fibres, 0.6)
         lie = clouds(X.shape, seed + 2, 55 * mm, 3)
-        tone = 1 + 0.055 * light.ravel()[who] + 0.05 * fibres + 0.025 * lie - 0.42 * deep
+        tone = 1 + 0.055 * light.ravel()[who] + 0.05 * fibres + 0.01 * lie - 0.42 * deep
         return {'color': np.repeat(np.maximum(tone, 0.2)[..., None], 3, -1), 'normal': normal_from_height(height, (size, size)), 'ao': 1 - 0.5 * np.clip(deep, 0, 1), 'rough': 1 + 0.02 * lie, 'size': (size, size), 'source': MADE}
 
     return make

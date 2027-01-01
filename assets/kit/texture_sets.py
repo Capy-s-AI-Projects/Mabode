@@ -77,7 +77,7 @@ SETS = {
     'granite': {'make': ambientcg('Granite002A', size=(0.6, 0.6)), 'px': 1024, 'contrast': 1.3, 'normal': False},
     'quartz': {'make': changed(ambientcg('Granite002A', size=(0.6, 0.6)), grey=1, size=(0.3, 0.3), soften=0.22), 'px': 512, 'arm_px': 512, 'normal': False},
     'concrete': {'make': ambientcg('Concrete034', size=(2.4, 1.2)), 'px': 2048, 'relief': 0.35},
-    'carpet': {'make': pile(), 'px': 1024, 'loss': 2, 'arm_px': 512},
+    'carpet': {'make': pile(), 'px': 1024, 'loss': 2, 'color_loss': 0.76, 'arm_px': 512},
     # Upholstery
     'velvet': {'make': plain(0.6, 1024, [(0.00022, 30, 20), (0.00005, 7, 5), (0.00005, 0.6, 0.6)], [(0.05, 25, 16)], 41, [(0.055, 32, 20), (0.035, 9, 6), (0.05, 0.6, 0.6)]), 'px': 1024, 'arm_px': 256},
     'boucle': {'make': changed(polyhaven('curly_teddy_natural'), size=(0.42, 0.42)), 'px': 1024, 'relief': 1.3, 'contrast': 1.3},
