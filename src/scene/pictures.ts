@@ -1,12 +1,14 @@
 /** Your own pictures, hung in frames: loaded by hash, and cropped to fill the frame. */
 import { useEffect, useState } from 'react'
 import { invalidate } from '@react-three/fiber'
-import { BufferAttribute, Color, MeshStandardMaterial, SRGBColorSpace, Texture, type BufferGeometry, type Plane } from 'three'
+import { Box3, BufferAttribute, Color, MeshStandardMaterial, SRGBColorSpace, Texture, type BufferGeometry, type Plane } from 'three'
 import { getUnderlay } from '../storage/underlays'
 import type { ModelMesh } from './modelBuilder'
 
 /** The parts of an item that can show a picture. */
 export const PICTURE_SLOT = 'art'
+/** A ready-made print is flat shapes in several inks, side by side: your own picture takes the place of them all. */
+const isPrint = (slot: string) => slot === PICTURE_SLOT || slot.startsWith('print-')
 
 /** The pictures being shown, and how many frames show each. */
 const loaded = new Map<string, { texture: Promise<Texture | null>; users: number }>()
@@ -69,9 +71,7 @@ export function usePicture(hash: string | undefined): Texture | null {
 }
 
 /** The same shape with the picture laid over its front, filling it and cropped where the shapes differ. */
-function fitted(g: BufferGeometry, aspect: number): BufferGeometry {
-  g.computeBoundingBox()
-  const { min, max } = g.boundingBox!
+function fitted(g: BufferGeometry, aspect: number, { min, max }: Box3): BufferGeometry {
   const [w, h] = [max.x - min.x || 1, max.y - min.y || 1]
   const wide = w / h
   // How much of the picture shows, across and up.
@@ -91,9 +91,15 @@ function fitted(g: BufferGeometry, aspect: number): BufferGeometry {
 export function withPicture(meshes: ModelMesh[], texture: Texture, planes: readonly Plane[]): { meshes: ModelMesh[]; made: { dispose: () => void }[] } {
   const made: { dispose: () => void }[] = []
   const image = texture.image as { width: number; height: number }
+  const sheet = new Box3()
+  for (const m of meshes) {
+    if (!isPrint(m.slot)) continue
+    m.geometry.computeBoundingBox()
+    sheet.union(m.geometry.boundingBox!)
+  }
   const out = meshes.map((m) => {
-    if (m.slot !== PICTURE_SLOT) return m
-    const geometry = fitted(m.geometry, image.width / image.height)
+    if (!isPrint(m.slot)) return m
+    const geometry = fitted(m.geometry, image.width / image.height, sheet)
     const material = new MeshStandardMaterial({ map: texture, roughness: 0.55, clippingPlanes: planes.length ? [...planes] : null })
     material.userData.tone = new Color('#9a958d')
     made.push(geometry, material)
