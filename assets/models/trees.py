@@ -177,8 +177,8 @@ def hedge(m):
     s = 0.07
     m.zones(w=(-w / 2 + 0.1, w / 2 - 0.1), d=(-d / 2 + 0.1, d / 2 - 0.1), h=(0.1, h - 0.1))
     # One copy that fills its span: it stays as far inside the leaves at every size.
-    heart = m.part('Heart', board(w - 2 * s, d - 2 * s, h - s - 0.02, (0, 0, (h - s + 0.02) / 2), 0.02, 2), 'heart')
-    repeat(heart, w=(-w / 2 + s, w / 2 - s, 99), d=(-d / 2 + s, d / 2 - s, 99), h=(0.02, h - s, 99), fit=True)
+    heart = m.part('Heart', board(w - 2 * s, d - 2 * s, h - s - 0.001, (0, 0, (h - s + 0.001) / 2), 0.02, 2), 'heart')
+    repeat(heart, w=(-w / 2 + s, w / 2 - s, 99), d=(-d / 2 + s, d / 2 - s, 99), h=(0.001, h - s, 99), fit=True)
     e = 0.02
     along_w, along_d, up = (-w / 2 + e, w / 2 - e, 0.6), (-d / 2 + e, d / 2 - e, 0.6), (0.042, h - 0.015, 0.6)
     each = 178
