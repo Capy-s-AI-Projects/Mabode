@@ -1,4 +1,4 @@
-{"base":{"w":0.4,"d":0.4,"h":0.8},"also":["pendant-dome-brass"],"tris":11380,"bytes":83296,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.4,"d":0.4,"h":0.8},"also":["pendant-dome-brass"],"tris":11444,"bytes":84496,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Bulb","slot":"bulb","box":[-0.03,0.035,-0.03,0.03,0.14,0.03],"uv":"own"},
   {"name":"Cap","slot":"shade","box":[-0.0235,0.181,-0.0235,0.0235,0.237,0.0235],"uv":"own"},
   {"name":"Ceiling rose","slot":"cord","box":[-0.05,0.76,-0.05,0.05,0.8,0.05],"uv":"own"},

@@ -254,6 +254,7 @@ def dome(m, line, t, cap_r, lamp=1.0, seg=64):
         along = (p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]).normalized()
         inside.append((max(0.001, q.x - along.y * (t + 0.0007)), q.y + along.x * (t + 0.0007)))
     inside[0] = (inside[0][0], inside[0][1] + 0.002)
+    inside.append((0, inside[-1][1]))
     m.part('White lining', move(turned(list(reversed(inside)), seg, smooth=80), rz=90), 'bulb', uv='own')
     m.part('Cap', lathe([(0, top - 0.004), (cap_r, top - 0.004), (cap_r, top + 0.022, 0.004), (cap_r * 0.55, top + 0.034, 0.008), (0.0065, top + 0.040, 0.003), (0.0055, top + 0.052, 0.0015), (0, top + 0.052)], 40), 'shade', uv='own')
     m.part('Lampholder', socket((0, 0, top - 0.002), 0.050, down=True), 'cord', uv='own')

@@ -1,4 +1,4 @@
-{"base":{"w":0.6,"d":0.6,"h":0.9},"tris":13556,"bytes":94040,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.6,"d":0.6,"h":0.9},"tris":13628,"bytes":95636,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Bulb","slot":"bulb","box":[-0.033,0.0595,-0.033,0.033,0.175,0.033],"uv":"own"},
   {"name":"Cap","slot":"shade","box":[-0.027,0.216,-0.027,0.027,0.272,0.027],"uv":"own"},
   {"name":"Ceiling rose","slot":"cord","box":[-0.06,0.86,-0.06,0.06,0.9,0.06],"uv":"own"},
