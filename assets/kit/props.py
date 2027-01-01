@@ -237,7 +237,7 @@ def around(w, d, r, n):
     return out, total
 
 
-def woven(w, d, h, r, stake=0.03, strand=0.016, taper=0.88, bulge=0.0, wall=0.009, amp=0.005, at=(0, 0, 0), inside=True, rim=0.007, belly=0.0):
+def woven(w, d, h, r, stake=0.03, strand=0.016, taper=0.88, bulge=0.0, wall=0.009, amp=0.0042, at=(0, 0, 0), inside=True, rim=0.007, belly=0.0):
     """
     A basket of thick strands woven round upright stakes: every strand passes over one stake and
     under the next. `taper` is the foot's size against the rim's. Returns (basket, rim rope).
