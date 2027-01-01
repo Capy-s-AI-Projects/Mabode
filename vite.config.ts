@@ -21,6 +21,10 @@ export default defineConfig({
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
     // A desktop app loads its bundle from disk, so one large chunk is fine.
     chunkSizeWarningLimit: 2500,
+    // The catalog's data grows with the catalog, not with the app: a file and a budget of its own.
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'catalog', test: /src\/catalog\/(models|textures)\/.*\.json/ }] } },
+    },
   },
   test: {
     include: ['src/**/*.test.ts'],

@@ -59,7 +59,7 @@ export const MAX_LEVELS = 16
 
 /** Shared by every material; changing a value here changes them all. */
 export const LIT = {
-  /** 1 while drawing the home with its rooms' light, 0 for anything else. */
+  /** 1 while drawing the home with its rooms' light, -1 until that is worked out, 0 for anything else. */
   lit: { value: 0 },
   roomMap: { value: emptyMap() },
   /** Corner of the room map (x, z), cells per metre. */
@@ -171,7 +171,11 @@ float litLod(float roughness) {
 const IRRADIANCE = /* glsl */ `
 #ifdef USE_ENVMAP
 vec3 getIBLIrradiance( const in vec3 normal ) {
-  if ( litOn == 0 ) return studioIrradiance( normal );
+  if ( litOn < 1 ) {
+    vec3 sky = studioIrradiance( normal );
+    // Light in a room has bounced off walls and floors: the bare sky would make its shade blue for a moment.
+    return litOn == 0 ? sky : mix( sky, dot( sky, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.05, 1.0, 0.93 ), 0.85 );
+  }
   vec3 n = transformNormalByInverseViewMatrix( normal, viewMatrix );
   if ( litChart.x != 0.0 ) {
     vec3 soft = litRoomLight( litRoom, litAt, litNormal );
@@ -183,7 +187,7 @@ vec3 getIBLIrradiance( const in vec3 normal ) {
 }
 
 vec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) {
-  if ( litOn == 0 || litRoom == 0 ) return studioRadiance( viewDir, normal, roughness );
+  if ( litOn < 1 || litRoom == 0 ) return studioRadiance( viewDir, normal, roughness );
   vec3 r = normalize( mix( reflect( - viewDir, normal ), normal, pow4( roughness ) ) );
   r = transformDirectionByInverseViewMatrix( r, viewMatrix );
   if ( litMirrorRoom == litRoom ) {
@@ -283,7 +287,7 @@ export function lightScene(scene: Scene, ready: () => boolean) {
   const before = scene.onBeforeRender
   const after = scene.onAfterRender
   scene.onBeforeRender = () => {
-    LIT.lit.value = ready() ? 1 : 0
+    LIT.lit.value = ready() ? 1 : -1
   }
   scene.onAfterRender = () => {
     LIT.lit.value = 0

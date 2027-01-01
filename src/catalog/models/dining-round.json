@@ -1,0 +1,6 @@
+{"base":{"w":1.1,"d":1.1,"h":0.75},"also":["dining-round-120","dining-round-90"],"tris":4132,"bytes":33664,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Column","slot":"legs","box":[-0.085,0.0525,-0.085,0.085,0.7149,0.085],"rules":{"x":"centre","y":"stretch","z":"centre"},"slice":{"y":[0.2,0.52]},"uv":"own","grain":"y"},
+  {"name":"Foot","slot":"legs","box":[-0.31,0,-0.31,0.31,0.052,0.31],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Mounting cross","slot":"legs","box":[-0.1867,0.7144,-0.1867,0.1867,0.7227,0.1867],"rules":{"x":"centre","y":"end","z":"centre"}},
+  {"name":"Table top","slot":"top","box":[-0.55,0.724,-0.55,0.55,0.75,0.55],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

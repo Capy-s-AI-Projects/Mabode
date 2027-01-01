@@ -1,0 +1,16 @@
+{"base":{"w":0.45,"d":0.4,"h":0.6},"also":["nightstand-white"],"tris":2436,"bytes":25916,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Arched foot","slot":"body","box":[-0.1965,0,0.1495,0.1965,0.0595,0.1675],"rules":{"x":"stretch","y":"start","z":"end"}},
+  {"name":"Back panel","slot":"body","box":[-0.1961,0.0788,-0.187,0.1961,0.5566,-0.181],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.1966,0.0604,-0.1964,0.1966,0.078,0.1679],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Case top","slot":"body","box":[-0.1966,0.5574,-0.1964,0.1966,0.5748,0.1679],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Drawer 1","slot":"front","box":[-0.2135,0.3369,0.169,0.2135,0.5724,0.188],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.1715,0.1715],"y":[0.3789,0.5304]},"grain":"y"},
+  {"name":"Drawer 1 rails","slot":"front","box":[-0.2132,0.3369,0.1693,0.2132,0.5724,0.1877],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.1705,0.1705],"y":[0.3799,0.5294]}},
+  {"name":"Drawer 2","slot":"front","box":[-0.2135,0.063,0.169,0.2135,0.3339,0.188],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.1715,0.1715],"y":[0.105,0.2919]},"grain":"y"},
+  {"name":"Drawer 2 rails","slot":"front","box":[-0.2132,0.063,0.1693,0.2132,0.3339,0.1877],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.1705,0.1705],"y":[0.106,0.2909]}},
+  {"name":"Drawer handle 1","slot":"handles","box":[-0.015,0.4396,0.181,0.015,0.4696,0.207],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Drawer handle 2","slot":"handles","box":[-0.015,0.1834,0.181,0.015,0.2134,0.207],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Left side","slot":"body","box":[-0.215,0,-0.197,-0.197,0.5754,0.1685],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Rail 1","slot":"body","box":[-0.1965,0.3264,-0.182,0.1965,0.3444,0.13],"rules":{"x":"stretch","y":"centre","z":"stretch"}},
+  {"name":"Right side","slot":"body","box":[0.197,0,-0.197,0.215,0.5754,0.1685],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Top","slot":"body","box":[-0.225,0.576,-0.2,0.225,0.6,0.2],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

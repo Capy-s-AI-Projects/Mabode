@@ -1,0 +1,22 @@
+{"base":{"w":1.4,"d":0.7,"h":0.75},"also":["desk-drawers-white"],"tris":2040,"bytes":30828,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back leg","slot":"legs","box":[-0.673,0,-0.323,-0.627,0.7244,-0.277],"rules":{"x":"start","y":"stretch","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back rail","slot":"legs","box":[-0.63,0.5334,-0.313,0.2592,0.7234,-0.295],"rules":{"x":"stretch","y":"end","z":"start"},"uv":"own"},
+  {"name":"Chest back","slot":"body","box":[0.2785,0.08,-0.326,0.6615,0.7224,-0.316],"rules":{"x":"end","y":"stretch","z":"start"}},
+  {"name":"Chest bottom","slot":"body","box":[0.2785,0.0605,-0.328,0.6615,0.0785,0.328],"rules":{"x":"end","y":"start","z":"stretch"}},
+  {"name":"Chest left side","slot":"body","box":[0.26,0.06,-0.33,0.278,0.7244,0.33],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Chest right side","slot":"body","box":[0.662,0.06,-0.33,0.68,0.7244,0.33],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Desk top","slot":"top","box":[-0.7,0.725,-0.35,0.7,0.75,0.35],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Drawer 1","slot":"front","box":[0.281,0.5312,0.3105,0.659,0.7209,0.3285],"rules":{"x":"end","y":"centre","z":"end"}},
+  {"name":"Drawer 1 box","slot":"body","box":[0.291,0.5422,-0.295,0.649,0.7019,0.285],"rules":{"x":"end","y":"centre","z":"stretch"}},
+  {"name":"Drawer 2","slot":"front","box":[0.281,0.3385,0.3105,0.659,0.5282,0.3285],"rules":{"x":"end","y":"centre","z":"end"}},
+  {"name":"Drawer 2 box","slot":"body","box":[0.291,0.3495,-0.295,0.649,0.5092,0.285],"rules":{"x":"end","y":"centre","z":"stretch"}},
+  {"name":"Drawer 3","slot":"front","box":[0.281,0.0825,0.3105,0.659,0.3355,0.3285],"rules":{"x":"end","y":"centre","z":"end"}},
+  {"name":"Drawer 3 box","slot":"body","box":[0.291,0.0935,-0.295,0.649,0.3165,0.285],"rules":{"x":"end","y":"centre","z":"stretch"}},
+  {"name":"Front leg","slot":"legs","box":[-0.673,0,0.277,-0.627,0.7244,0.323],"rules":{"x":"start","y":"stretch","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front rail","slot":"legs","box":[-0.63,0.6774,0.27,0.2592,0.7234,0.29],"rules":{"x":"stretch","y":"end","z":"end"},"uv":"own"},
+  {"name":"Handle 1","slot":"handles","box":[0.4,0.6665,0.3286,0.54,0.6753,0.3591],"rules":{"x":"end","y":"centre","z":"end"},"uv":"own"},
+  {"name":"Handle 2","slot":"handles","box":[0.4,0.4738,0.3286,0.54,0.4826,0.3591],"rules":{"x":"end","y":"centre","z":"end"},"uv":"own"},
+  {"name":"Handle 3","slot":"handles","box":[0.4,0.2811,0.3286,0.54,0.2898,0.3591],"rules":{"x":"end","y":"centre","z":"end"},"uv":"own"},
+  {"name":"Plinth","slot":"legs","box":[0.275,0,-0.315,0.665,0.0594,0.295],"rules":{"x":"end","y":"start","z":"stretch"}},
+  {"name":"Side rail","slot":"legs","box":[-0.66,0.6534,-0.28,-0.64,0.7234,0.28],"rules":{"x":"start","y":"end","z":"stretch"},"uv":"own","grain":"z"}
+]}

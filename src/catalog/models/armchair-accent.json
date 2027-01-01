@@ -1,0 +1,11 @@
+{"base":{"w":0.7,"d":0.78,"h":0.82},"also":["armchair-terracotta"],"tris":10824,"bytes":71644,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back cushion","slot":"body","box":[-0.2262,0.44,-0.3002,0.2267,0.7394,-0.1787]},
+  {"name":"Back left leg","slot":"legs","box":[-0.2789,0,-0.26,-0.1956,0.2375,-0.1816],"uv":"own","grain":"y"},
+  {"name":"Back right leg","slot":"legs","box":[0.1956,0,-0.26,0.2789,0.2375,-0.1816],"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"legs","box":[-0.2789,0,0.2116,-0.1956,0.2375,0.29],"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"legs","box":[0.1956,0,0.2116,0.2789,0.2375,0.29],"uv":"own","grain":"y"},
+  {"name":"Rails","slot":"legs","box":[-0.254,0.2395,-0.225,0.254,0.2615,0.255]},
+  {"name":"Seat cushion","slot":"body","box":[-0.2866,0.337,-0.2946,0.2866,0.4756,0.3642]},
+  {"name":"Seat frame","slot":"body","box":[-0.282,0.262,-0.29,0.282,0.335,0.36]},
+  {"name":"Shell","slot":"body","box":[-0.364,0.25,-0.3803,0.364,0.816,0.2629]}
+]}

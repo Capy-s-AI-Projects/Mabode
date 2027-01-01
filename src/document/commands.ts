@@ -450,6 +450,9 @@ export const cmdUpdateItem = (id: string, patch: { params?: Item['params']; lock
         if (v === undefined || !range) continue
         params[k] = Math.min(range[1], Math.max(range[0], v))
       }
+      // Round things stay round: their depth goes with their width. It is saved with the item, so ones
+      // widened before this rule keep the shape they were given until they are resized again.
+      if (a && patch.params.w !== undefined && params.w !== undefined && a.model.params?.shape === 'round' && a.placement === 'floor' && !a.resizable?.d) params.d = (a.dims.d * params.w) / a.dims.w
       item.params = params
     }
     if (patch.locked !== undefined) item.locked = patch.locked || undefined

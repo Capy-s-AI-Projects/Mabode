@@ -1,0 +1,11 @@
+{"base":{"w":0.44,"d":0.5,"h":0.82},"also":["chair-garden"],"tris":4572,"bytes":45112,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back hoop","slot":"frame","box":[-0.2165,0.0023,-0.2474,0.2165,0.8199,-0.1691],"rules":{"x":"stretch","y":"stretch","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back rest","slot":"seat","box":[-0.1908,0.6625,-0.2519,0.1908,0.7675,-0.1937],"rules":{"x":"stretch","y":"end","z":"start"},"uv":"own"},
+  {"name":"Glides","slot":"interior","box":[-0.2195,0,-0.2497,0.2195,0.0155,0.2482],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Left front leg","slot":"frame","box":[-0.2165,0.0027,-0.174,-0.1735,0.428,0.2455],"rules":{"x":"start","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Right front leg","slot":"frame","box":[0.1735,0.0027,-0.174,0.2165,0.428,0.2455],"rules":{"x":"end","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Rivets","slot":"frame","box":[-0.1875,0.6865,-0.2049,0.1875,0.7435,-0.195],"rules":{"x":"stretch","y":"end","z":"start"},"uv":"own"},
+  {"name":"Seat","slot":"seat","box":[-0.2036,0.4195,-0.163,0.2036,0.4415,0.237],"rules":{"x":"stretch","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Seat bars","slot":"frame","box":[-0.181,0.4114,-0.1375,0.181,0.4256,0.1575],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Stretchers","slot":"frame","box":[-0.2023,0.184,-0.211,0.2023,0.196,0.2174],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"}
+]}

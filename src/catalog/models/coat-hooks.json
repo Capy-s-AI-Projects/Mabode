@@ -1,0 +1,7 @@
+{"base":{"w":0.8,"d":0.1,"h":0.12},"tris":4908,"bytes":25620,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Board","slot":"board","box":[-0.4,0,-0.05,0.4,0.12,-0.0305],"rules":{"x":"stretch"},"slice":{"x":[-0.38,0.38]}},
+  {"name":"Hook 1","slot":"hooks","box":[-0.3095,0.0242,-0.0322,-0.2905,0.1112,0.0413],"rules":{"x":"centre"},"uv":"own"},
+  {"name":"Hook 2","slot":"hooks","box":[-0.1095,0.0242,-0.0322,-0.0905,0.1112,0.0413],"rules":{"x":"centre"},"uv":"own"},
+  {"name":"Hook 3","slot":"hooks","box":[0.0905,0.0242,-0.0322,0.1095,0.1112,0.0413],"rules":{"x":"centre"},"uv":"own"},
+  {"name":"Hook 4","slot":"hooks","box":[0.2905,0.0242,-0.0322,0.3095,0.1112,0.0413],"rules":{"x":"centre"},"uv":"own"}
+]}

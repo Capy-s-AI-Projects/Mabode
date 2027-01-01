@@ -1020,7 +1020,8 @@ A home planner bloats one reasonable feature at a time. These rules decide what 
 5. **Show it when it applies.** The inspector shows only what applies to the selection; a tool's
    options appear when it is armed; exact numbers are one click away (§5.1).
 6. **Budgets, checked on every push:**
-   - main bundle at most 2.3 MB (2.1 MB today); rarely used parts load when first opened;
+   - everything the app loads at start at most 2.3 MB (2.2 MB today), and the catalog's data, in a file
+     of its own, at most 0.8 MB; rarely used parts load when first opened;
    - the sample flat opens, interactive, in under 2 s;
    - at most 250 draw calls for the sample flat (about 420 today);
    - a smooth orbit on Balanced on an M1 MacBook Air.

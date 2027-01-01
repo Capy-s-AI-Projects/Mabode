@@ -145,7 +145,8 @@ Still four modes, still no new top-level panels (`docs/DESIGN.md §14`).
 | Frame time while turning, M2 Air, Balanced | unknown | under 16 ms |
 | Graphics memory, furnished flat | small | 350 MB standard, 700 MB Realistic |
 | Light bake, sample flat, M2 Air | – | first result 2 s, finished 15 s |
-| Main bundle | 2.15 MB | 2.3 MB |
+| Code loaded at start | 2.15 MB | 2.3 MB |
+| Catalog data loaded at start | – | 0.8 MB |
 | App on disk | about 15 MB | under 200 MB |
 
 ## 11. Order of work
