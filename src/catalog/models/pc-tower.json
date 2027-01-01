@@ -1,4 +1,4 @@
-{"base":{"w":0.2,"d":0.45,"h":0.45},"tris":6916,"bytes":55768,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.2,"d":0.45,"h":0.45},"tris":6916,"bytes":55792,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back covers","slot":"handles","box":[-0.086,0.1165,-0.218,0.014,0.405,-0.2164]},
   {"name":"Back openings","slot":"interior","box":[-0.079,0.0275,-0.2187,0.082,0.406,-0.216]},
   {"name":"Back plate","slot":"body","box":[-0.092,0.02,-0.2168,0.092,0.444,-0.2153]},

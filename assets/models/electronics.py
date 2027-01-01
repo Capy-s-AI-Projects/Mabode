@@ -41,7 +41,7 @@ def cut(o, *tools):
         m.solver = 'EXACT'
         m.object = t
         apply(o)
-    return o
+    return weighted(shade(o, 32))
 
 
 def housing(w, h, t, r, at, taper=0.014):
@@ -136,7 +136,7 @@ def monitor(m):
     col = panel(0.058, hz + 0.045 - 0.006, 0.013, 0.006, (0, cy, (hz + 0.045 + 0.006) / 2), 0.003)
     hole = move(turned([(0, -0.05), (0.0165, -0.05), (0.0165, 0.05), (0, 0.05)], 28), rx=90)
     col = cut(col, move(hole, 0, cy, 0.075))
-    m.part('Column', shade(col, 30), 'body')
+    m.part('Column', col, 'body')
     rim = move(tube([(0.0168 * math.cos(TAU * i / 28), 0.0168 * math.sin(TAU * i / 28), 0) for i in range(28)], 0.0012, 8, closed=True), rx=90)
     m.part('Cable ring', join(move(rim, 0, cy, 0.075)), 'handles')
     m.part('Foot', join(prism(rounded_rect(0.25, d - 0.004, 0.012, 5), 0.009, (0, 0, 0.0012), 0.0025), board(0.07, 0.03, 0.006, (0, cy + 0.0065, 0.0118), 0.0025)), 'body')
@@ -201,12 +201,13 @@ def monitor_wide(m):
 def keycaps(keys, top, dish=0.0, corner=0.0018, uv_at=(0.0094, 0.0094)):
     """
     Keycaps in one mesh. keys: (x, y, width, depth, z, height) of each, seen from above; `top` is how much
-    narrower the top is on each side. Every cap takes its colour from one spot of the finish, so the
-    printed keys of the 'keys' finishes do not show on top of real ones.
+    narrower the top is on each side. Every cap takes its colour from the middle of one printed key, so the
+    pattern of the 'keys' finishes does not show on top of real ones.
     """
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new('UVMap')
     for x, y, w, d, z, h in keys:
+        first = len(bm.faces)
         def lp(k, zz, back=0.0, c=corner):
             a, b = w / 2 - k, d / 2 - k
             return [bm.verts.new((x + px, y + py + back, zz)) for px, py in ((a, -b + c), (a, b - c), (a - c, b), (-a + c, b), (-a, b - c), (-a, -b + c), (-a + c, -b), (a - c, -b))]
@@ -221,9 +222,12 @@ def keycaps(keys, top, dish=0.0, corner=0.0018, uv_at=(0.0094, 0.0094)):
                 bm.faces.new([ring[-1][i], ring[-1][(i + 1) % 8], c])
         else:
             bm.faces.new(ring[-1])
-    for f in bm.faces:
-        for l in f.loops:
-            l[uv].uv = uv_at
+        bm.faces.ensure_lookup_table()
+        ku, kv = min(0.3, 0.005 / w), min(0.3, 0.005 / d)
+        for f in bm.faces[first:]:
+            for lo in f.loops:
+                c = lo.vert.co
+                lo[uv].uv = (uv_at[0] + (c.x - x) * ku + (c.z - z) * 0.12, uv_at[1] + (c.y - y) * kv + (c.z - z) * 0.12)
     return shade(_from_bm('keys', bm), 50)
 
 
@@ -320,7 +324,7 @@ def laptop(m):
     lean, lid_t = -11, 0.005
     place = lambda o: move(o, *hinge, rx=lean)
     lid_h = (h - hinge[2] - 0.0005) / math.cos(math.radians(lean))
-    m.part('Hinge', place(tube([(-w * 0.36, 0, 0), (w * 0.36, 0, 0)], 0.0036, 14)), 'interior', **whole)
+    m.part('Hinge', place(tube([(-w * 0.455, 0, 0), (w * 0.455, 0, 0)], 0.0036, 14)), 'interior', **whole)
     m.part('Lid', place(panel(w, lid_h - 0.0025, lid_t, 0.011, (0, -lid_t / 2, 0.0025 + (lid_h - 0.0025) / 2), 0.0018, 6)), 'body', **whole)
     gh = lid_h - 0.0025 - 0.0075
     m.part('Screen', place(panel(w - 0.006, gh, 0.0012, 0.008, (0, -lid_t / 2 - 0.0005, 0.007 + gh / 2), 0.0004, 5, 1)), 'screen', **whole)
@@ -376,22 +380,22 @@ def mouse(m):
     span = [0.02, 0.035, 0.06, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.44, 0.47]
     right = lambda t: [edge(t) + (math.pi / 2 - 0.085 - edge(t)) * i / 9 for i in range(10)]
     left = lambda t: [math.pi - a for a in reversed(right(t))]
-    m.part('Right button', patch(span, right, 0.0007, -0.0008), 'body')
-    m.part('Left button', patch(span, left, 0.0007, -0.0008), 'body')
-    m.part('Middle strip', patch([0.03] + span[2:], lambda t: [math.pi / 2 - 0.07 + 0.14 * i / 3 for i in range(4)], 0.00035, -0.001), 'trim')
+    m.part('Right button', patch(span, right, 0.001, -0.0008), 'body')
+    m.part('Left button', patch(span, left, 0.001, -0.0008), 'body')
+    m.part('Middle strip', patch([0.045] + span[2:], lambda t: [math.pi / 2 - 0.07 + 0.14 * i / 3 for i in range(4)], 0.00035, -0.001), 'trim')
     # The base and the gliding pads.
     lp = lambda k, z: [(at(t, a)[0] * k, at(t, a)[1] * k, z) for t, a in [(x, 0) for x in eased(0.004, 0.996, 22)] + [(x, math.pi) for x in reversed(eased(0.004, 0.996, 22))]]
-    m.part('Base', loft([lp(0.93, 0.0008), lp(0.965, 0.0014), lp(0.97, low + 0.0008)], angle=35), 'trim')
+    m.part('Base', loft([lp(0.92, 0.0008), lp(0.95, 0.0014), lp(0.955, low - 0.0001)], angle=35), 'trim')
     m.part('Pads', join(*[prism([(x, y + yy) for x, y in rounded_rect(0.026, 0.009, 0.004, 4)], 0.001, (0, 0, 0), 0) for yy in (-0.036, 0.036)]), 'interior')
     top = at(0.2, math.pi / 2)
-    r = 0.0105
-    wheel = turned([(0.0, -0.0032), (r - 0.0012, -0.0032), (r - 0.0002, -0.0024), (r, -0.0012), (r, 0.0012), (r - 0.0002, 0.0024), (r - 0.0012, 0.0032), (0, 0.0032)], 48)
+    r = 0.0095
+    wheel = turned([(0.0, -0.0028), (r - 0.0022, -0.0028), (r - 0.0011, -0.0024), (r - 0.0003, -0.0016), (r, -0.0006), (r, 0.0006), (r - 0.0003, 0.0016), (r - 0.0011, 0.0024), (r - 0.0022, 0.0028), (0, 0.0028)], 48)
     for v in wheel.data.vertices:
         rr = math.hypot(v.co.x, v.co.y)
         if rr > r - 0.0001 and round(math.atan2(v.co.y, v.co.x) / TAU * 48) % 2:
-            v.co.x *= 0.95
-            v.co.y *= 0.95
-    m.part('Wheel', move(shade(wheel, 30), 0, top[1], top[2] - r + 0.0036, ry=90), 'wheel')
+            v.co.x *= 0.96
+            v.co.y *= 0.96
+    m.part('Wheel', move(shade(wheel, 30), 0, top[1], top[2] - r + 0.0032, ry=90), 'wheel')
 
 
 # Desktop computer ------------------------------------------------------------------------------------
@@ -429,7 +433,7 @@ def pc_tower(m):
     side = w - gw2
     body = panel(w, hh, 0.019, 0.006, (0, f + 0.004, zc), 0.003, 5)
     slot = board(side - 0.016, 0.03, hh - 0.03, (w / 2 - 0.009 - (side - 0.016) / 2, f + 0.004, zc), 0)
-    m.part('Front', shade(cut(body, slot), 30), 'body')
+    m.part('Front', cut(body, slot), 'body')
     m.part('Front shadow', board(side - 0.017, 0.002, hh - 0.031, (w / 2 - 0.009 - (side - 0.016) / 2, f + 0.0172, zc), 0), 'interior')
     n = 7
     sx0 = w / 2 - 0.009 - (side - 0.016)
@@ -489,7 +493,7 @@ def cabinet(w, d, h, holes, at=(0, 0, 0), bevel=0.004):
     """A cabinet with round holes (x, z, r, depth) cut into its front."""
     o = board(w, d, h, at, bevel, 3)
     tools = [place_front(turned([(0, 0), (r, 0), (r, 0.5), (0, 0.5)], 44), x, at[1] - d / 2 + deep, z) for x, z, r, deep in holes]
-    return shade(cut(o, *tools), 30) if tools else o
+    return cut(o, *tools)
 
 
 def sockets(y, z, wide=0.07, high=0.05):
@@ -569,9 +573,9 @@ def speaker_smart(m):
         i = round(math.atan2(v.co.y, v.co.x) / TAU * seg)
         rr = math.hypot(v.co.x, v.co.y)
         if i % 2 and rr > r - 0.003:
-            v.co.x *= 0.977
-            v.co.y *= 0.977
-    m.part('Cover', shade(cover, 75), 'body', uv='own', grain='h')
+            v.co.x *= 0.982
+            v.co.y *= 0.982
+    m.part('Cover', shade(cover, 30), 'body', uv='own', grain='h')
     m.part('Base', turned([(0, 0), (r - 0.008, 0), (r - 0.0065, 0.0012), (r - 0.0062, z0 + 0.0005)], 48), 'cone')
     top = turned([(r - 0.0075, z1 - 0.0012), (r - 0.0078, h - 0.0026), (r - 0.0095, h - 0.0008), (r - 0.0125, h), (r - 0.017, h - 0.0012), (r * 0.4, h - 0.0026), (0, h - 0.0028)], 48, smooth=40)
     m.part('Top', top, 'cone')
@@ -596,7 +600,7 @@ def printer(m):
     # The lower case holds the paper drawer; above it, between two cheeks, the printed sheets come out.
     low = prism(o(w, d, 0), z1 - foot, (0, 0, foot), 0.003)
     low = cut(low, board(0.33, 0.1, 0.05, (0, f + 0.03, foot + 0.034), 0))
-    m.part('Lower case', shade(low, 30), 'body')
+    m.part('Lower case', low, 'body')
     m.part('Drawer', join(panel(0.325, 0.045, 0.012, 0.004, (0, f + 0.002, foot + 0.034), 0.0015, 4), board(0.31, 0.06, 0.03, (0, f + 0.046, foot + 0.03), 0.001, 1)), 'tray')
     m.part('Drawer grip', panel(0.09, 0.014, 0.0022, 0.005, (0, f + 0.0012, foot + 0.045), 0.0006, 4, 1), 'interior')
     # Cheeks and back between lower and upper case, as one U.
@@ -640,6 +644,29 @@ def printer(m):
 # Headphones ------------------------------------------------------------------------------------------
 
 
+def finer(o, k):
+    """The finish drawn k times smaller: thin soft leather on small things has a finer grain."""
+    for l in o.data.uv_layers[0].data:
+        l.uv = (l.uv[0] * k, l.uv[1] * k)
+    return o
+
+
+def strip(at, qs, thick, wide, r, seg=3, scale=lambda t: 1.0):
+    """A band along an arc: at(q, off) gives its points, off being how far inwards."""
+    loops = []
+    sec = rounded_rect(thick, wide, r, seg)
+    for i, q in enumerate(qs):
+        k = scale(i / (len(qs) - 1))
+        loops.append([(at(q, a * k)[0], b * (0.5 + 0.5 * k), at(q, a * k)[2]) for a, b in sec])
+    o = loft(loops, angle=50)
+    uv = o.data.uv_layers.new(name='UVMap')
+    for p in o.data.polygons:
+        for li in p.loop_indices:
+            c = o.data.vertices[o.data.loops[li].vertex_index].co
+            uv.data[li].uv = (math.atan2(c.z - at(0, 0)[2], c.x) * 0.085, c.y + math.hypot(c.x, c.z - at(0, 0)[2]))
+    return o
+
+
 @item('headphone-stand', 0.2, 0.15, 0.28)
 def headphone_stand(m):
     w, d, h = m.size
@@ -653,13 +680,14 @@ def headphone_stand(m):
     cz = h - 0.0035 - b
     arc = lambda q, off: (-(a - off) * math.cos(q), 0, cz + (b - off) * math.sin(q))
     inner = 0.0115
-    sad = [arc(math.pi / 2 + x, inner + 0.007) for x in [-0.42 + 0.84 * i / 12 for i in range(13)]]
-    m.part('Saddle', sweep(sad, [(x, y) for x, y in rounded_rect(0.0125, 0.046, 0.005, 4)], smooth=40), 'frame', uv='own')
+    sad = [math.pi / 2 + x for x in [-0.42 + 0.84 * i / 14 for i in range(15)]]
+    m.part('Saddle', strip(lambda q, o: arc(q, inner + 0.0068 + o), sad, 0.0125, 0.044, 0.004, 4), 'frame', uv='own')
     # Band: a steel strip, a soft cover over the top of it and padding below.
     qs = [-0.1 + (math.pi + 0.2) * i / 40 for i in range(41)]
-    m.part('Band', sweep([arc(q, 0.0025) for q in qs], rounded_rect(0.0045, 0.03, 0.002, 3), smooth=40), 'headphones', uv='own')
+    m.part('Band', strip(lambda q, o: arc(q, 0.0025 + o), qs, 0.0045, 0.03, 0.002), 'headphones', uv='own')
     pq = [0.55 + (math.pi - 1.1) * i / 28 for i in range(29)]
-    m.part('Band padding', sweep([arc(q, 0.0078) for q in pq], rounded_rect(0.009, 0.036, 0.0042, 4), scale=lambda t: 0.45 + 0.55 * min(1, min(t, 1 - t) / 0.07) ** 0.5, smooth=60), 'cushions', uv='own')
+    soft = lambda t: 0.35 + 0.65 * min(1, min(t, 1 - t) / 0.08) ** 0.5
+    m.part('Band padding', finer(strip(lambda q, o: arc(q, 0.0072 + o), pq, 0.0085, 0.036, 0.0042, 4, soft), 3), 'cushions', uv='own')
     zc = cz - 0.052
     for name, s in (('Left', -1), ('Right', 1)):
         ex = arc(qs[0], 0.0025)
@@ -667,6 +695,7 @@ def headphone_stand(m):
         m.part(f'{name} slider', join(sweep(slider, rounded_rect(0.0024, 0.011, 0.001, 2), smooth=40), move(turned([(0.0085, -0.003), (0.0085, 0.002), (0.0075, 0.003), (0, 0.0034)], 24), s * (a + 0.0068), 0, zc, ry=90 * s)), 'handles')
         cup = turned([(0.0, -0.011), (0.037, -0.011), (0.0385, -0.009), (0.0395, -0.003), (0.0385, 0.003), (0.034, 0.0075), (0.026, 0.0095), (0.0245, 0.0085), (0.012, 0.0085), (0, 0.0085)], 48, smooth=40)
         pad = turned([(0.022, -0.0015), (0.024, 0.006), (0.0275, 0.0115), (0.032, 0.0135), (0.0365, 0.012), (0.0395, 0.0075), (0.0395, 0.003), (0.037, -0.0015)][::-1], 44, smooth=60)
+        finer(pad, 3)
         mesh = turned([(0.0235, 0), (0.0235, 0.002), (0, 0.0022)], 32)
         for ob in (cup, pad, mesh):
             for v in ob.data.vertices:
@@ -674,7 +703,7 @@ def headphone_stand(m):
         cx = s * (a + 0.0005)
         toe = 4 * s
         m.part(f'{name} cup', move(move(cup, ry=90 * s), cx, 0, zc, ry=toe), 'headphones')
-        m.part(f'{name} cushion', move(move(pad, ry=-90 * s), cx - s * 0.0095, 0, zc + 0.0007, ry=toe), 'cushions')
+        m.part(f'{name} cushion', move(move(pad, ry=-90 * s), cx - s * 0.0095, 0, zc + 0.0007, ry=toe), 'cushions', uv='own')
         m.part(f'{name} speaker cloth', move(move(mesh, ry=-90 * s), cx - s * 0.0098, 0, zc + 0.0007, ry=toe), 'interior')
     cord = smooth_path([(-(a + 0.001), 0.0, zc - 0.043), (-(a - 0.004), 0.004, zc - 0.065), (-0.066, 0.02, 0.024), (-0.045, 0.035, 0.0195), (-0.02, 0.045, 0.0195), (0.02, 0.042, 0.0195), (0.042, 0.018, 0.0195), (0.035, -0.02, 0.0195), (0.008, -0.035, 0.0195), (-0.02, -0.028, 0.0195)], 7)
     m.part('Cable', tube(cord, 0.0014, 7), 'interior', uv='own')

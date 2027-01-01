@@ -1,4 +1,4 @@
-{"base":{"w":0.42,"d":0.36,"h":0.22},"tris":3372,"bytes":38528,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.42,"d":0.36,"h":0.22},"tris":3372,"bytes":38516,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back panel","slot":"interior","box":[-0.15,0.085,-0.1812,0.15,0.155,-0.1792]},
   {"name":"Buttons","slot":"mat","box":[0.1122,0.1487,0.1574,0.1378,0.1717,0.1735]},
   {"name":"Cheeks","slot":"body","box":[-0.21,0.0786,-0.18,0.21,0.1274,0.18]},
