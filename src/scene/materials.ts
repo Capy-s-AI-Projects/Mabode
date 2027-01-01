@@ -97,7 +97,7 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
     metalness: f.metalness ?? 0,
     clippingPlanes: planes.length ? [...planes] : null,
   }
-  m = f.sheen ? new MeshPhysicalMaterial({ ...settings, sheen: f.sheen, sheenRoughness: 0.45, sheenColor: new Color(f.color).lerp(WHITE, 0.15) }) : new MeshStandardMaterial(settings)
+  m = f.sheen ? new MeshPhysicalMaterial({ ...settings, sheen: f.sheen, sheenRoughness: 0.35, sheenColor: new Color(f.color).lerp(WHITE, 0.12) }) : new MeshStandardMaterial(settings)
   if (opts.doubleSide) m.side = DoubleSide
   // Walls stop the sun with the side it shines on. (By default the far side does, which leaves a thin
   // bright line where a wall meets the floor.)

@@ -41,7 +41,7 @@ def leaf():
 
 
 VENEER = polyhaven('oak_veneer_01', rotate=True)
-MARBLE = changed(ambientcg('Marble012', size=(1.8, 1.8)), grey=0.8)
+MARBLE = changed(ambientcg('Marble001', size=(2.0, 2.0)), grey=0.6, soften=1.5)
 
 SETS = {
     # Furniture
@@ -79,18 +79,18 @@ SETS = {
     'concrete': {'make': ambientcg('Concrete034', size=(2.4, 1.2)), 'px': 2048, 'relief': 0.35},
     'carpet': {'make': pile(), 'px': 1024, 'arm_px': 512},
     # Upholstery
-    'velvet': {'make': polyhaven('velour_velvet'), 'px': 1024, 'normal_px': 512, 'arm_px': 512},
-    'boucle': {'make': polyhaven('curly_teddy_natural'), 'px': 1024},
+    'velvet': {'make': plain(0.6, 1024, [(0.00022, 30, 20), (0.00005, 7, 5), (0.00005, 0.6, 0.6)], [(0.05, 25, 16)], 41, [(0.055, 32, 20), (0.035, 9, 6), (0.05, 0.6, 0.6)]), 'px': 1024, 'arm_px': 256},
+    'boucle': {'make': changed(polyhaven('curly_teddy_natural'), size=(0.42, 0.42)), 'px': 1024, 'relief': 1.3, 'contrast': 1.3},
     # Plain materials: only relief and shine
-    'lacquer': {'make': plain(0.25, 512, [(0.0000022, 2.2, 2.2), (0.000005, 9, 9)], [(0.05, 12, 12), (0.03, 1, 1)], 31), 'color': False, 'normal_px': 512, 'arm_px': 512},
+    'lacquer': {'make': plain(0.25, 512, [(0.0000022, 2.2, 2.2), (0.000005, 9, 9)], [(0.03, 1, 1), (0.02, 0.5, 0.5)], 31), 'color': False, 'normal_px': 512, 'arm_px': 512},
     'powder': {'make': plain(0.12, 512, [(0.000009, 0.9, 0.9), (0.000004, 0.4, 0.4)], [(0.05, 1, 1), (0.05, 0.5, 0.5)], 32), 'color': False, 'normal_px': 512, 'arm_px': 512},
     'brushed': {'make': plain(0.3, 1024, [(0.0000009, 40, 0.3), (0.0000005, 12, 0.2)], [(0.05, 45, 0.3), (0.05, 15, 0.2)], 33, [(0.014, 50, 0.3)]), 'px': 1024, 'normal_px': 512},
-    'polished': {'make': scratched(0.4, 512, 260, 34, 0.05), 'color': False, 'normal': False, 'arm_px': 512},
-    'smudges': {'make': scratched(0.6, 512, 40, 35, 0.22), 'color': False, 'normal': False, 'arm_px': 512},
+    'polished': {'make': scratched(0.4, 512, 260, 34, 0), 'color': False, 'normal': False, 'arm_px': 512},
+    'smudges': {'make': scratched(0.6, 512, 40, 35, 0.08), 'color': False, 'normal': False, 'arm_px': 512},
     'plastic': {'make': plain(0.06, 512, [(0.0000045, 0.35, 0.35), (0.000003, 0.8, 0.8)], [(0.06, 0.4, 0.4)], 36), 'color': False, 'normal_px': 512, 'arm_px': 512},
-    'glaze': {'make': plain(0.3, 512, [(0.00002, 12, 12), (0.000004, 4, 4)], [(0.08, 14, 14), (0.04, 2, 2)], 37), 'color': False, 'normal_px': 512, 'arm_px': 512},
+    'glaze': {'make': plain(0.3, 512, [(0.00002, 12, 12), (0.000004, 4, 4)], [(0.03, 2, 2)], 37), 'color': False, 'normal_px': 512, 'arm_px': 512},
     'clay': {'make': plain(0.3, 512, [(0.00003, 0.8, 0.8), (0.00006, 9, 9)], [(0.06, 10, 10), (0.05, 0.6, 0.6)], 38, [(0.02, 9, 9), (0.03, 2.2, 2.2), (0.05, 0.5, 0.5)]), 'px': 512, 'normal_px': 512, 'arm_px': 512},
-    'peel': {'make': plain(0.06, 512, [(0.00007, 0.7, 0.7), (0.00003, 2.5, 2.5)], [(0.1, 3, 3)], 39, [(0.05, 6, 6), (0.03, 0.6, 0.6)]), 'px': 512, 'normal_px': 512, 'arm_px': 256},
+    'peel': {'make': plain(0.06, 512, [(0.00007, 0.7, 0.7), (0.00002, 2, 2)], [(0.05, 1, 1)], 39, [(0.02, 1.5, 1.5), (0.03, 0.6, 0.6)]), 'px': 512, 'normal_px': 512, 'arm_px': 256},
     'paper': {'make': plain(0.3, 1024, [(0.000016, 0.5, 0.5), (0.000012, 2.5, 0.4), (0.00002, 1.6, 1.6)], [(0.04, 12, 12), (0.05, 0.6, 0.6)], 40), 'color': False, 'normal_px': 1024, 'arm_px': 512},
     'water': {'make': ripples(), 'color': False, 'arm': False, 'normal_px': 512},
     # Special things

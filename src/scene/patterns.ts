@@ -144,7 +144,9 @@ export const FIGURES: Record<Pattern, Figure> = {
   tweed(x, y, soft) {
     // Twill lines that turn at every column of the herringbone.
     const along = near(x, 0.25)
-    return edge(near(y + along / 2, 1 / 40) * 0.894 - 0.0052, soft)
+    // The light falls differently on twill leaning the other way, which is what shows from afar.
+    const lean = 1 - 0.22 * (1 - edge(band(x, 0.25, 0.125), soft))
+    return edge(near(y + along / 2, 1 / 24) * 0.894 - 0.0085, soft) * lean
   },
   rugStripes(_x, y, soft) {
     let d = 1

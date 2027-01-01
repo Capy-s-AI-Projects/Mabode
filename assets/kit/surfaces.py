@@ -295,7 +295,7 @@ def ripples(size=1.6, px=512, seed=8):
             f = np.hypot(a, b)
             if f < 2:
                 continue
-            h += 0.0045 / f ** 1.5 * np.sin(2 * np.pi * (a * X + b * Y) / size + rng.uniform(0, 7))
+            h += 0.014 / f ** 1.5 * np.sin(2 * np.pi * (a * X + b * Y) / size + rng.uniform(0, 7))
         return {'color': None, 'normal': normal_from_height(h, (size, size)), 'ao': None, 'rough': None, 'size': (size, size), 'source': MADE}
 
     return make
@@ -375,7 +375,7 @@ def membrane(size=2.0, px=1024, seed=14):
         shape, mm = X.shape, px / size / 1000
         x = X % 1.0
         edge = x + 0.0015 * specks(shape, seed, 30 * mm)
-        height = 0.004 * np.clip(1 - edge / 0.9, 0, 1) + 0.0005 * specks(shape, seed + 1, 0.6) + 0.0009 * specks(shape, seed + 2, 60 * mm)
+        height = 0.004 * np.clip(1 - edge / 0.9, 0, 1) + 0.00022 * specks(shape, seed + 1, 0.6) + 0.0009 * specks(shape, seed + 2, 60 * mm)
         line = np.exp(-(np.minimum(x, 1 - x) / 0.006) ** 2)
         tone = (1 + 0.1 * specks(shape, seed + 3, 0.6) + 0.05 * clouds(shape, seed + 4, 200 * mm, 6)) * (1 - 0.5 * line)
         return {'color': np.repeat(np.maximum(tone, 0.1)[..., None], 3, -1), 'normal': normal_from_height(height, (size, size)), 'ao': 1 - 0.4 * line, 'rough': 1 + 0.04 * clouds(shape, seed + 5, 50 * mm), 'size': (size, size), 'source': MADE}
