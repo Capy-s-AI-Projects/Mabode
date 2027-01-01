@@ -1,0 +1,6 @@
+{"base":{"w":0.36,"d":0.36,"h":0.1},"tris":6912,"bytes":51052,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Ceiling plate","slot":"base","box":[-0.15,0.088,-0.15,0.15,0.1,0.15],"uv":"own"},
+  {"name":"Glass","slot":"shade","box":[-0.17,0.0006,-0.17,0.17,0.08,0.17],"uv":"own"},
+  {"name":"Ring","slot":"base","box":[-0.1749,0.068,-0.1749,0.1749,0.0905,0.1749],"uv":"own"},
+  {"name":"Thumb screws","slot":"base","box":[-0.1574,0.0715,-0.0936,0.1574,0.0815,0.1796],"uv":"own"}
+]}

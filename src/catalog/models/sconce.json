@@ -1,0 +1,9 @@
+{"base":{"w":0.18,"d":0.22,"h":0.3},"also":["sconce-brass"],"tris":7950,"bytes":70404,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Arm","slot":"base","box":[-0.0199,0.0441,-0.0965,0.0199,0.1221,0.0278],"uv":"own"},
+  {"name":"Bulb","slot":"bulb","box":[-0.0255,0.164,-0.004,0.0255,0.2533,0.047],"uv":"own"},
+  {"name":"Lampholder","slot":"base","box":[-0.0198,0.12,0.0017,0.0198,0.17,0.0413],"uv":"own"},
+  {"name":"Shade","slot":"shade","box":[-0.0887,0.112,-0.0672,0.0887,0.3,0.1102],"uv":"own"},
+  {"name":"Shade frame","slot":"shade","box":[-0.0838,0.1165,-0.0623,0.0838,0.1466,0.1053],"uv":"own"},
+  {"name":"Switch","slot":"base","box":[-0.0062,0.0199,-0.0978,0.0062,0.0322,-0.0794],"uv":"own"},
+  {"name":"Wall plate","slot":"base","box":[-0.0475,0.002,-0.11,0.0475,0.174,-0.096],"uv":"own"}
+]}

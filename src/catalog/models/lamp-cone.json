@@ -1,0 +1,9 @@
+{"base":{"w":0.26,"d":0.26,"h":0.45},"also":["lamp-desk-white"],"tris":7754,"bytes":67444,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Base","slot":"base","box":[-0.0654,0.002,-0.0654,0.0654,0.28,0.0654],"uv":"own"},
+  {"name":"Bulb","slot":"bulb","box":[-0.0264,0.323,-0.0264,0.0264,0.4154,0.0264],"uv":"own"},
+  {"name":"Felt","slot":"cord","box":[-0.06,0,-0.06,0.06,0.0024,0.06],"uv":"own"},
+  {"name":"Lampholder","slot":"base","box":[-0.0198,0.279,-0.0198,0.0198,0.329,0.0198],"uv":"own"},
+  {"name":"Pull chain","slot":"base","box":[-0.0035,0.193,0.015,0.0035,0.2945,0.022],"uv":"own"},
+  {"name":"Shade","slot":"shade","box":[-0.1297,0.265,-0.1297,0.1297,0.45,0.1297],"uv":"own"},
+  {"name":"Shade frame","slot":"shade","box":[-0.1238,0.2695,-0.1238,0.1238,0.3038,0.1238],"uv":"own"}
+]}
