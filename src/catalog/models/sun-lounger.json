@@ -1,0 +1,18 @@
+{"base":{"w":0.68,"d":1.95,"h":0.85},"also":["sun-lounger-white"],"tris":18992,"bytes":112992,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"frame","box":[-0.3055,0,-0.805,-0.2715,0.298,-0.745],"grain":"y"},
+  {"name":"Back rest","slot":"frame","box":[-0.299,0.2675,-0.9585,0.299,0.7826,-0.3547]},
+  {"name":"Back right leg","slot":"frame","box":[0.2715,0,-0.805,0.3055,0.298,-0.745],"grain":"y"},
+  {"name":"Cross bars","slot":"frame","box":[-0.27,0.1375,-0.79,0.27,0.1825,0.79]},
+  {"name":"End rails","slot":"frame","box":[-0.307,0.24,-0.959,0.307,0.298,0.959]},
+  {"name":"Front left leg","slot":"frame","box":[-0.3055,0,0.745,-0.2715,0.298,0.805],"grain":"y"},
+  {"name":"Front right leg","slot":"frame","box":[0.2715,0,0.745,0.3055,0.298,0.805],"grain":"y"},
+  {"name":"Head cushion","slot":"cushion","box":[-0.2331,0.715,-0.8767,0.2343,0.8675,-0.7075]},
+  {"name":"Hinge pin","slot":"metal","box":[-0.31,0.274,-0.3638,0.31,0.286,-0.3518],"uv":"own"},
+  {"name":"Mattress 1","slot":"cushion","box":[-0.2932,0.2935,0.3051,0.2939,0.3633,0.9389]},
+  {"name":"Mattress 2","slot":"cushion","box":[-0.2936,0.2936,-0.34,0.2933,0.3632,0.2937]},
+  {"name":"Mattress 3","slot":"cushion","box":[-0.2928,0.3402,-0.9335,0.2939,0.82,-0.3701]},
+  {"name":"Seat slats","slot":"frame","box":[-0.304,0.2745,-0.3408,0.304,0.2925,0.923]},
+  {"name":"Side rails","slot":"frame","box":[-0.334,0.235,-0.965,0.334,0.305,0.965],"grain":"z"},
+  {"name":"Slat bearers","slot":"frame","box":[-0.305,0.2445,-0.3228,0.305,0.2745,0.905],"grain":"z"},
+  {"name":"Strut","slot":"frame","box":[-0.267,0.262,-0.9233,0.267,0.5878,-0.7404]}
+]}

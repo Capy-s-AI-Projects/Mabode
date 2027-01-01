@@ -1,0 +1,19 @@
+{"base":{"w":2.6,"d":1.6,"h":0.82},"zones":{"x":[-1.14,0.4],"z":[0.15,0.7]},"also":["sofa-chaise-grey"],"tris":24566,"bytes":152708,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back","slot":"body","box":[-1.1513,0.132,-0.7978,1.1499,0.7236,-0.6262],"rules":{"x":"stretch","z":"start"},"slice":{"x":[-1.04,0.06]}},
+  {"name":"Back cushion 1","slot":"body","box":[-1.132,0.425,-0.6042,-0.3776,0.7979,-0.4141],"rules":{"x":"stretch","z":"start"},"slice":{"x":[-1.05,-0.46]}},
+  {"name":"Back cushion 2","slot":"body","box":[-0.3615,0.425,-0.6038,0.3927,0.797,-0.4136],"rules":{"x":"stretch","z":"start"},"slice":{"x":[-0.28,0.31]}},
+  {"name":"Back cushion 3","slot":"body","box":[0.4079,0.425,-0.6033,1.1313,0.7982,-0.4152],"rules":{"x":"end","z":"start"}},
+  {"name":"Back left leg","slot":"legs","box":[-1.2407,0,-0.7407,-1.1891,0.1335,-0.6891],"rules":{"x":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back right leg","slot":"legs","box":[1.1891,0,-0.7407,1.2407,0.1335,-0.6891],"rules":{"x":"end","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Base","slot":"body","box":[-1.15,0.13,-0.775,0.41,0.29,0.125],"rules":{"x":"stretch","z":"start"},"slice":{"x":[-1.06,0.32]}},
+  {"name":"Chaise base","slot":"body","box":[0.397,0.129,-0.785,1.295,0.289,0.785],"rules":{"x":"end","z":"stretch"},"slice":{"z":[0.15,0.7]}},
+  {"name":"Chaise cushion","slot":"body","box":[0.397,0.292,-0.636,1.298,0.4701,0.808],"rules":{"x":"end","z":"stretch"},"slice":{"z":[0.2,0.7]}},
+  {"name":"Chaise leg 1","slot":"legs","box":[0.4493,0,0.6791,0.5009,0.1335,0.7307],"rules":{"x":"end","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Chaise leg 2","slot":"legs","box":[1.1891,0,0.6791,1.2407,0.1335,0.7307],"rules":{"x":"end","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"legs","box":[-1.2407,0,0.0391,-1.1891,0.1335,0.0907],"rules":{"x":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Left arm","slot":"body","box":[-1.3004,0.1296,-0.8013,-1.1393,0.6001,0.1505],"rules":{"x":"start","z":"start"}},
+  {"name":"Middle leg","slot":"legs","box":[0.439,0,0.039,0.481,0.1335,0.081],"rules":{"x":"end","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Right arm","slot":"body","box":[1.1384,0.1299,-0.8013,1.3013,0.6014,0.031],"rules":{"x":"end","z":"start"}},
+  {"name":"Seat cushion 1","slot":"body","box":[-1.1323,0.2921,-0.6214,-0.3778,0.4617,0.1489],"rules":{"x":"stretch","z":"start"},"slice":{"x":[-1.05,-0.46]}},
+  {"name":"Seat cushion 2","slot":"body","box":[-0.362,0.292,-0.6216,0.392,0.4617,0.1492],"rules":{"x":"stretch","z":"start"},"slice":{"x":[-0.28,0.31]}}
+]}
