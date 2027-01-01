@@ -1,0 +1,9 @@
+{"base":{"w":2.3,"d":1,"h":0.78},"zones":{"x":[-0.75,0.75]},"tris":17560,"bytes":87216,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Arms and back","slot":"body","box":[-1.1505,0.0478,-0.5015,1.1505,0.779,0.4821],"rules":{"x":"stretch"},"slice":{"x":[-0.74,0.74]}},
+  {"name":"Back cushion 1","slot":"body","box":[-0.8713,0.39,-0.3134,-0.0077,0.7556,-0.1244],"rules":{"x":"stretch"},"slice":{"x":[-0.78,-0.1]}},
+  {"name":"Back cushion 2","slot":"body","box":[0.0089,0.39,-0.313,0.8721,0.7557,-0.1252],"rules":{"x":"stretch"},"slice":{"x":[0.1,0.78]}},
+  {"name":"Base","slot":"body","box":[-0.96,0.054,-0.32,0.96,0.21,0.455],"rules":{"x":"stretch"},"slice":{"x":[-0.74,0.74]}},
+  {"name":"Plinth","slot":"body","box":[-1.1,0,-0.45,1.1,0.062,0.43],"rules":{"x":"stretch"},"slice":{"x":[-0.74,0.74]}},
+  {"name":"Seat cushion 1","slot":"body","box":[-0.943,0.212,-0.278,0.003,0.4417,0.494],"rules":{"x":"stretch"},"slice":{"x":[-0.73,-0.21]}},
+  {"name":"Seat cushion 2","slot":"body","box":[-0.003,0.212,-0.278,0.943,0.44,0.494],"rules":{"x":"stretch"},"slice":{"x":[0.21,0.73]}}
+]}

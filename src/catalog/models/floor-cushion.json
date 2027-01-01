@@ -1,0 +1,5 @@
+{"base":{"w":0.6,"d":0.6,"h":0.15},"tris":6020,"bytes":34604,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Buttons","slot":"body","box":[-0.1345,0.1076,-0.1345,0.1345,0.1204,0.1345]},
+  {"name":"Cushion","slot":"body","box":[-0.2913,0,-0.291,0.2911,0.1495,0.2902]},
+  {"name":"Loop","slot":"body","box":[-0.0623,0.0574,0.2855,0.0623,0.0957,0.3183]}
+]}
