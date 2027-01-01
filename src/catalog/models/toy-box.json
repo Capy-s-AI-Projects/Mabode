@@ -1,0 +1,20 @@
+{"base":{"w":0.8,"d":0.45,"h":0.45},"also":["toy-box-white"],"tris":3680,"bytes":38988,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.335,0.0895,-0.2075,0.335,0.3735,-0.2005]},
+  {"name":"Back posts","slot":"body","box":[-0.39,0.03,-0.215,0.39,0.424,-0.197],"grain":"y"},
+  {"name":"Back rails","slot":"body","box":[-0.3297,0.0304,-0.2145,0.3297,0.4236,-0.1975]},
+  {"name":"Floor","slot":"body","box":[-0.372,0.045,-0.197,0.372,0.055,0.197]},
+  {"name":"Front panel","slot":"body","box":[-0.335,0.0895,0.2005,0.335,0.3735,0.2075]},
+  {"name":"Front posts","slot":"body","box":[-0.39,0.03,0.197,0.39,0.424,0.215],"grain":"y"},
+  {"name":"Front rails","slot":"body","box":[-0.3297,0.0304,0.1975,0.3297,0.4236,0.2145]},
+  {"name":"Left handle","slot":"rope","box":[-0.404,0.3281,-0.0759,-0.3846,0.4025,0.0757],"uv":"own"},
+  {"name":"Left panel","slot":"body","box":[-0.3817,0.0895,-0.1415,-0.3747,0.3735,0.1415],"grain":"z"},
+  {"name":"Left posts","slot":"body","box":[-0.3892,0.03,-0.1965,-0.3712,0.424,0.1965],"grain":"y"},
+  {"name":"Left rails","slot":"body","box":[-0.3887,0.0304,-0.1362,-0.3717,0.4236,0.1362],"grain":"z"},
+  {"name":"Lid","slot":"lid","box":[-0.4,0.428,-0.225,0.4,0.45,0.225],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Lid stops","slot":"interior","box":[-0.367,0.4238,0.178,0.367,0.4282,0.192],"uv":"own"},
+  {"name":"Plinth","slot":"body","box":[-0.375,0,-0.199,0.375,0.034,0.199]},
+  {"name":"Right handle","slot":"rope","box":[0.3846,0.3284,-0.0758,0.404,0.4025,0.076],"uv":"own"},
+  {"name":"Right panel","slot":"body","box":[0.3747,0.0895,-0.1415,0.3817,0.3735,0.1415],"grain":"z"},
+  {"name":"Right posts","slot":"body","box":[0.3712,0.03,-0.1965,0.3892,0.424,0.1965],"grain":"y"},
+  {"name":"Right rails","slot":"body","box":[0.3717,0.0304,-0.1362,0.3887,0.4236,0.1362],"grain":"z"}
+]}

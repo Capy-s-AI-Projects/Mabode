@@ -1,0 +1,15 @@
+{"base":{"w":0.45,"d":0.45,"h":1.8},"tris":8640,"bytes":61700,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Leg 1","slot":"frame","box":[-0.0008,0,-0.01,0.2225,0.3809,0.01],"rules":{"x":"centre","y":"start"},"uv":"own"},
+  {"name":"Leg 2","slot":"frame","box":[-0.01,0,-0.2225,0.01,0.3809,0.0008],"rules":{"x":"centre","y":"start"},"uv":"own"},
+  {"name":"Leg 3","slot":"frame","box":[-0.2225,0,-0.01,0.0008,0.3809,0.01],"rules":{"x":"centre","y":"start"},"uv":"own"},
+  {"name":"Leg 4","slot":"frame","box":[-0.01,0,-0.0008,0.01,0.3809,0.2225],"rules":{"x":"centre","y":"start"},"uv":"own"},
+  {"name":"Peg 1","slot":"frame","box":[-0.0033,1.6221,-0.1192,0.1192,1.7148,0.0033],"rules":{"x":"centre","y":"end"},"uv":"own"},
+  {"name":"Peg 2","slot":"frame","box":[-0.1192,1.6221,-0.1192,0.0033,1.7148,0.0033],"rules":{"x":"centre","y":"end"},"uv":"own"},
+  {"name":"Peg 3","slot":"frame","box":[-0.1192,1.6221,-0.0033,0.0033,1.7148,0.1192],"rules":{"x":"centre","y":"end"},"uv":"own"},
+  {"name":"Peg 4","slot":"frame","box":[-0.0033,1.6221,-0.0033,0.1192,1.7148,0.1192],"rules":{"x":"centre","y":"end"},"uv":"own"},
+  {"name":"Peg 5","slot":"frame","box":[0.001,1.4923,-0.0115,0.1292,1.5848,0.0115],"rules":{"x":"centre","y":"end"},"uv":"own"},
+  {"name":"Peg 6","slot":"frame","box":[-0.0115,1.4923,-0.1292,0.0115,1.5848,-0.001],"rules":{"x":"centre","y":"end"},"uv":"own"},
+  {"name":"Peg 7","slot":"frame","box":[-0.1292,1.4923,-0.0115,-0.001,1.5848,0.0115],"rules":{"x":"centre","y":"end"},"uv":"own"},
+  {"name":"Peg 8","slot":"frame","box":[-0.0115,1.4923,0.001,0.0115,1.5848,0.1292],"rules":{"x":"centre","y":"end"},"uv":"own"},
+  {"name":"Post","slot":"frame","box":[-0.0245,0.2,-0.0245,0.0245,1.8,0.0245],"rules":{"y":"stretch"},"slice":{"y":[0.6,1.4]},"uv":"own","grain":"y"}
+]}
