@@ -50,6 +50,10 @@ export const FIXED_SLOT_DEFAULTS: Record<string, string> = {
   mirror: 'mirror',
   rope: 'fabric~#d6c6a6',
   'throw-light': 'oatmeal',
+  // Small trims: a guitar's edge binding, the felt behind piano keys, a treadmill's stop button.
+  binding: 'lacquer~#e8dfc9',
+  felt: 'fabric~#7c1f24',
+  stop: 'lacquer~#b8232a',
 }
 
 /** Slots that look like another slot unless set themselves. */

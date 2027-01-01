@@ -1,0 +1,3 @@
+{"base":{"w":0.3,"d":0.3,"h":2.6},"tris":960,"bytes":12104,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Column","slot":"body","box":[-0.15,0,-0.15,0.15,2.6,0.15],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"y":[0.1,2.5]},"uv":"own","grain":"y"}
+]}

@@ -199,7 +199,9 @@ vec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float
   }
   vec3 soft = litRoomLight( litRoom, litAt, r ) / PI;
   vec3 shape = textureLod( litMirror, r, litLod( roughness ) ).rgb * litMirrorGain;
-  return soft * mix( vec3( 1.0 ), shape, 0.65 );
+  // The studio's lamps give highlights, but its walls are far darker than a room's: without a floor, flat
+  // steel would look black.
+  return soft * ( 1.0 + 0.5 * shape * shape / ( shape + 0.5 ) );
 }
 #endif
 `

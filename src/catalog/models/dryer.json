@@ -1,0 +1,18 @@
+{"base":{"w":0.6,"d":0.6,"h":0.85},"tris":9676,"bytes":88168,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Air grille","slot":"interior","box":[0.06,0.056,0.2961,0.241,0.126,0.2968]},
+  {"name":"Case","slot":"body","box":[-0.298,0.016,-0.298,0.298,0.828,0.294]},
+  {"name":"Control panel","slot":"body","box":[-0.071,0.712,0.2934,0.286,0.82,0.296]},
+  {"name":"Digits","slot":"face","box":[-0.0302,0.7563,0.2974,0.1278,0.7757,0.2984]},
+  {"name":"Display","slot":"glass-top","box":[-0.055,0.739,0.2956,0.135,0.793,0.2975]},
+  {"name":"Door glass","slot":"glass-top","box":[-0.172,0.248,0.274,0.172,0.592,0.3285],"uv":"own"},
+  {"name":"Door grip","slot":"handles","box":[0.1791,0.3603,0.3142,0.2075,0.4797,0.323],"uv":"own"},
+  {"name":"Door hinge","slot":"body","box":[-0.233,0.35,0.2945,-0.2,0.49,0.308]},
+  {"name":"Door ring","slot":"body","box":[-0.211,0.209,0.2952,0.211,0.631,0.3212],"uv":"own"},
+  {"name":"Feet","slot":"interior","box":[-0.267,0,-0.267,0.267,0.018,0.267],"uv":"own"},
+  {"name":"Programme dial","slot":"handles","box":[0.179,0.735,0.2958,0.241,0.797,0.3205],"uv":"own"},
+  {"name":"Service flap","slot":"body","box":[-0.268,0.041,0.2934,0.268,0.141,0.2962]},
+  {"name":"Tank grip","slot":"interior","box":[-0.228,0.722,0.2968,-0.134,0.738,0.2982]},
+  {"name":"Top","slot":"body","box":[-0.3,0.8285,-0.299,0.3,0.85,0.293]},
+  {"name":"Trim ring","slot":"handles","box":[-0.1815,0.2385,0.3208,0.1815,0.6015,0.325],"uv":"own"},
+  {"name":"Water tank","slot":"body","box":[-0.286,0.712,0.2934,-0.076,0.82,0.297]}
+]}

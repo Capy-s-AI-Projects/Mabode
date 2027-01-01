@@ -1,0 +1,17 @@
+{"base":{"w":0.2,"d":0.15,"h":0.28},"tris":9424,"bytes":77196,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Band","slot":"headphones","box":[-0.0787,0.1797,-0.015,0.0787,0.2763,0.015],"uv":"own"},
+  {"name":"Band padding","slot":"cushions","box":[-0.0625,0.23,-0.018,0.0625,0.2736,0.018],"uv":"own"},
+  {"name":"Base","slot":"frame","box":[-0.075,0.0015,-0.075,0.075,0.018,0.075]},
+  {"name":"Base pad","slot":"interior","box":[-0.063,0,-0.063,0.063,0.002,0.063]},
+  {"name":"Cable","slot":"interior","box":[-0.0812,0.0175,-0.047,0.044,0.0938,0.0364],"uv":"own"},
+  {"name":"Left cup","slot":"headphones","box":[-0.0911,0.091,-0.0395,-0.0655,0.1824,0.0395]},
+  {"name":"Left cushion","slot":"cushions","box":[-0.0745,0.0917,-0.0395,-0.0539,0.1834,0.0395],"uv":"own"},
+  {"name":"Left slider","slot":"handles","box":[-0.0892,0.128,-0.0085,-0.0752,0.21,0.0085]},
+  {"name":"Left speaker cloth","slot":"interior","box":[-0.0716,0.11,-0.0235,-0.0658,0.1645,0.0235]},
+  {"name":"Post","slot":"frame","box":[-0.0125,0.017,-0.0125,0.0125,0.2575,0.0125],"uv":"own","grain":"y"},
+  {"name":"Right cup","slot":"headphones","box":[0.0655,0.091,-0.0395,0.0911,0.1824,0.0395]},
+  {"name":"Right cushion","slot":"cushions","box":[0.0539,0.0917,-0.0395,0.0745,0.1834,0.0395],"uv":"own"},
+  {"name":"Right slider","slot":"handles","box":[0.0752,0.128,-0.0085,0.0892,0.21,0.0085]},
+  {"name":"Right speaker cloth","slot":"interior","box":[0.0658,0.11,-0.0235,0.0716,0.1645,0.0235]},
+  {"name":"Saddle","slot":"frame","box":[-0.0273,0.2464,-0.022,0.0273,0.2645,0.022],"uv":"own"}
+]}

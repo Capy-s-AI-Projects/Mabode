@@ -1,0 +1,18 @@
+{"base":{"w":0.55,"d":1.1,"h":1.25},"tris":12536,"bytes":126888,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Belt cover","slot":"interior","box":[0.0665,0.2355,-0.332,0.1066,0.4449,0.185]},
+  {"name":"Display","slot":"interior","box":[-0.0675,1.1772,-0.4124,0.0675,1.2412,-0.3377]},
+  {"name":"Display bracket","slot":"interior","box":[-0.015,1.1874,-0.43,0.015,1.2166,-0.376],"uv":"own"},
+  {"name":"Display glass","slot":"screen","box":[-0.056,1.1977,-0.394,0.056,1.2351,-0.3464]},
+  {"name":"End caps, feet and wheels","slot":"interior","box":[-0.267,0,-0.552,0.267,0.081,0.536],"uv":"own"},
+  {"name":"Floor bars","slot":"frame","box":[-0.225,0.0234,-0.532,0.225,0.0766,0.532],"uv":"own"},
+  {"name":"Flywheel","slot":"accent","box":[-0.0155,0.125,-0.475,0.0155,0.535,-0.065],"uv":"own"},
+  {"name":"Fork","slot":"frame","box":[-0.067,0.0616,-0.5252,0.067,0.9431,0.0704],"uv":"own"},
+  {"name":"Grips","slot":"interior","box":[-0.2275,1.1296,-0.4045,0.2275,1.217,-0.0952],"uv":"own"},
+  {"name":"Handlebar","slot":"frame","box":[-0.2245,1.122,-0.4393,0.2245,1.2116,-0.1041],"uv":"own"},
+  {"name":"Knobs","slot":"interior","box":[-0.021,0.5798,-0.3432,0.064,0.921,0.2345],"uv":"own"},
+  {"name":"Main frame","slot":"frame","box":[-0.052,0.0346,-0.3674,0.052,0.7354,0.511],"uv":"own"},
+  {"name":"Pedals","slot":"interior","box":[-0.222,0.2276,-0.1151,0.222,0.5008,0.2534]},
+  {"name":"Posts and cranks","slot":"metal","box":[-0.225,0.2251,-0.368,0.225,1.127,0.3692],"uv":"own"},
+  {"name":"Saddle","slot":"seat","box":[-0.082,0.8609,0.1342,0.082,0.9146,0.4042],"grain":"z"},
+  {"name":"Saddle clamp","slot":"interior","box":[-0.025,0.848,0.2372,0.025,0.876,0.2972]}
+]}
