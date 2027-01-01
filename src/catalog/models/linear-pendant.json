@@ -1,0 +1,13 @@
+{"base":{"w":1.2,"d":0.08,"h":0.9},"zones":{"x":[-0.46,0.46]},"tris":4852,"bytes":38868,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Channel","slot":"base","box":[-0.597,0,-0.028,0.597,0.05,0.028],"rules":{"x":"stretch"},"slice":{"x":[-0.46,0.46]},"uv":"own"},
+  {"name":"Diffuser","slot":"shade","box":[-0.5966,0.0045,-0.0254,0.5966,0.0095,0.0254],"rules":{"x":"stretch"},"slice":{"x":[-0.46,0.46]},"uv":"own"},
+  {"name":"Flex","slot":"cord","box":[0.4699,0.049,-0.0019,0.4993,0.8782,0.0019],"rules":{"x":"end"},"uv":"own"},
+  {"name":"Left ceiling rose","slot":"base","box":[-0.5365,0.868,-0.0365,-0.4635,0.9,0.0365],"rules":{"x":"start"},"uv":"own"},
+  {"name":"Left end cap","slot":"base","box":[-0.6,0,-0.0284,-0.597,0.0506,0.0284],"rules":{"x":"start"},"uv":"own"},
+  {"name":"Left wire","slot":"cord","box":[-0.5008,0.072,-0.0007,-0.4992,0.87,0.0007],"rules":{"x":"start"},"uv":"own"},
+  {"name":"Left wire grip","slot":"base","box":[-0.5085,0.049,-0.0085,-0.4915,0.074,0.0085],"rules":{"x":"start"},"uv":"own"},
+  {"name":"Right ceiling rose","slot":"base","box":[0.4635,0.868,-0.0365,0.5365,0.9,0.0365],"rules":{"x":"end"},"uv":"own"},
+  {"name":"Right end cap","slot":"base","box":[0.597,0,-0.0284,0.6,0.0506,0.0284],"rules":{"x":"end"},"uv":"own"},
+  {"name":"Right wire","slot":"cord","box":[0.4992,0.072,-0.0007,0.5008,0.87,0.0007],"rules":{"x":"end"},"uv":"own"},
+  {"name":"Right wire grip","slot":"base","box":[0.4915,0.049,-0.0085,0.5085,0.074,0.0085],"rules":{"x":"end"},"uv":"own"}
+]}

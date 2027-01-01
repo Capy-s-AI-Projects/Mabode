@@ -37,6 +37,7 @@ export const FIXED_SLOT_DEFAULTS: Record<string, string> = {
   seat: 'white',
   rod: 'black-metal',
   soil: 'soil',
+  bulb: 'shade-white',
 }
 
 /** Slots that look like another slot unless set themselves. */
