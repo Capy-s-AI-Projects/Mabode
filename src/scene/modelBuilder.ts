@@ -475,11 +475,15 @@ export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<st
     // Shades modelled in Blender have an inside of their own: shown from both sides, their outline sparkles
     // where a face turned away from the eye is lit as if it looked at the bulb.
     const thick = s.parts.every((p) => p.shape === 'mesh' && catalogModelOf(p.hash) !== null)
-    const material = materialFor(f, planes, { doubleSide: (s.slot === 'shade' && !thick) || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp })
+    const material = materialFor(f, planes, { doubleSide: (s.slot === 'shade' && !thick) || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp: FIRE.has(s.slot) ? LIT : lamp })
     out.push({ slot: s.slot, geometry, material, castShadow: shadow })
   }
   return out
 }
+
+/** Flames and embers glow by day as well: they are not lamps to switch on. */
+const FIRE = new Set(['flame', 'blaze', 'embers'])
+const LIT: LampSettings = { on: true }
 
 /** A standalone group (used for thumbnails and drag ghosts). */
 export function modelGroup(asset: CatalogItem, dims: Dims = asset.dims, overrides?: Record<string, string>): Group {

@@ -11,7 +11,7 @@ import { MeshoptDecoder } from 'meshoptimizer'
 import { describe, expect, it } from 'vitest'
 import { projectUVs, resizePart } from '../scene/glbModels'
 import { TEXTURE_SETS } from '../scene/textures'
-import { designParts } from './design'
+import { comesApart, designParts } from './design'
 import { FINISHES, TEXTURES } from './finishes'
 import { ALL_ASSETS, CATALOG, FIXED_SLOT_DEFAULTS, SLOT_INHERITS } from './manifest'
 import { catalogModelOf, modelDesign, modelPart, MODELS } from './models'
@@ -146,6 +146,8 @@ function flicker(parts: Loaded[]): string[] {
 /** Triangles allowed per model: what an M2 with a full home can draw smoothly. */
 const MOST = 26_000
 const MOST_BYTES = 420 * 1024
+/** What stands loose on a shelf or hangs on a rail may move away from its neighbours when that gets longer. Cross rails sit on the long ones, not on the legs beside them. */
+const LOOSE = /book|pot|vase|soil|ivy|bowl|shirt|cross rails/i
 
 describe('catalog models', () => {
   it('have a file each, and no file is left over', () => {
@@ -175,6 +177,10 @@ describe('catalog models', () => {
       const used = new Set(model.parts.map((p) => p.slot))
       for (const s of used) say(known.has(s), `${a.id}: unknown slot "${s}"`)
       for (const s of a.materialSlots) say(used.has(s.slot) || [...used].some((u) => SLOT_INHERITS[u] === s.slot), `${a.id}: nothing uses the slot "${s.slot}"`)
+
+      const design = modelDesign(id)
+      const firm = { ...design, parts: design.parts.filter((_, i) => !LOOSE.test(model.parts[i]!.name)) }
+      for (const k of ['w', 'd', 'h'] as const) for (const v of a.resizable?.[k] ?? []) say(!comesApart(firm, k, [v]), `${a.id}: parts that touch come apart at ${k} ${v}`)
 
       const sizes: Dims[] = [a.dims]
       for (const k of ['w', 'd', 'h'] as const) for (const v of a.resizable?.[k] ?? []) sizes.push({ ...a.dims, [k]: v })

@@ -315,6 +315,38 @@ function copiesAlong(r: Repeat, from: number, to: number): { at: number[]; share
   return { at, share }
 }
 
+/** Parts this close belong together (a hinge stands a little off its door), and have come apart once the gap grows by the second, in metres. */
+const TOUCHING = 0.01
+const APART = 0.008
+
+/** Whether parts that touch come apart when the item is stretched or shrunk along one axis: a side from its cabinet, a hinge from its door. */
+export function comesApart(design: Design, axis: keyof Dims, sizes: readonly number[] = [0.6, 1.6].map((k) => design.base[axis] * k)): boolean {
+  const boxes = (dims: Dims) => layOut(design, dims).map((x) => partBounds(primitiveToPart(x.part, '')))
+  const gap = (a: { min: V3; max: V3 }, b: { min: V3; max: V3 }, k: number) => Math.max(a.min[k]! - b.max[k]!, b.min[k]! - a.max[k]!)
+  const k = axis === 'w' ? 0 : axis === 'h' ? 1 : 2
+  const before = boxes(design.base)
+  return sizes.some((size) => {
+    const after = boxes({ ...design.base, [axis]: size })
+    // Repeated parts come in other numbers: there is no telling which belongs where.
+    if (after.length !== before.length) return false
+    return before.some((a, i) => before.some((b, j) => j > i && [0, 1, 2].every((n) => gap(a, b, n) <= TOUCHING) && gap(after[i]!, after[j]!, k) - Math.max(0, gap(a, b, k)) > APART))
+  })
+}
+
+/**
+ * A design that holds together however it is resized. A catalog model is only made to be stretched the
+ * ways the catalog offers; along the others, one that would come apart grows evenly, as a whole.
+ */
+export function holdTogether(design: Design, offered: Partial<Record<keyof Dims, unknown>> = {}): Design {
+  let out = design
+  for (const [dim, axis] of [['w', 'x'], ['h', 'y'], ['d', 'z']] as const) {
+    if (offered[dim] || design.parts.some((p) => p.repeat?.[axis]) || !comesApart(design, dim)) continue
+    const { [axis]: _, ...zones } = out.zones ?? {}
+    out = { ...out, zones, parts: out.parts.map((p) => ({ ...p, rules: { ...p.rules, [axis]: 'stretch' as const } })) }
+  }
+  return out
+}
+
 /** The parts of a design laid out for an item of size `dims`, following each part's rules. */
 export const designParts = (design: Design, dims: Dims): Part[] => layOut(design, dims).map((x) => x.part)
 

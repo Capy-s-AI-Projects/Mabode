@@ -256,7 +256,8 @@ def bathtub_small(m):
     m.part('Front panel', block(-a, a, -b, -b + 0.016, 0.06, top, 0.002), 'seat', w='stretch', d='start', h='stretch', slice_w=(-0.3, 0.3))
     for name, s in (('Left panel', -1), ('Right panel', 1)):
         m.part(name, block(min(s * a, s * (a - 0.016)), max(s * a, s * (a - 0.016)), -b + 0.0165, y - 0.001, 0.06, top - 0.0006, 0.002), 'seat', w='start' if s < 0 else 'end')
-    m.part('Plinth', join(block(-a + 0.02, a - 0.02, -b + 0.02, -b + 0.035, 0, 0.0655), *[block(min(s * (a - 0.02), s * (a - 0.035)), max(s * (a - 0.02), s * (a - 0.035)), -b + 0.0355, y - 0.002, 0, 0.065) for s in (-1, 1)]), 'seat', w='stretch', slice_w=(-0.3, 0.3))
+    m.part('Back panel', block(-a + 0.0165, a - 0.0165, y - 0.022, y - 0.008, 0.002, top - 0.0006, 0.002), 'seat', w='stretch', slice_w=(-0.3, 0.3))
+    m.part('Plinth', join(block(-a + 0.02, a - 0.02, -b + 0.02, -b + 0.035, 0, 0.0655), *[block(min(s * (a - 0.02), s * (a - 0.035)), max(s * (a - 0.02), s * (a - 0.035)), -b + 0.0355, y - 0.0225, 0, 0.065) for s in (-1, 1)]), 'seat', w='stretch', slice_w=(-0.3, 0.3))
     tx = -x + 0.052
     spout = move(move(bath_spout(0.1, 0.14), rz=90), tx, 0, z + 0.0005)
     m.part('Spout', spout, 'tap', w='start', uv='own')
@@ -312,7 +313,8 @@ def shower_set(m, x, top):
     hand = tube(grip, 0.0115, 16, scale=lambda t: 0.9 + 0.25 * t)
     rose = move(move(turned([(0, 0), (0.046, 0), (0.05, 0.002), (0.0505, 0.006), (0.046, 0.012), (0.02, 0.019), (0, 0.02)], 32), rx=68), x, y - 0.092, sz + 0.178)
     m.part('Hand shower', join(*slider, hand, rose), 'tap', w='centre', d='end', h='start', uv='own')
-    hose = tube(smooth_path([(x + 0.03, y, bar_z - 0.02), (x + 0.032, y - 0.004, bar_z - 0.1), (x + 0.05, y - 0.02, 0.72), (x + 0.085, y - 0.03, 0.62), (x + 0.12, y - 0.032, 0.73), (x + 0.10, y - 0.036, 1.05), (x + 0.03, y - 0.044, 1.3), (x, y - 0.046, sz - 0.018)], 7), 0.0068, 10)
+    # A loop as wide to the left as to the right of the riser, so that they stay together when the cubicle is widened.
+    hose = tube(smooth_path([(x - 0.055, y, bar_z - 0.02), (x - 0.057, y - 0.004, bar_z - 0.1), (x - 0.052, y - 0.02, 0.74), (x, y - 0.03, 0.62), (x + 0.054, y - 0.034, 0.74), (x + 0.056, y - 0.04, 1.05), (x + 0.024, y - 0.044, 1.3), (x, y - 0.046, sz - 0.018)], 7), 0.0068, 10)
     m.part('Hose', hose, 'metal', w='centre', d='end', h='start', uv='own')
 
 

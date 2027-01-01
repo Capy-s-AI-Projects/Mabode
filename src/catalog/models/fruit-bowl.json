@@ -1,0 +1,6 @@
+{"base":{"w":0.3,"d":0.3,"h":0.12},"tris":8054,"bytes":56124,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Apples","slot":"fruit2","box":[-0.0766,0.0199,-0.0964,0.0626,0.1287,0.0828],"uv":"own"},
+  {"name":"Bowl","slot":"body","box":[-0.149,0,-0.149,0.149,0.0736,0.149]},
+  {"name":"Oranges","slot":"fruit","box":[-0.0895,0.0095,-0.0601,0.096,0.1234,0.0901],"uv":"own"},
+  {"name":"Stalks","slot":"stem","box":[-0.0734,0.0667,-0.0618,0.0644,0.1276,0.0622],"uv":"own"}
+]}

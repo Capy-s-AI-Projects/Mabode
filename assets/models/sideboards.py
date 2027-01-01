@@ -49,4 +49,5 @@ def sideboard(m, doors=3, leg_h=0.17):
     m.part('Cross rails', join(*cross), 'legs', w='stretch', d='stretch', h='start', slice_w=(-0.3, 0.3), grain='d')
     for name, sx, sy in (('Front left leg', -1, -1), ('Front right leg', 1, -1), ('Back left leg', -1, 1), ('Back right leg', 1, 1)):
         o = leg(0.0175, 0.0105, leg_h - 0.001, at=(sx * (rail_w / 2 - 0.012), sy * (rail_d / 2 - 0.011), 0), splay=(sx * 0.035, sy * 0.022))
-        m.part(name, o, 'legs', w='start' if sx < 0 else 'end', d='start' if sy < 0 else 'end', h='start', uv='own', grain='h')
+        # They move as the rails' ends do, which stand back from the item's edges.
+        m.part(name, o, 'legs', w='centre', d='centre', h='start', uv='own', grain='h')

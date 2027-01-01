@@ -242,7 +242,8 @@ def round_legs(m, w, d, leg_h, inset=0.07, r=0.0165, splay=0.025):
     rail_frame(m, rw, rd, leg_h)
     for name, sx, sy in CORNERS:
         o = leg(r, r * 0.6, leg_h - 0.001, at=(sx * (rw / 2 - 0.012), sy * rd / 2, 0), splay=(sx * splay, sy * splay * 0.7))
-        m.part(name, o, 'legs', uv='own', grain='h', **rules(sx, sy))
+        # They move as the rails' ends do, which stand back from the item's edges.
+        m.part(name, o, 'legs', uv='own', grain='h', w='centre', d='centre', h='start')
 
 
 def square_legs(m, w, d, leg_h, top=0.038, foot=0.024, inset=0.02, apron=0.04):

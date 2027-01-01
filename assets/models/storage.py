@@ -312,9 +312,11 @@ def scissors():
     return steel, grips
 
 
-def pegs(m, hooks, shelves, seed):
+def pegs(m, hooks, shelves, seed, grow_w, grow_h):
     """A perforated board on spacers, with wire hooks, small shelves and what a desk or hall needs."""
     w, d, h = m.size
+    # Only the bare board between two groups of things grows: what hangs on a hook or stands on a shelf stays there.
+    m.zones(w=grow_w, h=grow_h)
     rear = d / 2
     face = rear - 0.024
     m.part('Board', board(w, 0.006, h, (0, face + 0.003, h / 2), 0.0016), 'board', w='stretch', h='stretch', slice_w=(-w / 2 + 0.02, w / 2 - 0.02), slice_h=(0.02, h - 0.02))
@@ -382,9 +384,9 @@ def pegs(m, hooks, shelves, seed):
 
 @item('pegboard', 0.8, 0.14, 0.6)
 def pegboard(m):
-    pegs(m, [(-0.28, 0.47, 'bag'), (-0.09, 0.49, 'scissors'), (0.09, 0.47, 'tape'), (0.27, 0.45, None)], [(0.11, 0.155, 0.32, (('cup', -0.105), ('jar', -0.01), ('plant', 0.1)))], 5)
+    pegs(m, [(-0.28, 0.47, 'bag'), (-0.09, 0.49, 'scissors'), (0.09, 0.47, 'tape'), (0.27, 0.45, None)], [(0.11, 0.155, 0.32, (('cup', -0.105), ('jar', -0.01), ('plant', 0.1)))], 5, (-0.085, 0.0), (0.245, 0.365))
 
 
 @item('pegboard-large', 1.2, 0.14, 0.8)
 def pegboard_large(m):
-    pegs(m, [(-0.48, 0.66, 'bag'), (-0.29, 0.68, 'scissors'), (-0.13, 0.66, 'tape'), (0.02, 0.68, None), (-0.46, 0.33, None), (-0.33, 0.33, 'tape')], [(0.18, 0.46, 0.32, (('plant', -0.1), ('jar', 0.02), ('cup', 0.11))), (0.07, 0.14, 0.38, (('cup', -0.13), ('jar', -0.03), ('jar', 0.09)))], 6)
+    pegs(m, [(-0.48, 0.66, 'bag'), (-0.29, 0.68, 'scissors'), (-0.13, 0.66, 'tape'), (0.02, 0.68, None), (-0.46, 0.33, None), (-0.33, 0.33, 'tape')], [(0.18, 0.46, 0.32, (('plant', -0.1), ('jar', 0.02), ('cup', 0.11))), (0.07, 0.14, 0.38, (('cup', -0.13), ('jar', -0.03), ('jar', 0.09)))], 6, (-0.125, -0.065), (0.345, 0.425))

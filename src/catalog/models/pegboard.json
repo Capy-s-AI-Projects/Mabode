@@ -1,4 +1,4 @@
-{"base":{"w":0.8,"d":0.14,"h":0.6},"tris":8764,"bytes":117820,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.8,"d":0.14,"h":0.6},"zones":{"x":[-0.085,0],"y":[0.245,0.365]},"tris":8764,"bytes":117820,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Blue pencils 1","slot":"cover","box":[-0.0249,0.1611,-0.0157,0.0349,0.3141,0.0219],"rules":{"x":"centre","y":"centre"},"uv":"own"},
   {"name":"Board","slot":"board","box":[-0.4,0,-0.052,0.4,0.6,-0.046],"rules":{"x":"stretch","y":"stretch"},"slice":{"x":[-0.38,0.38],"y":[0.02,0.58]}},
   {"name":"Brown tape 3","slot":"contents2","box":[0.064,0.427,-0.021,0.116,0.479,-0.008],"rules":{"x":"centre","y":"centre"},"uv":"own"},

@@ -489,7 +489,8 @@ shapes (cutting with CSG) in the first version: furniture is almost always built
   finish from the library, so the room inspector later offers the usual swatches.
 - *Resizing rules:* per part and per direction, a part keeps its size and sticks to an edge, stretches
   with the item, or repeats. A designed bookcase can then be made wider in the room and its
-  shelves and sides behave, just like the starter pack's parametric items.
+  shelves and sides behave, just like the starter pack's parametric items. An item whose parts would come
+  apart in a direction the catalog does not offer (a folding screen's hinges) grows evenly that way instead.
 - *Placement:* floor, wall, ceiling or on top of furniture; which side is the front; whether things
   can stand on its top, and at what height.
 

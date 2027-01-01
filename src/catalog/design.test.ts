@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { anyRounded, designBounds, designModels, designParts, edgeRadius, meshToPart, mirrorEdges, naturalBounds, normalise, partBounds, partToPrimitive, primitiveToPart, rotate, withEdgeRadius, type DesignPart, type V3 } from './design'
+import { anyRounded, comesApart, designBounds, designModels, designParts, edgeRadius, holdTogether, meshToPart, mirrorEdges, naturalBounds, normalise, partBounds, partToPrimitive, primitiveToPart, rotate, withEdgeRadius, type DesignPart, type V3 } from './design'
 import { generateParts } from './generators'
-import { CATALOG } from './manifest'
+import { ALL_ASSETS, CATALOG } from './manifest'
+import { designOf } from './models'
 import type { Repeat } from './design'
 import type { Part } from './types'
 
@@ -284,5 +285,34 @@ describe('a repeated part', () => {
       for (const g of gaps(p)) expect(g - p[0]!.w).toBeCloseTo(0.003)
       expect(p[0]!.x - p[0]!.w / 2).toBeCloseTo(-w / 2 + 0.0015)
     }
+  })
+})
+
+describe('holding together', () => {
+  // A cabinet: two sides with a bottom between them that is too short to stretch by itself, under a long top.
+  const cabinet = normalise([box('left', [-0.39, 0.5, 0], [0.02, 1, 0.4]), box('right', [0.39, 0.5, 0], [0.02, 1, 0.4]), box('bottom', [0, 0.01, 0], [0.76, 0.02, 0.4]), box('top', [0, 1.01, 0], [1.4, 0.02, 0.4])])
+
+  it('notices when parts that touch would come apart', () => {
+    expect(comesApart(cabinet, 'w')).toBe(true)
+    expect(comesApart(cabinet, 'd')).toBe(false)
+  })
+
+  it('lets such an item grow evenly, but only in the directions its maker did not see to', () => {
+    const held = holdTogether(cabinet)
+    expect(comesApart(held, 'w')).toBe(false)
+    expect(held.parts.every((p) => p.rules?.x === 'stretch' && p.rules.z === undefined)).toBe(true)
+    expect(holdTogether(cabinet, { w: [1, 2], h: [1, 2] })).toEqual(cabinet)
+  })
+
+  it('keeps every catalog model in one piece in the designer, at any size', () => {
+    const loose = ALL_ASSETS.flatMap((a) => {
+      const own = designOf(a)
+      if (!own) return []
+      const held = holdTogether(own, a.resizable)
+      return (['w', 'd', 'h'] as const).filter((k) => !a.resizable?.[k] && comesApart(held, k)).map((k) => `${a.id} ${k}`)
+    })
+    expect(loose).toEqual([])
+    // These did, by a hinge or a side that only just touches.
+    for (const id of ['screen-4', 'barbecue-gas', 'fireplace']) expect(comesApart(designOf(ALL_ASSETS.find((a) => a.id === id)!)!, 'w'), id).toBe(true)
   })
 })

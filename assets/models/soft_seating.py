@@ -680,7 +680,7 @@ def pouf(m, panels=10):
     for i in range(seg + 1):
         # From the flat underside, round the belly, to the patch on top.
         a = -math.pi / 2 + math.pi * i / seg
-        rr = (w / 2 - 0.004) * abs(math.cos(a)) ** 0.4
+        rr = (w / 2 - 0.004) * abs(math.cos(a)) ** (0.27 if a < 0 else 0.4)
         z = h / 2 + (h / 2) * math.copysign(abs(math.sin(a)) ** 0.78, math.sin(a))
         if i in (0, seg):
             rr = 0

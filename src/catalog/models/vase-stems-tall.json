@@ -1,0 +1,4 @@
+{"base":{"w":0.18,"d":0.18,"h":0.6},"tris":8536,"bytes":73260,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Olive branches","slot":"stems","box":[-0.0783,0.0197,-0.0695,0.0734,0.6086,0.0785],"uv":"own"},
+  {"name":"Vase","slot":"body","box":[-0.0543,0,-0.0543,0.0543,0.2636,0.0543],"uv":"own"}
+]}

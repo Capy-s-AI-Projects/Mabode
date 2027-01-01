@@ -1,10 +1,10 @@
-{"base":{"w":1.2,"d":0.9,"h":2},"zones":{"x":[-0.1,0.4],"z":[-0.35,0.35]},"tris":9756,"bytes":107936,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":1.2,"d":0.9,"h":2},"zones":{"x":[-0.1,0.4],"z":[-0.35,0.35]},"tris":9756,"bytes":107840,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Bar clamp","slot":"metal","box":[-0.096,1.954,0.402,-0.064,1.9975,0.438],"rules":{"x":"centre","y":"end","z":"end"}},
   {"name":"Corner clips","slot":"metal","box":[0.55,0.28,0.4,0.586,1.87,0.436],"rules":{"x":"end","y":"stretch","z":"end"}},
   {"name":"Floor profiles","slot":"metal","box":[-0.178,0.0406,-0.4275,0.583,0.0566,0.433],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.13,0.524],"z":[-0.2,0.2]}},
   {"name":"Front glass","slot":"glass","box":[-0.18,0.0486,0.42,0.578,1.996,0.428],"rules":{"x":"stretch","y":"stretch","z":"end"}},
   {"name":"Hand shower","slot":"tap","box":[0.1095,1.3994,-0.4065,0.2105,1.6471,-0.2676],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
-  {"name":"Hose","slot":"metal","box":[0.1538,0.6134,-0.3945,0.2869,1.4039,-0.3352],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
+  {"name":"Hose","slot":"metal","box":[0.0954,0.6133,-0.3945,0.2269,1.4037,-0.3352],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
   {"name":"Mixer","slot":"tap","box":[-0.002,1.029,-0.4495,0.322,1.091,-0.357],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
   {"name":"Nozzles","slot":"interior","box":[0.0544,1.9298,-0.1945,0.2656,1.9322,0.0145],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
   {"name":"Overhead shower","slot":"tap","box":[0.035,1.932,-0.215,0.285,1.965,0.035],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},

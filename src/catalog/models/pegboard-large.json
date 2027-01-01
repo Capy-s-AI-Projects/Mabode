@@ -1,4 +1,4 @@
-{"base":{"w":1.2,"d":0.14,"h":0.8},"tris":13440,"bytes":146668,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":1.2,"d":0.14,"h":0.8},"zones":{"x":[-0.125,-0.065],"y":[0.345,0.425]},"tris":13440,"bytes":146668,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Blue pencils 1","slot":"cover","box":[0.2601,0.4661,-0.0157,0.3199,0.6122,0.0219],"rules":{"x":"centre","y":"centre"},"uv":"own"},
   {"name":"Blue pencils 2","slot":"cover","box":[-0.0899,0.1461,-0.0157,-0.0301,0.2928,0.0219],"rules":{"x":"centre","y":"centre"},"uv":"own"},
   {"name":"Board","slot":"board","box":[-0.6,0,-0.052,0.6,0.8,-0.046],"rules":{"x":"stretch","y":"stretch"},"slice":{"x":[-0.58,0.58],"y":[0.02,0.78]}},

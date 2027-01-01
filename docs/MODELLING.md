@@ -46,7 +46,8 @@ Each part gets, through `m.part(name, object, slot, ...)`:
 - **How it follows a resize**: `w`, `d` and `h` are `stretch`, `start`, `end` or `centre`. Legs keep their size and
   stay at their corners; boards stretch. `slice_w=(a, b)` lets only that span of the part stretch, so rounded ends,
   seams and posts keep their shape. `m.zones(w=(a, b))` says which span of the whole item grows, so arms and end
-  panels keep their width and their neighbours stay in touch. Resize ranges are in the catalog (`resizable`).
+  panels keep their width and their neighbours stay in touch. Resize ranges are in the catalog (`resizable`);
+  the tests check that parts which touch still do at both ends of them.
 - **Texture direction**: `uv='box'` (the default) projects the texture from the sides at its true size, right for
   boards, panels and cushions; `grain='h'` for upright boards. `uv='own'` uses the mesh's UVs, which `turned`,
   `tube`, `sweep` and `leg` already make in metres along their length.

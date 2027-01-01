@@ -1,0 +1,5 @@
+{"base":{"w":0.6,"d":0.35,"h":0.65},"tris":21536,"bytes":260796,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Ferns","slot":"leaves","box":[-0.3076,0.2249,-0.1886,0.308,0.65,0.189],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Planter","slot":"pot","box":[-0.3,0,-0.175,0.3,0.2882,0.175],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Soil","slot":"soil","box":[-0.2837,0.2558,-0.1587,0.2837,0.2723,0.1587],"rules":{"x":"stretch","y":"start","z":"stretch"}}
+]}

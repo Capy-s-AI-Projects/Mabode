@@ -1,0 +1,8 @@
+{"base":{"w":0.6,"d":0.05,"h":0.6},"tris":4768,"bytes":42444,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Case","slot":"frame","box":[-0.3,0,-0.0245,0.3,0.6,0.0248],"uv":"own"},
+  {"name":"Dial","slot":"print-light","box":[-0.262,0.038,-0.0035,0.262,0.562,-0.0035],"uv":"own"},
+  {"name":"Figures","slot":"clock-marks","box":[-0.2574,0.0426,-0.003,0.2574,0.5574,-0.0028]},
+  {"name":"Hand cap","slot":"frame","box":[-0.0105,0.2895,-0.0023,0.0105,0.3105,0.0067],"uv":"own"},
+  {"name":"Hour hand","slot":"clock-marks","box":[-0.1232,0.2634,-0.0013,0.0467,0.3864,0.0003]},
+  {"name":"Minute hand","slot":"clock-marks","box":[-0.0594,0.2594,0.0013,0.2003,0.4159,0.0029]}
+]}
