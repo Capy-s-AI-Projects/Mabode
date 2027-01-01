@@ -472,7 +472,10 @@ export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<st
     const geometry = slotGeometry(s)
     if (!geometry) continue
     // Imported pieces can be open surfaces (leaves, a sheet), so they show from both sides.
-    const material = materialFor(f, planes, { doubleSide: s.slot === 'shade' || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp })
+    // Shades modelled in Blender have an inside of their own: shown from both sides, their outline sparkles
+    // where a face turned away from the eye is lit as if it looked at the bulb.
+    const thick = s.parts.every((p) => p.shape === 'mesh' && catalogModelOf(p.hash) !== null)
+    const material = materialFor(f, planes, { doubleSide: (s.slot === 'shade' && !thick) || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp })
     out.push({ slot: s.slot, geometry, material, castShadow: shadow })
   }
   return out

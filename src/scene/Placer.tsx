@@ -6,10 +6,10 @@
  *   another one in hand), a drag still turns the camera, a click on a panel or Esc puts it back.
  *   R turns it a quarter.
  */
-import { itemDims, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { itemDims, useThree } from '@react-three/fiber'
-import { itemDims, type CatalogItem } from '../catalog/manifest'
-import { itemDims, getAsset } from '../catalog/assets'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useThree } from '@react-three/fiber'
+import { type CatalogItem } from '../catalog/manifest'
+import { getAsset } from '../catalog/assets'
 import { itemDims, cmdAddItem, cmdPutAsset } from '../document/commands'
 import type { Item, ItemPlacement } from '../document/types'
 import { newId } from '../kernel/ids'

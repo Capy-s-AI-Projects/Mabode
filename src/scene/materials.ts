@@ -30,13 +30,13 @@ export function finishPreview(id: string, px = 48): string {
   const c = document.createElement('canvas')
   c.width = px
   c.height = px
-  const ctx = c.getContext('2d')
+  const ctx = c.getContext('2d', { willReadFrequently: true })
   if (!ctx) return ''
   ctx.fillStyle = f.color
   ctx.fillRect(0, 0, px, px)
   const set = f.texture ? TEXTURE_SETS[f.texture] : undefined
   const surface = f.texture ? swatchImage(f.texture) : null
-  const share = f.twoTone && f.pattern ? patternPixels(f.pattern, px) : null
+  const share = f.twoTone && f.pattern ? patternPixels(f.pattern, px, set?.joint ? set.size[0] / (f.patternScale ?? 1) : undefined) : null
   if (surface || share) {
     // The surface's picture holds colour over average, darkened by `swatch`: multiply, then lift back.
     // Where it is see-through a joint shows.
@@ -97,7 +97,7 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
     metalness: f.metalness ?? 0,
     clippingPlanes: planes.length ? [...planes] : null,
   }
-  m = f.sheen ? new MeshPhysicalMaterial({ ...settings, sheen: f.sheen, sheenRoughness: 0.45, sheenColor: new Color(f.color).lerp(WHITE, 0.15) }) : new MeshStandardMaterial(settings)
+  m = f.sheen ? new MeshPhysicalMaterial({ ...settings, sheen: f.sheen, sheenRoughness: 0.35, sheenColor: new Color(f.color).lerp(WHITE, 0.12) }) : new MeshStandardMaterial(settings)
   if (opts.doubleSide) m.side = DoubleSide
   // Walls stop the sun with the side it shines on. (By default the far side does, which leaves a thin
   // bright line where a wall meets the floor.)

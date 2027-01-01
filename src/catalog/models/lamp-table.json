@@ -1,0 +1,9 @@
+{"base":{"w":0.3,"d":0.3,"h":0.5},"also":["lamp-table-ceramic"],"tris":10714,"bytes":77088,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Body","slot":"base","box":[-0.0914,0,-0.0914,0.0914,0.252,0.0914],"uv":"own"},
+  {"name":"Bulb","slot":"bulb","box":[-0.03,0.349,-0.03,0.03,0.454,0.03],"uv":"own"},
+  {"name":"Lampholder","slot":"cord","box":[-0.0198,0.303,-0.0198,0.0198,0.355,0.0198],"uv":"own"},
+  {"name":"Neck","slot":"cord","box":[-0.0195,0.25,-0.0195,0.0195,0.304,0.0195],"uv":"own"},
+  {"name":"Shade","slot":"shade","box":[-0.1497,0.285,-0.1497,0.1497,0.5,0.1497],"uv":"own"},
+  {"name":"Shade frame","slot":"shade","box":[-0.1448,0.2895,-0.1448,0.1448,0.328,0.1448],"uv":"own"},
+  {"name":"Switch","slot":"cord","box":[0.014,0.3226,-0.0045,0.038,0.3314,0.0045],"uv":"own"}
+]}

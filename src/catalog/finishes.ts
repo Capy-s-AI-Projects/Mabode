@@ -13,7 +13,7 @@ import type { Finish, FinishKind } from './types'
 const f = (id: string, name: string, kind: FinishKind, color: string, roughness: number, extra: Partial<Finish> = {}): Finish => ({ id, name, kind, color, roughness, ...extra })
 
 const WOOD = (id: string, name: string, color: string, texture = 'oak') => f(id, name, 'wood', color, 0.55, { texture })
-const VELVET = (id: string, name: string, color: string) => f(id, name, 'fabric', color, 0.8, { texture: 'velvet', sheen: 0.4 })
+const VELVET = (id: string, name: string, color: string) => f(id, name, 'fabric', color, 0.8, { texture: 'velvet', sheen: 1 })
 const FABRIC = (id: string, name: string, color: string) => f(id, name, 'fabric', color, 0.95, { texture: 'linen' })
 const LACQUER = (id: string, name: string, color: string) => f(id, name, 'lacquer', color, 0.45, { texture: 'lacquer' })
 
@@ -211,7 +211,7 @@ export const TEXTURES: Finish[] = [
   T('gravel', 'Gravel', 'stone', '#b5a999', 0.95, { texture: 'gravel' }),
   T('decking', 'Decking boards', 'wood', '#9c7552', 0.7, { texture: 'decking' }),
   // Roofs (docs/DESIGN.md §13.5)
-  T('roof-tiles', 'Clay roof tiles', 'tile', '#a4553a', 0.8, { texture: 'roof-tiles' }),
+  T('roof-tiles', 'Clay roof tiles', 'tile', '#9a5038', 0.8, { texture: 'roof-tiles' }),
   T('roof-slate', 'Slate', 'stone', '#555a61', 0.7, { texture: 'roof-slate' }),
   T('roof-metal', 'Standing-seam metal', 'metal', '#5b6066', 0.45, { texture: 'roof-seams', metalness: 0.35 }),
   T('roof-membrane', 'Roof membrane', 'stone', '#6d6f72', 0.92, { texture: 'roof-membrane' }),
@@ -219,13 +219,13 @@ export const TEXTURES: Finish[] = [
   T('wood', 'Wood', 'wood', '#c9a476', 0.55, { texture: 'oak' }),
   T('lacquer', 'Painted', 'lacquer', '#f2f0eb', 0.45, { texture: 'lacquer' }),
   T('fabric', 'Woven fabric', 'fabric', '#d8cdb9', 0.95, { texture: 'linen' }),
-  T('velvet', 'Velvet', 'fabric', '#3f5e4b', 0.8, { texture: 'velvet', sheen: 0.4 }),
+  T('velvet', 'Velvet', 'fabric', '#3f5e4b', 0.8, { texture: 'velvet', sheen: 1 }),
   T('boucle-fabric', 'Bouclé', 'fabric', '#ece6da', 1, { texture: 'boucle' }),
   T('leather', 'Leather', 'leather', '#8f5431', 0.55, { texture: 'leather' }),
   TWO('fabric-stripes', 'Striped fabric', 'fabric', 'pinstripe', '#e6dccb', '#45474b', 0.12, 0.95),
   TWO('fabric-checks', 'Checked fabric', 'fabric', 'gingham', '#f3f0ea', '#8e2f36', 0.1, 0.95),
   TWO('fabric-dots', 'Dotted fabric', 'fabric', 'dots', '#2f3d55', '#f3f0ea', 0.14, 0.95),
-  TWO('fabric-tweed', 'Herringbone tweed', 'fabric', 'tweed', '#a39e97', '#4a4b4e', 0.12, 0.95),
+  TWO('fabric-tweed', 'Herringbone tweed', 'fabric', 'tweed', '#a39e97', '#4a4b4e', 0.1, 0.95),
   T('metal-polished', 'Polished metal', 'metal', '#d9dbde', 0.15, { metalness: 1, texture: 'polished' }),
   T('metal-brushed', 'Brushed metal', 'metal', '#b5b8bb', 0.35, { metalness: 1, texture: 'brushed' }),
   T('metal-painted', 'Painted metal', 'metal', '#2b2b2d', 0.45, { metalness: 0.6, texture: 'powder' }),

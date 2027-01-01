@@ -208,7 +208,7 @@ def scratched(size, px, lines, seed=1, smears=0.12):
             a, bend = rng.uniform(0, 2 * np.pi), rng.normal() * 1.2 / px
             t = a + bend * np.arange(n)
             x, y = rng.uniform(0, px) + np.cumsum(np.cos(t)), rng.uniform(0, px) + np.cumsum(np.sin(t))
-            out[y.astype(int) % px, x.astype(int) % px] += rng.uniform(0.1, 0.5) * np.sin(np.linspace(0, np.pi, n))
+            out[y.astype(int) % px, x.astype(int) % px] += rng.uniform(0.05, 0.22) * np.sin(np.linspace(0, np.pi, n))
         r = 1 + blur(out, 0.45) + smears * clouds((px, px), seed + 5, px / 9, 5)
         return {'color': np.ones((px, px, 3)), 'normal': None, 'ao': np.ones((px, px)), 'rough': np.maximum(r, 0.5), 'size': (size, size), 'source': MADE}
 
@@ -277,7 +277,7 @@ def pile(size=0.4, px=1024, pitch=0.0042, seed=9):
         deep = np.clip(best, 0, 1) ** 2
         height = blur(-0.0022 * deep + 0.00035 * up.ravel()[who] + 0.00016 * fibres, 0.6)
         lie = clouds(X.shape, seed + 2, 55 * mm, 3)
-        tone = 1 + 0.055 * light.ravel()[who] + 0.05 * fibres + 0.025 * lie - 0.42 * deep
+        tone = 1 + 0.055 * light.ravel()[who] + 0.05 * fibres + 0.01 * lie - 0.42 * deep
         return {'color': np.repeat(np.maximum(tone, 0.2)[..., None], 3, -1), 'normal': normal_from_height(height, (size, size)), 'ao': 1 - 0.5 * np.clip(deep, 0, 1), 'rough': 1 + 0.02 * lie, 'size': (size, size), 'source': MADE}
 
     return make
@@ -295,7 +295,7 @@ def ripples(size=1.6, px=512, seed=8):
             f = np.hypot(a, b)
             if f < 2:
                 continue
-            h += 0.0045 / f ** 1.5 * np.sin(2 * np.pi * (a * X + b * Y) / size + rng.uniform(0, 7))
+            h += 0.014 / f ** 1.5 * np.sin(2 * np.pi * (a * X + b * Y) / size + rng.uniform(0, 7))
         return {'color': None, 'normal': normal_from_height(h, (size, size)), 'ao': None, 'rough': None, 'size': (size, size), 'source': MADE}
 
     return make
@@ -359,10 +359,10 @@ def seams(size=2.0, px=1024, n=4, seed=13):
         x = np.abs((X + p / 2) % p - p / 2)
         shape, mm = X.shape, px / size / 1000
         seam = 1 / (1 + np.exp((x - 0.011) / 0.0014))
-        height = 0.022 * seam + 0.0006 * specks(shape, seed, 70 * mm, 220 * mm) * np.clip(x / 0.05, 0, 1)
+        height = 0.022 * seam + 0.0004 * specks(shape, seed, 70 * mm, 220 * mm) * np.clip(x / 0.05, 0, 1)
         shade = np.exp(-np.maximum(x - 0.011, 0) / 0.012) * (1 - seam)
-        tone = (1 + 0.025 * clouds(shape, seed + 2, 120 * mm, 6)) * (1 - 0.4 * shade)
-        return {'color': np.repeat(tone[..., None], 3, -1), 'normal': normal_from_height(height, (size, size)), 'ao': 1 - 0.55 * shade, 'rough': 1 + 0.08 * clouds(shape, seed + 7, 60 * mm, 6), 'size': (size, size), 'source': MADE}
+        tone = (1 + 0.008 * clouds(shape, seed + 2, 120 * mm, 6)) * (1 - 0.4 * shade)
+        return {'color': np.repeat(tone[..., None], 3, -1), 'normal': normal_from_height(height, (size, size)), 'ao': 1 - 0.55 * shade, 'rough': 1 + 0.02 * clouds(shape, seed + 7, 60 * mm, 6), 'size': (size, size), 'source': MADE}
 
     return make
 
@@ -375,7 +375,7 @@ def membrane(size=2.0, px=1024, seed=14):
         shape, mm = X.shape, px / size / 1000
         x = X % 1.0
         edge = x + 0.0015 * specks(shape, seed, 30 * mm)
-        height = 0.004 * np.clip(1 - edge / 0.9, 0, 1) + 0.0005 * specks(shape, seed + 1, 0.6) + 0.0009 * specks(shape, seed + 2, 60 * mm)
+        height = 0.004 * np.clip(1 - edge / 0.9, 0, 1) + 0.00022 * specks(shape, seed + 1, 0.6) + 0.0009 * specks(shape, seed + 2, 60 * mm)
         line = np.exp(-(np.minimum(x, 1 - x) / 0.006) ** 2)
         tone = (1 + 0.1 * specks(shape, seed + 3, 0.6) + 0.05 * clouds(shape, seed + 4, 200 * mm, 6)) * (1 - 0.5 * line)
         return {'color': np.repeat(np.maximum(tone, 0.1)[..., None], 3, -1), 'normal': normal_from_height(height, (size, size)), 'ao': 1 - 0.4 * line, 'rough': 1 + 0.04 * clouds(shape, seed + 5, 50 * mm), 'size': (size, size), 'source': MADE}

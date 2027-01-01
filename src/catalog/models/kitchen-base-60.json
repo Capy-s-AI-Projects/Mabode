@@ -1,0 +1,12 @@
+{"base":{"w":0.6,"d":0.62,"h":0.9},"zones":{"x":[-0.28,0.28]},"also":["kitchen-base-30","kitchen-base-40"],"tris":1712,"bytes":18644,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.2807,0.1188,-0.289,0.2807,0.8406,-0.283],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.2812,0.1004,-0.3084,0.2812,0.118,0.2698],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Case top","slot":"body","box":[-0.2812,0.8414,-0.3084,0.2812,0.8588,0.2698],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Door 1","slot":"front","box":[-0.2985,0.1015,0.271,0.2985,0.8585,0.29],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.2435,0.2435],"y":[0.1565,0.8035]},"grain":"y"},
+  {"name":"Door 1 rails","slot":"front","box":[-0.2982,0.1015,0.2713,0.2982,0.8585,0.2897],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.2425,0.2425],"y":[0.1575,0.8025]}},
+  {"name":"Door handle 1","slot":"handles","box":[0.266,0.63,0.29,0.276,0.79,0.3229],"rules":{"x":"end","y":"end","z":"end"}},
+  {"name":"Left side","slot":"body","box":[-0.2996,0.1,-0.309,-0.2816,0.8594,0.2704],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Plinth","slot":"plinth","box":[-0.2996,0,-0.29,0.2996,0.0995,0.24],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.2816,0.2816],"z":[-0.272,0.222]}},
+  {"name":"Right side","slot":"body","box":[0.2816,0.1,-0.309,0.2996,0.8594,0.2704],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Worktop","slot":"top","box":[-0.3,0.86,-0.31,0.3,0.9,0.31],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

@@ -13,6 +13,8 @@ import type { Pattern } from '../catalog/types'
 type Figure = (x: number, y: number, soft: number) => number
 
 const clamp = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
+/** Math.hypot is slow, and this runs for every pixel. */
+const length = (x: number, y: number) => Math.sqrt(x * x + y * y)
 /** Ground outside the figure (d > 0), figure inside. */
 const edge = (d: number, soft: number) => clamp(0.5 + d / soft)
 /** Distance to the nearest multiple of `step`. */
@@ -25,7 +27,7 @@ const dotGrid =
   (x, y, soft) => {
     let d = 1
     const row = Math.floor(y * n)
-    for (let j = row - 1; j <= row + 1; j++) d = Math.min(d, Math.hypot(near(x - (Math.abs(j) % 2) / 2 / n, 1 / n), y - (j + 0.5) / n))
+    for (let j = row - 1; j <= row + 1; j++) d = Math.min(d, length(near(x - (Math.abs(j) % 2) / 2 / n, 1 / n), y - (j + 0.5) / n))
     return edge(d - r, soft)
   }
 
@@ -130,7 +132,7 @@ export const FIGURES: Record<Pattern, Figure> = {
     const row = Math.floor(y * 8)
     let d = 1
     for (const j of [row - 1, row]) {
-      const r = Math.hypot(near(x - (Math.abs(j) % 2) / 8, 0.25), y - j / 8)
+      const r = length(near(x - (Math.abs(j) % 2) / 8, 0.25), y - j / 8)
       d = Math.min(d, Math.abs(r - 0.125) - 0.007, Math.abs(r - 0.094) - 0.0028)
     }
     return edge(d, soft)
@@ -138,13 +140,15 @@ export const FIGURES: Record<Pattern, Figure> = {
   botanical,
   trellis: (x, y, soft) => {
     let d = 1
-    for (const i of [0, 0.5, 1]) for (const j of [0, 0.5, 1]) d = Math.min(d, Math.abs(Math.hypot(x - i, y - j) - 0.25))
+    for (const i of [0, 0.5, 1]) for (const j of [0, 0.5, 1]) d = Math.min(d, Math.abs(length(x - i, y - j) - 0.25))
     return edge(d - 0.0078, soft)
   },
   tweed(x, y, soft) {
     // Twill lines that turn at every column of the herringbone.
     const along = near(x, 0.25)
-    return edge(near(y + along / 2, 1 / 40) * 0.894 - 0.0052, soft)
+    // The light falls differently on twill leaning the other way, which is what shows from afar.
+    const lean = 1 - 0.22 * (1 - edge(band(x, 0.25, 0.125), soft))
+    return edge(near(y + along / 2, 1 / 24) * 0.894 - 0.0085, soft) * lean
   },
   rugStripes(_x, y, soft) {
     let d = 1
@@ -202,11 +206,11 @@ export function patternTexture(p: Pattern): DataTexture {
   return t
 }
 
-/** The ground's share over a small picture of about one and a half repeats, softly sampled. */
-export function patternPixels(p: Pattern, px: number): Float32Array {
+/** The ground's share over a small picture of some repeats, softly sampled. */
+export function patternPixels(p: Pattern, px: number, repeats = 1.45): Float32Array {
   const out = new Float32Array(px * px)
   const figure = FIGURES[p]
-  const step = 1.45 / px
+  const step = repeats / px
   for (let j = 0; j < px; j++)
     for (let i = 0; i < px; i++) {
       let sum = 0

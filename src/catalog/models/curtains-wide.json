@@ -1,0 +1,11 @@
+{"base":{"w":3,"d":0.14,"h":2.5},"also":["curtains-wide-white"],"tris":22340,"bytes":154840,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Left bracket","slot":"rod","box":[-1.4123,2.449,-0.07,-1.3702,2.491,0.0162],"rules":{"x":"centre","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Left curtain","slot":"fabric","box":[-1.45,0.0029,-0.045,-0.745,2.436,0.0538],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"y":[0.16,2.096]},"uv":"own"},
+  {"name":"Left end","slot":"rod","box":[-1.5,2.4528,-0.0172,-1.4716,2.4872,0.0172],"rules":{"x":"start","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Left rings","slot":"rod","box":[-1.4227,2.414,-0.0213,-0.7723,2.4867,0.0213],"rules":{"x":"stretch","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Pole","slot":"rod","box":[-1.488,2.4575,-0.0125,1.488,2.4825,0.0125],"rules":{"x":"stretch","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Right bracket","slot":"rod","box":[1.3702,2.449,-0.07,1.4123,2.491,0.0162],"rules":{"x":"centre","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Right curtain","slot":"fabric","box":[0.745,0.0025,-0.0435,1.45,2.436,0.0536],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"y":[0.16,2.096]},"uv":"own"},
+  {"name":"Right end","slot":"rod","box":[1.4716,2.4528,-0.0172,1.5,2.4872,0.0172],"rules":{"x":"end","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Right rings","slot":"rod","box":[0.7723,2.414,-0.0213,1.4227,2.4867,0.0213],"rules":{"x":"stretch","y":"end","z":"stretch"},"uv":"own"}
+]}

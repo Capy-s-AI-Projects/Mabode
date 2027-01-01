@@ -1,0 +1,7 @@
+{"base":{"w":2.4,"d":0.06,"h":1},"zones":{"y":[0.24,0.82]},"tris":1840,"bytes":14144,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Glass panel","slot":"glass","box":[-1.138,0.075,-0.005,-0.042,0.9126,0.005],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.18,"to":1.18,"pitch":1.2,"fit":true}},"slice":{"x":[-1.118,-0.062],"y":[0.24,0.82]}},
+  {"name":"Handrail","slot":"rail","box":[-1.2,0.9576,-0.0212,1.2,1,0.0212],"rules":{"x":"stretch","y":"end","z":"centre"},"slice":{"x":[-1.18,1.18]},"uv":"own"},
+  {"name":"Lower clamps","slot":"frame","box":[-1.1615,0.1675,-0.013,-0.0185,0.2125,0.0156],"rules":{"y":"start","z":"centre"},"repeat":{"x":{"from":-1.18,"to":1.18,"pitch":1.2,"fit":true}},"slice":{"x":[-0.89,-0.29]}},
+  {"name":"Post","slot":"frame","box":[-0.03,0,-0.029,0.03,0.9556,0.029],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.18,"to":1.18,"pitch":1.2,"ends":true}},"slice":{"y":[0.24,0.82]}},
+  {"name":"Upper clamps","slot":"frame","box":[-1.1615,0.7475,-0.013,-0.0185,0.7925,0.0156],"rules":{"y":"end","z":"centre"},"repeat":{"x":{"from":-1.18,"to":1.18,"pitch":1.2,"fit":true}},"slice":{"x":[-0.89,-0.29]}}
+]}

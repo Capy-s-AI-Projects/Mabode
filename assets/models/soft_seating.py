@@ -658,7 +658,7 @@ def roll_arm(m):
         cut = (x - cw / 2 + 0.09, x + cw / 2 - 0.09)
         c = seat_cushion(cw - 0.005, d - 0.18, seat_h, seed=i + 31, target=1900, puff=0.4)
         m.part(f'Seat cushion {i + 1}', move(c, x, front + (d - 0.18) / 2 + 0.004, top + 0.003), 'body', w='stretch', slice_w=cut)
-        b = back_cushion(cw - 0.008, h - top - seat_h + 0.05, 0.21, seed=110 + i, target=1900, puff=0.75, corner=0.06)
+        b = back_cushion(cw - 0.008, h - top - seat_h + 0.05, 0.21, seed=110 + i, target=1700, puff=0.75, corner=0.06)
         m.part(f'Back cushion {i + 1}', move(b, x, rear - 0.23, top + seat_h - 0.035), 'body', w='stretch', slice_w=cut)
     for name, sx, sy in CORNERS:
         o = turned([(0, 0), (0.013, 0), (0.0155, 0.002), (0.016, 0.018), (0.0135, 0.024), (0.013, 0.03), (0.021, 0.055), (0.0265, 0.078), (0.025, 0.094), (0.017, 0.101), (0.017, 0.105), (0.027, 0.109), (0.027, leg_h + 0.002), (0, leg_h + 0.002)], 20, at=(sx * (w / 2 - 0.12), sy * (d / 2 - 0.08), 0))
