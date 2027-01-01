@@ -1,0 +1,16 @@
+{"base":{"w":1.4,"d":0.32,"h":1.15},"tris":12348,"bytes":104340,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Embers","slot":"embers","box":[-0.1102,0.0585,-0.1056,0.1981,0.0864,0.0067],"uv":"own"},
+  {"name":"Firebox","slot":"firebox","box":[-0.38,0.0465,-0.158,0.38,0.8255,0.0631]},
+  {"name":"Flames","slot":"blaze","box":[-0.1903,0.1385,-0.0966,0.2019,0.4247,0.0239],"uv":"own"},
+  {"name":"Flames, bright","slot":"flame","box":[-0.1541,0.1385,-0.0287,0.154,0.2979,0.0216],"uv":"own"},
+  {"name":"Frieze","slot":"surround","box":[-0.64,0.8988,-0.1597,0.64,1.0682,0.1136]},
+  {"name":"Grate","slot":"firebox","box":[-0.2438,0.0595,-0.1261,0.2438,0.16,0.0393],"uv":"own"},
+  {"name":"Hearth","slot":"hearth","box":[-0.69,0,-0.16,0.69,0.045,0.19]},
+  {"name":"Left pilaster","slot":"surround","box":[-0.649,0.0454,-0.16,-0.441,0.8981,0.1138],"grain":"y"},
+  {"name":"Logs","slot":"logs","box":[-0.2179,0.1164,-0.1332,0.2177,0.2617,0.0341],"uv":"own"},
+  {"name":"Logs, sawn ends","slot":"log-ends","box":[-0.219,0.1203,-0.1282,0.2189,0.2582,0.0269]},
+  {"name":"Mantel moulding","slot":"surround","box":[-0.67,1.069,-0.1595,0.67,1.1135,0.1325]},
+  {"name":"Mantel shelf","slot":"mantel","box":[-0.7,1.114,-0.16,0.7,1.15,0.16]},
+  {"name":"Right pilaster","slot":"surround","box":[0.441,0.0454,-0.16,0.649,0.8981,0.1138],"grain":"y"},
+  {"name":"Stone slips","slot":"hearth","box":[-0.45,0.0455,0.064,0.45,0.898,0.086]}
+]}

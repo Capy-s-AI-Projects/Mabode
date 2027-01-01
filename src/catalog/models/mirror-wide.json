@@ -1,0 +1,8 @@
+{"base":{"w":1,"d":0.03,"h":0.7},"tris":214,"bytes":8696,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Backing board","slot":"mat","box":[-0.479,0.021,-0.013,0.479,0.679,-0.011]},
+  {"name":"Bottom rail","slot":"frame","box":[-0.4999,0,-0.015,0.4999,0.042,0.015]},
+  {"name":"Left side","slot":"frame","box":[-0.5,0.0001,-0.015,-0.458,0.6999,0.015],"grain":"y"},
+  {"name":"Mirror glass","slot":"mirror","box":[-0.46,0.04,-0.0026,0.46,0.66,-0.0015]},
+  {"name":"Right side","slot":"frame","box":[0.458,0.0001,-0.015,0.5,0.6999,0.015],"grain":"y"},
+  {"name":"Top rail","slot":"frame","box":[-0.4999,0.658,-0.015,0.4999,0.7,0.015]}
+]}

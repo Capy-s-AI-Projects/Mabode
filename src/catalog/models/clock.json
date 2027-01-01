@@ -1,0 +1,9 @@
+{"base":{"w":0.35,"d":0.05,"h":0.35},"tris":1792,"bytes":27160,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Case","slot":"frame","box":[-0.175,0,-0.0245,0.175,0.35,0.025],"uv":"own"},
+  {"name":"Face","slot":"face","box":[-0.1655,0.0095,0.0116,0.1655,0.3405,0.012],"uv":"own"},
+  {"name":"Hand cap","slot":"frame","box":[-0.0065,0.1685,0.0132,0.0065,0.1815,0.0218],"uv":"own"},
+  {"name":"Hour hand","slot":"clock-marks","box":[-0.0731,0.1601,0.014,0.0185,0.2273,0.0154]},
+  {"name":"Hour marks","slot":"clock-marks","box":[-0.1514,0.0236,0.0125,0.1514,0.3264,0.0125]},
+  {"name":"Minute hand","slot":"clock-marks","box":[-0.0214,0.1607,0.0162,0.1161,0.2431,0.0176]},
+  {"name":"Second hand","slot":"fittings","box":[-0.0597,0.0479,0.0182,0.0157,0.2071,0.0196]}
+]}
