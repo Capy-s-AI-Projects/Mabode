@@ -1,5 +1,5 @@
-{"base":{"w":0.48,"d":0.56,"h":0.88},"also":["chair-upholstered-velvet"],"tris":5108,"bytes":44004,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
-  {"name":"Back","slot":"seat","box":[-0.2332,0.415,-0.2866,0.2332,0.878,-0.1427],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+{"base":{"w":0.48,"d":0.56,"h":0.88},"also":["chair-upholstered-velvet"],"tris":5108,"bytes":44012,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back","slot":"seat","box":[-0.2332,0.415,-0.2809,0.2332,0.878,-0.1427],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
   {"name":"Back left leg","slot":"frame","box":[-0.2129,0,-0.2456,-0.171,0.392,-0.146],"rules":{"x":"start","y":"start","z":"start"},"uv":"own","grain":"y"},
   {"name":"Back right leg","slot":"frame","box":[0.171,0,-0.2456,0.2129,0.392,-0.146],"rules":{"x":"end","y":"start","z":"start"},"uv":"own","grain":"y"},
   {"name":"Front and back rails","slot":"frame","box":[-0.19,0.3485,-0.175,0.19,0.3915,0.235],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},

@@ -1,4 +1,4 @@
-{"base":{"w":0.8,"d":0.8,"h":0.38},"also":["coffee-round-small"],"tris":2760,"bytes":24628,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.8,"d":0.8,"h":0.38},"also":["coffee-round-small"],"tris":2760,"bytes":24600,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back left leg","slot":"legs","box":[-0.2702,0,-0.2702,-0.185,0.3563,-0.185],"rules":{"x":"centre","y":"stretch","z":"centre"},"uv":"own","grain":"y"},
   {"name":"Back right leg","slot":"legs","box":[0.185,0,-0.2702,0.2702,0.3563,-0.185],"rules":{"x":"centre","y":"stretch","z":"centre"},"uv":"own","grain":"y"},
   {"name":"Front left leg","slot":"legs","box":[-0.2702,0,0.185,-0.185,0.3563,0.2702],"rules":{"x":"centre","y":"stretch","z":"centre"},"uv":"own","grain":"y"},
