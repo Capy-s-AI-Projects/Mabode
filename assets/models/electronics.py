@@ -41,6 +41,10 @@ def cut(o, *tools):
         m.solver = 'EXACT'
         m.object = t
         apply(o)
+    # The old normals would stay on the new edges.
+    for name in ('custom_normal', 'sharp_edge', 'sharp_face'):
+        if name in o.data.attributes:
+            o.data.attributes.remove(o.data.attributes[name])
     return weighted(shade(o, 32))
 
 

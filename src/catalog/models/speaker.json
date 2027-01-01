@@ -1,4 +1,4 @@
-{"base":{"w":0.22,"d":0.3,"h":0.95},"tris":10840,"bytes":69116,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.22,"d":0.3,"h":0.95},"tris":10840,"bytes":69716,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Bass port","slot":"cone","box":[-0.038,0.132,0.045,0.038,0.208,0.1472]},
   {"name":"Cabinet","slot":"body","box":[-0.11,0.032,-0.133,0.11,0.95,0.145],"grain":"y"},
   {"name":"Lower woofer","slot":"cone","box":[-0.084,0.261,0.14,0.084,0.429,0.1505]},

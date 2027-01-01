@@ -1,4 +1,4 @@
-{"base":{"w":0.62,"d":0.2,"h":0.46},"tris":2656,"bytes":26888,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.62,"d":0.2,"h":0.46},"tris":2656,"bytes":26908,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Cable ring","slot":"handles","box":[-0.018,0.057,-0.015,0.018,0.093,-0.0126]},
   {"name":"Column","slot":"body","box":[-0.029,0.006,-0.0268,0.029,0.31,-0.0138]},
   {"name":"Foot","slot":"body","box":[-0.125,0.0012,-0.098,0.125,0.0148,0.098]},
