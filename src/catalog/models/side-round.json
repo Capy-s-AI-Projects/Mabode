@@ -1,4 +1,4 @@
-{"base":{"w":0.45,"d":0.45,"h":0.55},"also":["side-round-marble"],"tris":2524,"bytes":22048,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.45,"d":0.45,"h":0.55},"also":["side-round-marble"],"tris":2524,"bytes":21976,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Foot","slot":"legs","box":[-0.15,0,-0.15,0.15,0.0085,0.15],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},
   {"name":"Stem","slot":"legs","box":[-0.0605,0.009,-0.0605,0.0605,0.5314,0.0605],"rules":{"x":"centre","y":"stretch","z":"centre"},"uv":"own","grain":"y"},
   {"name":"Table top","slot":"top","box":[-0.225,0.532,-0.225,0.225,0.55,0.225],"rules":{"x":"stretch","y":"end","z":"stretch"}}

@@ -130,7 +130,7 @@ def coffee_round(m):
     R = w / 2
     under = h - t - EPS
     rim = [(0, 0), (R - 0.022, 0), (R - 0.0205, 0.0008), (R - 0.002, 0.0125), (R, 0.0155), (R, t - 0.0015), (R - 0.0012, t + 0.0006), (R - 0.004, t + 0.0014), (R - 0.0075, t + 0.0004), (R - 0.011, t - 0.0022), (R - 0.016, t - 0.003), (0, t - 0.003)]
-    m.part('Table top', move(turned(rim, 96, smooth=35), 0, 0, h - t + 0.0015), 'top', **STRETCH)
+    m.part('Table top', move(weighted(turned(rim, 96, smooth=35)), 0, 0, h - t + 0.0015), 'top', **STRETCH)
     a = 0.205
     four(m, limb((-a - 0.055, -a - 0.055, 0), (-a, -a, under + 0.0009), (0.021, 0.021, 0.0104), (0.04, 0.04, 0.0199), 5), 'leg', w='centre', d='centre', h='stretch')
     L = a - 0.006
@@ -224,7 +224,7 @@ def side_round(m):
     m.part('Table top', slab(oval(w, d, 80), t, h - t, 0.0025, (0.003, 0.003)), 'top', **STRETCH)
     under = h - t - EPS
     R = 0.15
-    m.part('Foot', turned([(0, 0), (R - 0.001, 0), (R, 0.0012), (R, 0.0065), (R - 0.0005, 0.0078), (R - 0.002, 0.0085), (0, 0.0085)], 64, smooth=35), 'legs', w='stretch', d='stretch', h='start', uv='own')
+    m.part('Foot', weighted(turned([(0, 0), (R - 0.001, 0), (R, 0.0012), (R, 0.0065), (R - 0.0005, 0.0078), (R - 0.002, 0.0085), (0, 0.0085)], 64, smooth=35)), 'legs', w='stretch', d='stretch', h='start', uv='own')
     stem = [(0, 0.009), (0.021, 0.009), (0.021, 0.0125), (0.0195, 0.014), (0.0125, 0.015), (0.0125, under - 0.0145), (0.0195, under - 0.0135), (0.06, under - 0.0055), (0.0605, under), (0, under)]
     m.part('Stem', turned(stem, 28, smooth=35), 'legs', w='centre', d='centre', h='stretch', uv='own', grain='h')
 

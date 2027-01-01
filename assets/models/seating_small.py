@@ -24,7 +24,7 @@ def chair_upholstered(m):
     lean = lambda y, z: y + 0.022 + 0.068 * max(0, (z - z0) / (z1 - z0)) ** 1.15
     curve = lambda x, y, z: (x * (1 - 0.05 * ((z - z0) / (z1 - z0)) ** 2), lean(y, z) - 0.55 * x * x, z)
     pad = upholstered(w - 0.012, 0.062, z1 - z0, 0.028, 0.004, (0, 0.17, (z0 + z1) / 2))
-    rim = [(x, 0.17 + 0.0245, z + (z0 + z1) / 2) for x, z in rounded_rect(w - 0.012 - 0.007, z1 - z0 - 0.007, 0.03, 5)]
+    rim = [(x, 0.17 + 0.0165, z + (z0 + z1) / 2) for x, z in rounded_rect(w - 0.012 - 0.007, z1 - z0 - 0.007, 0.03, 5)]
     seam = tube([p for a, b in zip(rim, rim[1:] + rim[:1]) for p in [Vector(a).lerp(Vector(b), k / 4) for k in range(4 if (Vector(a) - Vector(b)).length > 0.05 else 1)]], 0.0028, 6, closed=True)
     m.part('Back', warp(join(pad, seam), curve), 'seat', w='stretch', d='end', h='stretch', grain='h')
 
