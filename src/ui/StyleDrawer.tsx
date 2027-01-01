@@ -17,8 +17,10 @@ export function swatchBackground(id: string): string {
   // A model's own look: a little split swatch rather than one colour.
   if (id === 'original') return 'conic-gradient(#c9a476 0 25%, #8fa3b8 0 50%, #c9a476 0 75%, #8fa3b8 0)'
   const f = finish(id)
-  return f.pattern
-    ? `repeating-linear-gradient(${f.pattern === 'planks' || f.pattern === 'woodGrain' ? 0 : 45}deg, ${f.color} 0 5px, color-mix(in srgb, ${f.color} 82%, black) 5px 6px)`
+  // The second colour of a pattern, or of the joints between tiles, as thin lines.
+  const line = f.twoTone ? f.secondary : f.joint
+  return line
+    ? `repeating-linear-gradient(${f.twoTone ? 45 : 0}deg, ${f.color} 0 5px, ${line} 5px ${f.twoTone ? 7 : 6}px)`
     : f.kind === 'metal'
       ? `linear-gradient(135deg, color-mix(in srgb, ${f.color} 70%, white), ${f.color} 55%, color-mix(in srgb, ${f.color} 70%, black))`
       : f.color
