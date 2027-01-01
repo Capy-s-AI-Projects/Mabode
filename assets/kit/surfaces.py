@@ -359,10 +359,10 @@ def seams(size=2.0, px=1024, n=4, seed=13):
         x = np.abs((X + p / 2) % p - p / 2)
         shape, mm = X.shape, px / size / 1000
         seam = 1 / (1 + np.exp((x - 0.011) / 0.0014))
-        height = 0.022 * seam + 0.0006 * specks(shape, seed, 70 * mm, 220 * mm) * np.clip(x / 0.05, 0, 1)
+        height = 0.022 * seam + 0.0004 * specks(shape, seed, 70 * mm, 220 * mm) * np.clip(x / 0.05, 0, 1)
         shade = np.exp(-np.maximum(x - 0.011, 0) / 0.012) * (1 - seam)
-        tone = (1 + 0.025 * clouds(shape, seed + 2, 120 * mm, 6)) * (1 - 0.4 * shade)
-        return {'color': np.repeat(tone[..., None], 3, -1), 'normal': normal_from_height(height, (size, size)), 'ao': 1 - 0.55 * shade, 'rough': 1 + 0.08 * clouds(shape, seed + 7, 60 * mm, 6), 'size': (size, size), 'source': MADE}
+        tone = (1 + 0.008 * clouds(shape, seed + 2, 120 * mm, 6)) * (1 - 0.4 * shade)
+        return {'color': np.repeat(tone[..., None], 3, -1), 'normal': normal_from_height(height, (size, size)), 'ao': 1 - 0.55 * shade, 'rough': 1 + 0.02 * clouds(shape, seed + 7, 60 * mm, 6), 'size': (size, size), 'source': MADE}
 
     return make
 
