@@ -158,7 +158,7 @@ def fridge_retro(m):
 
     def door(a, b, rt, rb, ins=0.002):
         def ring(c, y):
-            return upright(-x + ins + c, x - ins - c, a + c, b - c, max(0.003, rt - c), max(0.003, rb - c), y, 10)
+            return upright(-x + ins + c, x - ins - c, a + c, b - c, max(0.003, rt - c), max(0.003, rb - c), y, 8, 9)
         rings = [ring(0.003, fr), ring(0, fr - 0.003)]
         # The edge turns in over a wide radius, then the face goes on swelling to its middle.
         R = 0.030
