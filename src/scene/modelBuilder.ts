@@ -472,11 +472,15 @@ export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<st
     const geometry = slotGeometry(s)
     if (!geometry) continue
     // Imported pieces can be open surfaces (leaves, a sheet), so they show from both sides.
-    const material = materialFor(f, planes, { doubleSide: s.slot === 'shade' || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp })
+    const material = materialFor(f, planes, { doubleSide: s.slot === 'shade' || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp: FIRE.has(s.slot) ? LIT : lamp })
     out.push({ slot: s.slot, geometry, material, castShadow: shadow })
   }
   return out
 }
+
+/** Flames and embers glow by day as well: they are not lamps to switch on. */
+const FIRE = new Set(['flame', 'blaze', 'embers'])
+const LIT: LampSettings = { on: true }
 
 /** A standalone group (used for thumbnails and drag ghosts). */
 export function modelGroup(asset: CatalogItem, dims: Dims = asset.dims, overrides?: Record<string, string>): Group {

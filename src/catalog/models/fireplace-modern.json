@@ -1,0 +1,14 @@
+{"base":{"w":1.6,"d":0.3,"h":1},"tris":11950,"bytes":118736,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Embers","slot":"embers","box":[-0.4854,0.2626,-0.0758,0.0415,0.2912,0.0179],"uv":"own"},
+  {"name":"Firebox","slot":"firebox","box":[-0.7,0.2525,-0.129,0.28,0.713,0.0956]},
+  {"name":"Flames","slot":"blaze","box":[-0.459,0.2965,-0.086,0.0405,0.542,0.041],"uv":"own"},
+  {"name":"Flames, bright","slot":"flame","box":[-0.4114,0.2965,-0.0141,-0.0067,0.4485,0.0384],"uv":"own"},
+  {"name":"Hearth","slot":"hearth","box":[-0.8,0,-0.15,0.8,0.16,0.18]},
+  {"name":"Logs","slot":"logs","box":[-0.5018,0.2737,-0.1229,0.0812,0.4209,0.0627],"uv":"own"},
+  {"name":"Logs, sawn ends","slot":"log-ends","box":[-0.5031,0.2786,-0.1199,0.0825,0.4176,0.0597]},
+  {"name":"Mantel","slot":"mantel","box":[-0.8,0.945,-0.15,0.8,1,0.15]},
+  {"name":"Stacked logs","slot":"logs","box":[0.3965,0.2445,-0.1277,0.7017,0.5721,0.1276],"uv":"own"},
+  {"name":"Stacked logs, sawn ends","slot":"log-ends","box":[0.4028,0.2484,-0.1282,0.6979,0.5681,0.1281]},
+  {"name":"Steel edge","slot":"firebox","box":[-0.6995,0.2456,0.097,0.2795,0.7194,0.142]},
+  {"name":"Surround","slot":"surround","box":[-0.794,0.164,-0.15,0.794,0.941,0.138]}
+]}
