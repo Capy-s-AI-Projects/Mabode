@@ -1,0 +1,14 @@
+{"base":{"w":0.6,"d":0.66,"h":1.85},"tris":3028,"bytes":34804,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Cabinet","slot":"body","box":[-0.298,0.035,-0.328,0.298,1.838,0.257],"grain":"y"},
+  {"name":"Display","slot":"glass-top","box":[-0.055,1.72,0.3246,0.055,1.745,0.3256]},
+  {"name":"Feet","slot":"interior","box":[-0.246,0,-0.276,0.246,0.036,0.276],"uv":"own"},
+  {"name":"Freezer door","slot":"front","box":[-0.298,0.066,0.269,0.298,0.715,0.325],"grain":"y"},
+  {"name":"Freezer handle","slot":"handles","box":[-0.2565,0.39,0.325,-0.2395,0.67,0.3733],"uv":"own"},
+  {"name":"Freezer seal","slot":"interior","box":[-0.286,0.078,0.2575,0.286,0.703,0.2685]},
+  {"name":"Fridge door","slot":"front","box":[-0.298,0.725,0.269,0.298,1.834,0.325],"grain":"y"},
+  {"name":"Fridge handle","slot":"handles","box":[-0.2565,0.8,0.325,-0.2395,1.38,0.3733],"uv":"own"},
+  {"name":"Fridge seal","slot":"interior","box":[-0.286,0.737,0.2575,0.286,1.822,0.2685]},
+  {"name":"Hinge","slot":"handles","box":[0.228,0.7165,0.258,0.286,0.7235,0.299]},
+  {"name":"Top cover","slot":"interior","box":[-0.297,1.8385,-0.31,0.297,1.85,0.289]},
+  {"name":"Vent","slot":"interior","box":[-0.294,0.014,0.219,0.294,0.0615,0.281]}
+]}

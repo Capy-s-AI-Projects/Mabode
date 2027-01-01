@@ -1,0 +1,3 @@
+{"base":{"w":1.8,"d":0.012,"h":0.55},"tris":108,"bytes":2200,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Panel","slot":"top","box":[-0.9,0,-0.006,0.9,0.55,0.006],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[-0.896,0.896],"y":[0.004,0.546]}}
+]}

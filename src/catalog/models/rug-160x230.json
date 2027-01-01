@@ -1,0 +1,5 @@
+{"base":{"w":2.3,"d":1.6,"h":0.012},"zones":{"x":[-1.068,1.068]},"also":["rug-border-160","rug-blue-160"],"tris":7668,"bytes":51492,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Left fringe","slot":"rug","box":[-1.148,0.0002,-0.7863,-1.096,0.0066,0.7863],"rules":{"x":"start","y":"stretch","z":"stretch"}},
+  {"name":"Right fringe","slot":"rug","box":[1.096,0.0002,-0.7865,1.148,0.0066,0.7878],"rules":{"x":"end","y":"stretch","z":"stretch"}},
+  {"name":"Rug","slot":"rug","box":[-1.0987,0,-0.8007,1.0987,0.012,0.8007],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[-1.053,1.053],"z":[-0.75,0.75]}}
+]}

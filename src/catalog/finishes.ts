@@ -5,7 +5,7 @@
  *
  * Any other finish can be recoloured too: `carpet~#7a5c4a` is the carpet in that colour, and
  * two-colour textures take a pattern colour as well (`wallpaper-dots~#ffffff~#000000`). Patterns are
- * drawn at runtime (a grey detail map tinted by the colour, or a mask drawn in the two colours), so
+ * worked out at runtime (scene/patterns.ts) and the surfaces hold colour relative to their average, so
  * a new colour costs nothing to make.
  */
 import type { Finish, FinishKind } from './types'
@@ -13,8 +13,9 @@ import type { Finish, FinishKind } from './types'
 const f = (id: string, name: string, kind: FinishKind, color: string, roughness: number, extra: Partial<Finish> = {}): Finish => ({ id, name, kind, color, roughness, ...extra })
 
 const WOOD = (id: string, name: string, color: string, texture = 'oak') => f(id, name, 'wood', color, 0.55, { texture })
+const VELVET = (id: string, name: string, color: string) => f(id, name, 'fabric', color, 0.8, { texture: 'velvet', sheen: 1 })
 const FABRIC = (id: string, name: string, color: string) => f(id, name, 'fabric', color, 0.95, { texture: 'linen' })
-const LACQUER = (id: string, name: string, color: string) => f(id, name, 'lacquer', color, 0.45)
+const LACQUER = (id: string, name: string, color: string) => f(id, name, 'lacquer', color, 0.45, { texture: 'lacquer' })
 
 export const FINISHES: Finish[] = [
   // Woods
@@ -36,98 +37,98 @@ export const FINISHES: Finish[] = [
   FABRIC('oatmeal', 'Oatmeal', '#c9bba3'),
   FABRIC('stone-grey', 'Stone grey', '#a39e97'),
   FABRIC('charcoal', 'Charcoal', '#4a4b4e'),
-  FABRIC('forest', 'Forest velvet', '#3f5e4b'),
-  FABRIC('ocean', 'Ocean velvet', '#3e5a74'),
+  VELVET('forest', 'Forest velvet', '#3f5e4b'),
+  VELVET('ocean', 'Ocean velvet', '#3e5a74'),
   FABRIC('terracotta', 'Terracotta', '#b8674a'),
   FABRIC('mustard', 'Mustard', '#c99a3e'),
   FABRIC('blush', 'Blush', '#d8a99a'),
-  FABRIC('boucle', 'Bouclé', '#ece6da'),
+  f('boucle', 'Bouclé', 'fabric', '#ece6da', 1, { texture: 'boucle' }),
   f('white-linen', 'White linen', 'fabric', '#f3f1ec', 0.95, { texture: 'linen' }),
   // Leather
   f('cognac', 'Cognac leather', 'leather', '#8f5431', 0.55, { texture: 'leather' }),
   f('black-leather', 'Black leather', 'leather', '#2a2624', 0.5, { texture: 'leather' }),
   // Metals
-  f('black-metal', 'Black metal', 'metal', '#2b2b2d', 0.45, { metalness: 0.7 }),
-  f('brass', 'Brass', 'metal', '#c2a061', 0.32, { metalness: 1 }),
-  f('chrome', 'Chrome', 'metal', '#d9dbde', 0.12, { metalness: 1 }),
-  f('steel', 'Brushed steel', 'metal', '#b5b8bb', 0.35, { metalness: 1 }),
-  f('white-metal', 'White metal', 'metal', '#ecebe7', 0.4, { metalness: 0.3 }),
+  f('black-metal', 'Black metal', 'metal', '#2b2b2d', 0.45, { metalness: 0.7, texture: 'powder' }),
+  f('brass', 'Brass', 'metal', '#c2a061', 0.32, { metalness: 1, texture: 'polished' }),
+  f('chrome', 'Chrome', 'metal', '#d9dbde', 0.12, { metalness: 1, texture: 'polished' }),
+  f('steel', 'Brushed steel', 'metal', '#b5b8bb', 0.35, { metalness: 1, texture: 'brushed' }),
+  f('white-metal', 'White metal', 'metal', '#ecebe7', 0.4, { metalness: 0.3, texture: 'powder' }),
   // Stone and tile
-  f('marble', 'White marble', 'stone', '#ecebe8', 0.25, { pattern: 'marble', patternScale: 1.2 }),
-  f('granite', 'Dark granite', 'stone', '#3a3a3c', 0.3, { pattern: 'terrazzo', patternScale: 0.5 }),
-  f('concrete', 'Concrete', 'stone', '#b7b4ae', 0.85, { pattern: 'concrete', patternScale: 2 }),
-  f('terrazzo', 'Terrazzo', 'stone', '#e3ddd3', 0.4, { pattern: 'terrazzo', patternScale: 0.6 }),
-  f('quartz-white', 'White quartz', 'stone', '#f1efea', 0.3),
+  f('marble', 'White marble', 'stone', '#ecebe8', 0.25, { texture: 'marble' }),
+  f('granite', 'Dark granite', 'stone', '#3a3a3c', 0.3, { texture: 'granite' }),
+  f('concrete', 'Concrete', 'stone', '#b7b4ae', 0.85, { texture: 'concrete' }),
+  f('terrazzo', 'Terrazzo', 'stone', '#e3ddd3', 0.4, { texture: 'terrazzo' }),
+  f('quartz-white', 'White quartz', 'stone', '#f1efea', 0.3, { texture: 'quartz' }),
   // Ceramic, glass, plastic
-  f('ceramic', 'White ceramic', 'ceramic', '#f5f4f1', 0.15),
-  f('stoneware', 'Stoneware', 'ceramic', '#c8b9a6', 0.7),
-  f('terracotta-pot', 'Terracotta', 'ceramic', '#b56b48', 0.85),
-  f('glass', 'Clear glass', 'glass', '#d6e6ec', 0.05, { opacity: 0.3 }),
-  f('frosted', 'Frosted glass', 'glass', '#eef3f4', 0.4, { opacity: 0.75 }),
+  f('ceramic', 'White ceramic', 'ceramic', '#f5f4f1', 0.15, { texture: 'glaze' }),
+  f('stoneware', 'Stoneware', 'ceramic', '#c8b9a6', 0.7, { texture: 'clay' }),
+  f('terracotta-pot', 'Terracotta', 'ceramic', '#b56b48', 0.85, { texture: 'clay' }),
+  f('glass', 'Clear glass', 'glass', '#d6e6ec', 0.05, { opacity: 0.3, texture: 'smudges' }),
+  f('frosted', 'Frosted glass', 'glass', '#eef3f4', 0.4, { opacity: 0.75, texture: 'plastic' }),
   f('mirror', 'Mirror', 'mirror', '#e8eef0', 0.02, { metalness: 1 }),
-  f('plastic-white', 'White plastic', 'plastic', '#f0efec', 0.5),
-  f('plastic-black', 'Black plastic', 'plastic', '#232426', 0.5),
-  f('screen', 'Screen', 'screen', '#121315', 0.2),
-  f('soil', 'Soil', 'plant', '#4a3a2c', 1, { pattern: 'carpet', patternScale: 0.2 }),
-  f('pegboard-white', 'White pegboard', 'lacquer', '#f1efea', 0.6, { pattern: 'pegholes', patternScale: 0.25 }),
-  f('pegboard-oak', 'Oak pegboard', 'wood', '#c9a476', 0.6, { pattern: 'pegholes', patternScale: 0.25 }),
-  f('pegboard-sage', 'Sage pegboard', 'lacquer', '#a7b39b', 0.6, { pattern: 'pegholes', patternScale: 0.25 }),
-  f('keys-black', 'Black keys', 'plastic', '#2a2b2e', 0.6, { pattern: 'keys', patternScale: 0.3 }),
-  f('keys-white', 'White keys', 'plastic', '#f2f1ee', 0.6, { pattern: 'keys', patternScale: 0.3 }),
-  f('wicker', 'Wicker', 'wood', '#c8a874', 0.9, { pattern: 'weave', patternScale: 0.05 }),
-  f('fruit-orange', 'Orange', 'plant', '#e08a2e', 0.45),
-  f('fruit-green', 'Green apple', 'plant', '#9cbf4a', 0.4),
-  f('wax', 'Wax', 'ceramic', '#f3eee2', 0.7, { emissive: '#2a2416' }),
+  f('plastic-white', 'White plastic', 'plastic', '#f0efec', 0.5, { texture: 'plastic' }),
+  f('plastic-black', 'Black plastic', 'plastic', '#232426', 0.5, { texture: 'plastic' }),
+  f('screen', 'Screen', 'screen', '#121315', 0.2, { texture: 'smudges' }),
+  f('soil', 'Soil', 'plant', '#4a3a2c', 1, { texture: 'bed', textureScale: 0.3 }),
+  f('pegboard-white', 'White pegboard', 'lacquer', '#f1efea', 0.6, { texture: 'pegboard', joint: '#3b3834' }),
+  f('pegboard-oak', 'Oak pegboard', 'wood', '#c9a476', 0.6, { texture: 'pegboard-oak', joint: '#33291f' }),
+  f('pegboard-sage', 'Sage pegboard', 'lacquer', '#a7b39b', 0.6, { texture: 'pegboard', joint: '#3b3834' }),
+  f('keys-black', 'Black keys', 'plastic', '#2a2b2e', 0.6, { texture: 'keys', joint: '#0f1011' }),
+  f('keys-white', 'White keys', 'plastic', '#f2f1ee', 0.6, { texture: 'keys', joint: '#8d8b86' }),
+  f('wicker', 'Wicker', 'wood', '#c8a874', 0.9, { texture: 'wicker' }),
+  f('fruit-orange', 'Orange', 'plant', '#e08a2e', 0.45, { texture: 'peel' }),
+  f('fruit-green', 'Green apple', 'plant', '#9cbf4a', 0.4, { texture: 'peel', relief: 0.25 }),
+  f('wax', 'Wax', 'ceramic', '#f3eee2', 0.7, { emissive: '#2a2416', texture: 'glaze' }),
   f('fire', 'Fire', 'plastic', '#ff9a3d', 0.6, { emissive: '#ff7a1c' }),
   f('flame', 'Flame', 'plastic', '#ffd27a', 0.5, { emissive: '#ffb347' }),
-  f('space-grey', 'Space grey', 'metal', '#6d6f73', 0.35, { metalness: 0.8 }),
+  f('space-grey', 'Space grey', 'metal', '#6d6f73', 0.35, { metalness: 0.8, texture: 'brushed' }),
   // Plants
-  f('foliage', 'Deep foliage', 'plant', '#26391f', 1),
+  f('foliage', 'Deep foliage', 'plant', '#26391f', 1, { texture: 'lawn' }),
   f('leaf', 'Leaf green', 'plant', '#4d7446', 0.5, { texture: 'leaf' }),
   f('leaf-dark', 'Dark green', 'plant', '#355a3a', 0.42, { texture: 'leaf' }),
   f('leaf-olive', 'Olive green', 'plant', '#7a8a55', 0.6, { texture: 'leaf' }),
   // Lamp shades glow a little so lamps read as lamps.
-  f('shade-linen', 'Linen shade', 'fabric', '#f1e9d8', 0.9, { emissive: '#3a2f1c' }),
-  f('shade-white', 'Opal glass', 'glass', '#f6f4ef', 0.3, { emissive: '#3a3324' }),
+  f('shade-linen', 'Linen shade', 'fabric', '#f1e9d8', 0.9, { emissive: '#3a2f1c', texture: 'linen' }),
+  f('shade-white', 'Opal glass', 'glass', '#f6f4ef', 0.3, { emissive: '#3a3324', texture: 'glaze' }),
   // Rugs and carpet
-  f('rug-wool', 'Wool', 'carpet', '#ddd4c4', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('rug-grey', 'Grey wool', 'carpet', '#a6a6a2', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('rug-stripe', 'Striped', 'carpet', '#d9cdb8', 1, { pattern: 'stripes', patternScale: 0.6 }),
-  f('rug-border', 'Bordered', 'carpet', '#c6b59a', 1, { pattern: 'lattice', patternScale: 2 }),
-  f('rug-blue', 'Blue wool', 'carpet', '#7c8ea3', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('rug-rust', 'Rust wool', 'carpet', '#b0694a', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('rug-checks', 'Checked', 'carpet', '#cbbfa8', 1, { pattern: 'checks', patternScale: 0.5 }),
-  f('rug-diamond', 'Diamond weave', 'carpet', '#b98f6a', 1, { pattern: 'diamonds', patternScale: 0.6 }),
-  f('rug-sage', 'Sage wool', 'carpet', '#9aa68c', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('rug-charcoal', 'Charcoal wool', 'carpet', '#55565a', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  f('rug-wool', 'Wool', 'carpet', '#ddd4c4', 1, { texture: 'carpet' }),
+  f('rug-grey', 'Grey wool', 'carpet', '#a6a6a2', 1, { texture: 'carpet' }),
+  f('rug-stripe', 'Striped', 'carpet', '#d9cdb8', 1, { texture: 'carpet', twoTone: true, pattern: 'stripes', patternScale: 0.6, secondary: '#afa593' }),
+  f('rug-border', 'Bordered', 'carpet', '#c6b59a', 1, { texture: 'carpet', twoTone: true, pattern: 'lattice', patternScale: 2, secondary: '#9b8d78' }),
+  f('rug-blue', 'Blue wool', 'carpet', '#7c8ea3', 1, { texture: 'carpet' }),
+  f('rug-rust', 'Rust wool', 'carpet', '#b0694a', 1, { texture: 'carpet' }),
+  f('rug-checks', 'Checked', 'carpet', '#cbbfa8', 1, { texture: 'carpet', twoTone: true, pattern: 'checks', patternScale: 0.5, secondary: '#9e9482' }),
+  f('rug-diamond', 'Diamond weave', 'carpet', '#b98f6a', 1, { texture: 'carpet', twoTone: true, pattern: 'diamonds', patternScale: 0.6, secondary: '#7b5f46' }),
+  f('rug-sage', 'Sage wool', 'carpet', '#9aa68c', 1, { texture: 'carpet' }),
+  f('rug-charcoal', 'Charcoal wool', 'carpet', '#55565a', 1, { texture: 'carpet' }),
   // Outside
   f('ground-paving', 'Paving slabs', 'stone', '#b3aca2', 0.88, { texture: 'paving' }),
   f('ground-setts', 'Stone setts', 'stone', '#a49d90', 0.88, { texture: 'setts' }),
   f('ground-gravel', 'Gravel', 'stone', '#b5a999', 0.95, { texture: 'gravel' }),
   f('ground-decking', 'Decking boards', 'wood', '#9c7552', 0.7, { texture: 'decking' }),
   f('ground-bed', 'Garden soil', 'stone', '#4a382b', 0.98, { texture: 'bed' }),
-  f('water', 'Water', 'glass', '#3f8ba0', 0.04),
+  f('water', 'Water', 'glass', '#3f8ba0', 0.04, { texture: 'water' }),
   // Floors
   f('floor-oak', 'Oak planks', 'wood', '#c8a173', 0.6, { texture: 'planks' }),
   f('floor-pale-oak', 'Pale oak planks', 'wood', '#dcc7a5', 0.6, { texture: 'planks' }),
   f('floor-walnut', 'Walnut planks', 'wood', '#7a573c', 0.55, { texture: 'planks' }),
-  f('floor-parquet', 'Oak parquet', 'wood', '#bf9568', 0.6, { pattern: 'parquet', patternScale: 0.6 }),
-  f('floor-concrete', 'Polished concrete', 'stone', '#bdb9b2', 0.5, { pattern: 'concrete', patternScale: 2 }),
-  f('floor-marble', 'Marble tiles', 'stone', '#ecebe7', 0.25, { pattern: 'marble', patternScale: 1.2 }),
-  f('floor-tile-white', 'White tiles', 'tile', '#eeece8', 0.3, { pattern: 'tiles', patternScale: 0.6 }),
-  f('floor-tile-grey', 'Grey tiles', 'tile', '#a9a8a4', 0.4, { pattern: 'tiles', patternScale: 0.6 }),
-  f('floor-terracotta', 'Terracotta tiles', 'tile', '#b9714f', 0.7, { pattern: 'tiles', patternScale: 0.4 }),
-  f('floor-carpet', 'Carpet', 'carpet', '#cfc6b6', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('floor-carpet-grey', 'Grey carpet', 'carpet', '#8e8e8b', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('floor-carpet-blue', 'Blue carpet', 'carpet', '#5f7189', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('floor-carpet-green', 'Green carpet', 'carpet', '#6f7d63', 1, { pattern: 'carpet', patternScale: 0.25 }),
-  f('floor-terrazzo', 'Terrazzo', 'stone', '#e5dfd5', 0.4, { pattern: 'terrazzo', patternScale: 0.6 }),
+  f('floor-parquet', 'Oak parquet', 'wood', '#bf9568', 0.6, { texture: 'parquet' }),
+  f('floor-concrete', 'Polished concrete', 'stone', '#bdb9b2', 0.5, { texture: 'concrete', relief: 0.35 }),
+  f('floor-marble', 'Marble tiles', 'stone', '#ecebe7', 0.25, { texture: 'marble-tiles', joint: '#bdbab3' }),
+  f('floor-tile-white', 'White tiles', 'tile', '#eeece8', 0.3, { texture: 'tiles-floor', joint: '#b5b1a9' }),
+  f('floor-tile-grey', 'Grey tiles', 'tile', '#a9a8a4', 0.4, { texture: 'tiles-floor', joint: '#8a8883' }),
+  f('floor-terracotta', 'Terracotta tiles', 'tile', '#b9714f', 0.7, { texture: 'tiles-clay', joint: '#c4b6a3' }),
+  f('floor-carpet', 'Carpet', 'carpet', '#cfc6b6', 1, { texture: 'carpet' }),
+  f('floor-carpet-grey', 'Grey carpet', 'carpet', '#8e8e8b', 1, { texture: 'carpet' }),
+  f('floor-carpet-blue', 'Blue carpet', 'carpet', '#5f7189', 1, { texture: 'carpet' }),
+  f('floor-carpet-green', 'Green carpet', 'carpet', '#6f7d63', 1, { texture: 'carpet' }),
+  f('floor-terrazzo', 'Terrazzo', 'stone', '#e5dfd5', 0.4, { texture: 'terrazzo' }),
   // Wall materials
-  f('wall-subway', 'Subway tiles', 'tile', '#f1f0ec', 0.25, { pattern: 'subway', patternScale: 0.3 }),
-  f('wall-tile-green', 'Green tiles', 'tile', '#7f9b85', 0.3, { pattern: 'subway', patternScale: 0.3 }),
-  f('wall-concrete', 'Concrete', 'stone', '#b8b4ad', 0.85, { pattern: 'concrete', patternScale: 2 }),
+  f('wall-subway', 'Subway tiles', 'tile', '#f1f0ec', 0.25, { texture: 'subway', joint: '#cbc8c0' }),
+  f('wall-tile-green', 'Green tiles', 'tile', '#7f9b85', 0.3, { texture: 'subway', joint: '#d3d2c8' }),
+  f('wall-concrete', 'Concrete', 'stone', '#b8b4ad', 0.85, { texture: 'concrete' }),
   f('wall-wood', 'Wood panelling', 'wood', '#b08a60', 0.6, { texture: 'planks' }),
-  f('wall-marble', 'Marble', 'stone', '#ecebe7', 0.25, { pattern: 'marble', patternScale: 1.2 }),
+  f('wall-marble', 'Marble', 'stone', '#ecebe7', 0.25, { texture: 'marble' }),
 ]
 
 /** Paint colours for walls (and anything else that takes paint). */
@@ -178,8 +179,10 @@ export const COLOURS: { name: string; color: string }[] = [
 // colour (see `textureOf`).
 
 const T = (id: string, name: string, kind: FinishKind, color: string, roughness: number, extra: Partial<Finish> = {}): Finish => ({ id, name, kind, color, roughness, ...extra })
+/** What two-colour patterns are printed on, woven into or laid with. */
+const PRINTED: Partial<Record<FinishKind, string>> = { paint: 'paper', fabric: 'linen', carpet: 'carpet', tile: 'tiles-floor' }
 const TWO = (id: string, name: string, kind: FinishKind, pattern: Finish['pattern'], color: string, secondary: string, scale: number, roughness: number): Finish =>
-  T(id, name, kind, color, roughness, { pattern, patternScale: scale, twoTone: true, secondary, ...(kind === 'fabric' ? { texture: 'linen' } : {}) })
+  T(id, name, kind, color, roughness, { pattern, patternScale: scale, twoTone: true, secondary, texture: PRINTED[kind] ?? 'paper', ...(kind === 'tile' ? { joint: '#8f8c86' } : {}) })
 
 export const TEXTURES: Finish[] = [
   // Walls
@@ -195,12 +198,12 @@ export const TEXTURES: Finish[] = [
   TWO('wallpaper-scallops', 'Scallop wallpaper', 'paint', 'scallops', '#bfd1cf', '#f3f0ea', 0.4, 0.85),
   TWO('wallpaper-botanical', 'Leaf wallpaper', 'paint', 'botanical', '#efe8dc', '#3f5a48', 0.8, 0.85),
   TWO('wallpaper-trellis', 'Trellis wallpaper', 'paint', 'trellis', '#f3f0ea', '#b7c0aa', 0.6, 0.85),
-  T('wall-tiles', 'Square tiles', 'tile', '#eeece8', 0.3, { pattern: 'tiles', patternScale: 0.3 }),
-  T('wall-brick', 'Brick', 'stone', '#a8573f', 0.85, { pattern: 'brick', patternScale: 0.5 }),
+  T('wall-tiles', 'Square tiles', 'tile', '#eeece8', 0.3, { texture: 'tiles-wall', joint: '#cbc8c0' }),
+  T('wall-brick', 'Brick', 'stone', '#964d39', 0.85, { texture: 'brick', joint: '#c3b9aa' }),
   // Floors
   T('floor-planks', 'Wood planks', 'wood', '#c8a173', 0.6, { texture: 'planks' }),
-  T('floor-herringbone', 'Herringbone', 'wood', '#bf9568', 0.6, { pattern: 'herringbone', patternScale: 0.6 }),
-  T('floor-tiles', 'Floor tiles', 'tile', '#eeece8', 0.35, { pattern: 'tiles', patternScale: 0.6 }),
+  T('floor-herringbone', 'Herringbone', 'wood', '#bf9568', 0.6, { texture: 'herringbone' }),
+  T('floor-tiles', 'Floor tiles', 'tile', '#eeece8', 0.35, { texture: 'tiles-floor', joint: '#b5b1a9' }),
   TWO('floor-chequer', 'Chequerboard tiles', 'tile', 'chequer', '#eeece8', '#2a2b2d', 0.6, 0.3),
   // Outside, and floors of courtyards and terraces
   T('paving', 'Paving slabs', 'stone', '#b3aca2', 0.88, { texture: 'paving' }),
@@ -208,27 +211,27 @@ export const TEXTURES: Finish[] = [
   T('gravel', 'Gravel', 'stone', '#b5a999', 0.95, { texture: 'gravel' }),
   T('decking', 'Decking boards', 'wood', '#9c7552', 0.7, { texture: 'decking' }),
   // Roofs (docs/DESIGN.md §13.5)
-  T('roof-tiles', 'Clay roof tiles', 'tile', '#a4553a', 0.8, { pattern: 'roofTiles', patternScale: 1.5 }),
-  T('roof-slate', 'Slate', 'stone', '#555a61', 0.7, { pattern: 'slate', patternScale: 1.6 }),
-  T('roof-metal', 'Standing-seam metal', 'metal', '#5b6066', 0.45, { pattern: 'seams', patternScale: 2, metalness: 0.35 }),
-  T('roof-membrane', 'Roof membrane', 'stone', '#6d6f72', 0.92, { pattern: 'concrete', patternScale: 2 }),
+  T('roof-tiles', 'Clay roof tiles', 'tile', '#9a5038', 0.8, { texture: 'roof-tiles' }),
+  T('roof-slate', 'Slate', 'stone', '#555a61', 0.7, { texture: 'roof-slate' }),
+  T('roof-metal', 'Standing-seam metal', 'metal', '#5b6066', 0.45, { texture: 'roof-seams', metalness: 0.35 }),
+  T('roof-membrane', 'Roof membrane', 'stone', '#6d6f72', 0.92, { texture: 'roof-membrane' }),
   // Furniture
   T('wood', 'Wood', 'wood', '#c9a476', 0.55, { texture: 'oak' }),
-  T('lacquer', 'Painted', 'lacquer', '#f2f0eb', 0.45),
+  T('lacquer', 'Painted', 'lacquer', '#f2f0eb', 0.45, { texture: 'lacquer' }),
   T('fabric', 'Woven fabric', 'fabric', '#d8cdb9', 0.95, { texture: 'linen' }),
-  T('velvet', 'Velvet', 'fabric', '#3f5e4b', 0.75),
-  T('boucle-fabric', 'Bouclé', 'fabric', '#ece6da', 1, { pattern: 'boucle', patternScale: 0.15 }),
+  T('velvet', 'Velvet', 'fabric', '#3f5e4b', 0.8, { texture: 'velvet', sheen: 1 }),
+  T('boucle-fabric', 'Bouclé', 'fabric', '#ece6da', 1, { texture: 'boucle' }),
   T('leather', 'Leather', 'leather', '#8f5431', 0.55, { texture: 'leather' }),
   TWO('fabric-stripes', 'Striped fabric', 'fabric', 'pinstripe', '#e6dccb', '#45474b', 0.12, 0.95),
   TWO('fabric-checks', 'Checked fabric', 'fabric', 'gingham', '#f3f0ea', '#8e2f36', 0.1, 0.95),
   TWO('fabric-dots', 'Dotted fabric', 'fabric', 'dots', '#2f3d55', '#f3f0ea', 0.14, 0.95),
-  TWO('fabric-tweed', 'Herringbone tweed', 'fabric', 'tweed', '#a39e97', '#4a4b4e', 0.06, 0.95),
-  T('metal-polished', 'Polished metal', 'metal', '#d9dbde', 0.15, { metalness: 1 }),
-  T('metal-brushed', 'Brushed metal', 'metal', '#b5b8bb', 0.35, { metalness: 1 }),
-  T('metal-painted', 'Painted metal', 'metal', '#2b2b2d', 0.45, { metalness: 0.6 }),
-  T('stone', 'Stone', 'stone', '#f1efea', 0.3),
+  TWO('fabric-tweed', 'Herringbone tweed', 'fabric', 'tweed', '#a39e97', '#4a4b4e', 0.1, 0.95),
+  T('metal-polished', 'Polished metal', 'metal', '#d9dbde', 0.15, { metalness: 1, texture: 'polished' }),
+  T('metal-brushed', 'Brushed metal', 'metal', '#b5b8bb', 0.35, { metalness: 1, texture: 'brushed' }),
+  T('metal-painted', 'Painted metal', 'metal', '#2b2b2d', 0.45, { metalness: 0.6, texture: 'powder' }),
+  T('stone', 'Stone', 'stone', '#f1efea', 0.3, { texture: 'quartz' }),
   // Rugs and carpet
-  T('carpet', 'Carpet', 'carpet', '#ddd4c4', 1, { pattern: 'carpet', patternScale: 0.25 }),
+  T('carpet', 'Carpet', 'carpet', '#ddd4c4', 1, { texture: 'carpet' }),
   TWO('rug-stripes', 'Striped rug', 'carpet', 'rugStripes', '#d9cdb8', '#6d4f5f', 1.2, 1),
   TWO('rug-gingham', 'Checked rug', 'carpet', 'gingham', '#e6dccb', '#7c8ea3', 0.8, 1),
   TWO('rug-harlequin', 'Diamond rug', 'carpet', 'harlequin', '#c6b59a', '#8f5431', 0.8, 1),
@@ -363,7 +366,7 @@ export function colourName(hex: string): string {
 
 /** What the figure of a two-colour pattern is called: "white with black dots". */
 export function figureWord(pattern: string | undefined): string {
-  const words: Record<string, string> = { dots: 'dots', polka: 'dots', pinstripe: 'pinstripes', wideStripes: 'stripes', rugStripes: 'stripes', gingham: 'checks', chequer: 'squares', harlequin: 'diamonds', chevron: 'zigzags', hexagons: 'hexagons', scallops: 'scallops', botanical: 'leaves', trellis: 'trellis', tweed: 'flecks', rugBorder: 'border' }
+  const words: Record<string, string> = { dots: 'dots', polka: 'dots', pinstripe: 'pinstripes', wideStripes: 'stripes', rugStripes: 'stripes', gingham: 'checks', chequer: 'squares', harlequin: 'diamonds', chevron: 'zigzags', hexagons: 'hexagons', scallops: 'scallops', botanical: 'leaves', trellis: 'trellis', tweed: 'flecks', rugBorder: 'border', stripes: 'stripes', lattice: 'lattice', checks: 'checks', diamonds: 'diamonds' }
   return words[pattern ?? ''] ?? 'pattern'
 }
 

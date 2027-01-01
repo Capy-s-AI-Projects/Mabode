@@ -37,6 +37,23 @@ export const FIXED_SLOT_DEFAULTS: Record<string, string> = {
   seat: 'white',
   rod: 'black-metal',
   soil: 'soil',
+  // What stands on shelves (assets/kit/props.py): cloth-bound books, their pages and lettering, pots and jars.
+  'book-cream': 'fabric~#ded3bd',
+  'book-green': 'fabric~#5b6a55',
+  'book-grey': 'fabric~#8b9096',
+  'book-black': 'fabric~#2d2d31',
+  pages: 'lacquer~#e8dfc9',
+  print: 'lacquer~#dcc794',
+  pottery: 'stoneware',
+  contents: 'lacquer~#d8b678',
+  contents2: 'lacquer~#5d3d29',
+  mirror: 'mirror',
+  rope: 'fabric~#d6c6a6',
+  'throw-light': 'oatmeal',
+  // Small trims: a guitar's edge binding, the felt behind piano keys, a treadmill's stop button.
+  binding: 'lacquer~#e8dfc9',
+  felt: 'fabric~#7c1f24',
+  stop: 'lacquer~#b8232a',
 }
 
 /** Slots that look like another slot unless set themselves. */

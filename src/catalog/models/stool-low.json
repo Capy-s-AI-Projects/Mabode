@@ -1,0 +1,9 @@
+{"base":{"w":0.35,"d":0.35,"h":0.45},"tris":2296,"bytes":23776,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"frame","box":[-0.1527,0,-0.1527,-0.066,0.4174,-0.066],"rules":{"x":"start","y":"stretch","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back right leg","slot":"frame","box":[0.066,0,-0.1527,0.1527,0.4174,-0.066],"rules":{"x":"end","y":"stretch","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"frame","box":[-0.1527,0,0.066,-0.066,0.4174,0.1527],"rules":{"x":"start","y":"stretch","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"frame","box":[0.066,0,0.066,0.1527,0.4174,0.1527],"rules":{"x":"end","y":"stretch","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Rung 1","slot":"frame","box":[-0.1262,0.1415,-0.1262,0.1262,0.1585,0.1262],"rules":{"x":"stretch","y":"centre","z":"stretch"},"uv":"own"},
+  {"name":"Rung 2","slot":"frame","box":[-0.1238,0.158,-0.1238,0.1238,0.175,0.1238],"rules":{"x":"stretch","y":"centre","z":"stretch"},"uv":"own"},
+  {"name":"Seat","slot":"seat","box":[-0.175,0.414,-0.175,0.175,0.45,0.175],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

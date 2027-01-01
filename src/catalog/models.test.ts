@@ -63,7 +63,8 @@ function laidOut(id: string, parts: Loaded[], dims: Dims): Loaded[] {
     const nrm = new Float32Array(src.nrm)
     resizePart(part, p.scale ?? [1, 1, 1], pos, nrm)
     for (let i = 0; i < pos.length; i++) pos[i] = pos[i]! + p.at[i % 3]!
-    return { ...src, pos, nrm }
+    // By the laid-out name, so the copies of a repeated part count as parts of their own.
+    return { ...src, name: p.name ?? src.name, pos, nrm }
   })
 }
 
@@ -180,7 +181,13 @@ describe('catalog models', () => {
       for (const dims of sizes) {
         const at = `${a.id} at ${dims.w}×${dims.d}×${dims.h}`
         const laid = laidOut(id, parts, dims)
-        const { min, max } = extent(laid)
+        // A tap stands on top of its unit and is not part of the size.
+        const taps = new Set(model.parts.filter((p) => p.slot === 'tap').map((p) => p.name))
+        const { min, max } = extent(laid.filter((p) => !taps.has(p.name)))
+        const drawn = laid.reduce((n, p) => n + p.index.length / 3, 0)
+        // A repeated part is drawn many times in a long fence: more is fine there, within reason.
+        say(drawn <= (dims === a.dims ? MOST : MOST * 3), `${at}: ${drawn} triangles`)
+        say(new Set(laid.map((p) => p.name)).size === laid.length, `${at}: laid-out parts share a name`)
         // A little may stick out (handles, a cushion's bulge), and round things fill a little less.
         for (const [k, name, size] of [[0, 'wide', dims.w], [1, 'high', dims.h], [2, 'deep', dims.d]] as const) {
           const real = max[k]! - min[k]!

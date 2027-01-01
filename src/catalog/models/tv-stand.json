@@ -1,0 +1,11 @@
+{"base":{"w":1.23,"d":0.26,"h":0.8},"zones":{"x":[-0.515,0.515],"y":[0.222,0.64],"z":[-0.05,0.05]},"also":["tv-stand-43"],"tris":2112,"bytes":20876,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Foot","slot":"body","box":[-0.23,0,-0.128,0.23,0.0065,0.128],"rules":{"x":"centre","y":"start","z":"stretch"},"slice":{"z":[-0.05,0.05]}},
+  {"name":"Frame","slot":"body","box":[-0.615,0.062,0.0167,0.615,0.8,0.0292],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.585,0.585],"y":[0.092,0.77]}},
+  {"name":"Housing","slot":"body","box":[-0.492,0.097,-0.0203,0.492,0.5103,0.0172],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.452,0.452],"y":[0.137,0.4703]}},
+  {"name":"Neck","slot":"body","box":[-0.0937,0.006,-0.0742,0.0938,0.126,-0.0185],"rules":{"x":"centre","y":"start","z":"centre"}},
+  {"name":"Ports","slot":"interior","box":[0.2648,0.146,-0.0208,0.3748,0.178,-0.0196],"rules":{"x":"end","y":"start","z":"end"}},
+  {"name":"Screen","slot":"screen","box":[-0.6115,0.073,0.028,0.6115,0.7965,0.03],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.585,0.585],"y":[0.102,0.77]}},
+  {"name":"Sensor","slot":"interior","box":[-0.025,0.0575,0.0215,0.025,0.0678,0.0301],"rules":{"x":"centre","y":"start","z":"end"}},
+  {"name":"Sockets","slot":"handles","box":[0.2761,0.1589,-0.0217,0.3575,0.1651,-0.0201],"rules":{"x":"end","y":"start","z":"end"}},
+  {"name":"Vents","slot":"interior","box":[-0.3936,0.4342,-0.0207,0.3936,0.4736,-0.0195],"rules":{"x":"stretch","y":"end","z":"end"}}
+]}

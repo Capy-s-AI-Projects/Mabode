@@ -1,0 +1,14 @@
+{"base":{"w":2.2,"d":1,"h":0.75},"zones":{"x":[-0.6,0.6]},"also":["dining-trestle-marble"],"tris":1104,"bytes":27896,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Beam","slot":"legs","box":[-0.825,0.2525,-0.017,0.825,0.3275,0.017],"rules":{"x":"stretch","y":"start","z":"centre"},"slice":{"x":[-0.6,0.6]},"uv":"own"},
+  {"name":"Left bearer","slot":"legs","box":[-0.7775,0.6294,-0.37,-0.7025,0.7044,0.37],"rules":{"x":"start","y":"end","z":"stretch"},"grain":"z"},
+  {"name":"Left crosspiece","slot":"legs","box":[-0.765,0.235,-0.123,-0.715,0.345,0.123],"rules":{"x":"start","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Left foot","slot":"legs","box":[-0.7825,0,-0.39,-0.6975,0.08,0.39],"rules":{"x":"start","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Left posts","slot":"legs","box":[-0.77,0.0785,-0.2175,-0.71,0.6309,0.2175],"rules":{"x":"start","y":"stretch","z":"stretch"},"uv":"own","grain":"y"},
+  {"name":"Left wedge","slot":"legs","box":[-0.796,0.228,-0.0075,-0.772,0.365,0.0075],"rules":{"x":"start","y":"start","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Right bearer","slot":"legs","box":[0.7025,0.6294,-0.37,0.7775,0.7044,0.37],"rules":{"x":"end","y":"end","z":"stretch"},"grain":"z"},
+  {"name":"Right crosspiece","slot":"legs","box":[0.715,0.235,-0.123,0.765,0.345,0.123],"rules":{"x":"end","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right foot","slot":"legs","box":[0.6975,0,-0.39,0.7825,0.08,0.39],"rules":{"x":"end","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Right posts","slot":"legs","box":[0.71,0.0785,-0.2175,0.77,0.6309,0.2175],"rules":{"x":"end","y":"stretch","z":"stretch"},"uv":"own","grain":"y"},
+  {"name":"Right wedge","slot":"legs","box":[0.772,0.228,-0.0075,0.796,0.365,0.0075],"rules":{"x":"end","y":"start","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Table top","slot":"top","box":[-1.1,0.705,-0.5,1.1,0.75,0.5],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.6,0.6]}}
+]}

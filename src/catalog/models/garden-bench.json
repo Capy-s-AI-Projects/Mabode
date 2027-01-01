@@ -1,0 +1,14 @@
+{"base":{"w":1.5,"d":0.4,"h":0.45},"zones":{"x":[-0.5,0.5]},"tris":1744,"bytes":28064,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"frame","box":[-0.619,0,-0.179,-0.561,0.3649,-0.121],"rules":{"x":"start","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back right leg","slot":"frame","box":[0.561,0,-0.179,0.619,0.3649,-0.121],"rules":{"x":"end","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"frame","box":[-0.619,0,0.121,-0.561,0.3649,0.179],"rules":{"x":"start","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"frame","box":[0.561,0,0.121,0.619,0.3649,0.179],"rules":{"x":"end","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Left bearer","slot":"frame","box":[-0.619,0.3656,-0.188,-0.561,0.4251,0.188],"rules":{"x":"start","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Left stretcher","slot":"frame","box":[-0.607,0.105,-0.125,-0.573,0.155,0.125],"rules":{"x":"start","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Long rail","slot":"frame","box":[-0.562,0.3784,-0.015,0.562,0.4234,0.015],"rules":{"x":"stretch","y":"end","z":"centre"},"slice":{"x":[-0.5,0.5]},"uv":"own"},
+  {"name":"Long stretcher","slot":"frame","box":[-0.574,0.1075,-0.015,0.574,0.1525,0.015],"rules":{"x":"stretch","y":"start","z":"centre"},"slice":{"x":[-0.5,0.5]},"uv":"own"},
+  {"name":"Middle bearer","slot":"frame","box":[-0.025,0.3859,-0.17,0.025,0.4249,0.17],"rules":{"x":"centre","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right bearer","slot":"frame","box":[0.561,0.3656,-0.188,0.619,0.4251,0.188],"rules":{"x":"end","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right stretcher","slot":"frame","box":[0.573,0.105,-0.125,0.607,0.155,0.125],"rules":{"x":"end","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Slats","slot":"frame","box":[-0.75,0.426,-0.2,0.75,0.45,0.2],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.5,0.5]}}
+]}

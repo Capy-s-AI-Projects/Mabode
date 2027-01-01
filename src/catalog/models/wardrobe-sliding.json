@@ -1,0 +1,22 @@
+{"base":{"w":2.4,"d":0.62,"h":2.3},"zones":{"x":[-1.175,1.175],"y":[0.085,2.22]},"tris":2964,"bytes":24168,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-1.1737,0.0858,-0.2995,1.1737,2.2726,-0.2935],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-1.1742,0.0604,-0.3089,1.1742,0.085,0.3089],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Bottom track","slot":"handles","box":[-1.174,0.0853,0.234,1.174,0.093,0.298],"rules":{"x":"stretch","y":"start","z":"end"}},
+  {"name":"Door 1","slot":"front","box":[-1.168,0.1,0.24,-0.3747,2.236,0.25],"rules":{"x":"stretch","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door 1 bars","slot":"handles","box":[-1.16,0.097,0.2375,-0.3827,2.239,0.2525],"rules":{"x":"stretch","y":"stretch","z":"end"}},
+  {"name":"Door 1 left profile","slot":"handles","box":[-1.172,0.096,0.234,-1.154,2.24,0.256],"rules":{"x":"centre","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door 1 right profile","slot":"handles","box":[-0.3887,0.096,0.234,-0.3707,2.24,0.256],"rules":{"x":"centre","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door 2","slot":"front","box":[-0.3967,0.1,0.27,0.3967,2.236,0.28],"rules":{"x":"stretch","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door 2 bars","slot":"handles","box":[-0.3887,0.097,0.2675,0.3887,2.239,0.2825],"rules":{"x":"stretch","y":"stretch","z":"end"}},
+  {"name":"Door 2 left profile","slot":"handles","box":[-0.4007,0.096,0.264,-0.3827,2.24,0.286],"rules":{"x":"centre","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door 2 right profile","slot":"handles","box":[0.3827,0.096,0.264,0.4007,2.24,0.286],"rules":{"x":"centre","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door 3","slot":"front","box":[0.3747,0.1,0.24,1.168,2.236,0.25],"rules":{"x":"stretch","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door 3 bars","slot":"handles","box":[0.3827,0.097,0.2375,1.16,2.239,0.2525],"rules":{"x":"stretch","y":"stretch","z":"end"}},
+  {"name":"Door 3 left profile","slot":"handles","box":[0.3707,0.096,0.234,0.3887,2.24,0.256],"rules":{"x":"centre","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door 3 right profile","slot":"handles","box":[1.154,0.096,0.234,1.172,2.24,0.256],"rules":{"x":"centre","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Left side","slot":"body","box":[-1.1996,0.06,-0.3095,-1.1746,2.2744,0.3095],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Plinth","slot":"body","box":[-1.18,0,-0.3,1.18,0.0595,0.28],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-1.162,1.162],"z":[-0.282,0.262]}},
+  {"name":"Right side","slot":"body","box":[1.1746,0.06,-0.3095,1.1996,2.2744,0.3095],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Top","slot":"body","box":[-1.2,2.275,-0.31,1.2,2.3,0.31],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Top track cover","slot":"body","box":[-1.174,2.22,0.29,1.174,2.2745,0.306],"rules":{"x":"stretch","y":"end","z":"end"}}
+]}

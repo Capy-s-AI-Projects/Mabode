@@ -1,0 +1,5 @@
+{"base":{"w":2.5,"d":0.8,"h":0.012},"zones":{"x":[-1.168,1.168]},"also":["runner-stripe"],"tris":4092,"bytes":29892,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Left fringe","slot":"rug","box":[-1.248,0.0002,-0.3865,-1.196,0.0066,0.3862],"rules":{"x":"start","y":"stretch","z":"stretch"}},
+  {"name":"Right fringe","slot":"rug","box":[1.196,0.0002,-0.387,1.248,0.0066,0.3885],"rules":{"x":"end","y":"stretch","z":"stretch"}},
+  {"name":"Rug","slot":"rug","box":[-1.1982,0,-0.4007,1.1982,0.012,0.4007],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[-1.153,1.153],"z":[-0.35,0.35]}}
+]}

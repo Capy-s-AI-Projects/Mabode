@@ -1,0 +1,12 @@
+{"base":{"w":1.4,"d":0.35,"h":0.45},"zones":{"x":[-0.55,0.55]},"also":["bench-hallway"],"tris":1360,"bytes":23912,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"frame","box":[-0.6408,0,-0.1478,-0.59,0.4214,-0.097],"rules":{"x":"start","y":"stretch","z":"start"},"slice":{"y":[0.05,0.3]},"uv":"own","grain":"y"},
+  {"name":"Back rail","slot":"frame","box":[-0.594,0.3624,-0.142,0.594,0.4204,-0.122],"rules":{"x":"stretch","y":"end","z":"start"},"uv":"own"},
+  {"name":"Back right leg","slot":"frame","box":[0.59,0,-0.1478,0.6408,0.4214,-0.097],"rules":{"x":"end","y":"stretch","z":"start"},"slice":{"y":[0.05,0.3]},"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"frame","box":[-0.6408,0,0.097,-0.59,0.4214,0.1478],"rules":{"x":"start","y":"stretch","z":"end"},"slice":{"y":[0.05,0.3]},"uv":"own","grain":"y"},
+  {"name":"Front rail","slot":"frame","box":[-0.594,0.3624,0.122,0.594,0.4204,0.142],"rules":{"x":"stretch","y":"end","z":"end"},"uv":"own"},
+  {"name":"Front right leg","slot":"frame","box":[0.59,0,0.097,0.6408,0.4214,0.1478],"rules":{"x":"end","y":"stretch","z":"end"},"slice":{"y":[0.05,0.3]},"uv":"own","grain":"y"},
+  {"name":"Left rail","slot":"frame","box":[-0.635,0.3624,-0.101,-0.615,0.4204,0.101],"rules":{"x":"start","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Middle brace","slot":"frame","box":[-0.015,0.3814,-0.121,0.015,0.4174,0.121],"rules":{"x":"centre","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right rail","slot":"frame","box":[0.615,0.3624,-0.101,0.635,0.4204,0.101],"rules":{"x":"end","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Seat","slot":"frame","box":[-0.7,0.422,-0.175,0.7,0.45,0.175],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.55,0.55]}}
+]}

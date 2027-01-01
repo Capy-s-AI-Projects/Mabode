@@ -1,0 +1,15 @@
+{"base":{"w":1.5,"d":0.6,"h":2.2},"zones":{"x":[-0.722,0.722],"y":[0.098,2.172]},"also":["wardrobe-3-white"],"tris":1884,"bytes":20084,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.7207,0.0988,-0.2895,0.7207,2.1696,-0.2835],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.7212,0.0704,-0.2989,0.7212,0.098,0.2989],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Divider 1","slot":"body","box":[-0.2492,0.099,-0.282,-0.2312,2.171,0.23],"rules":{"x":"centre","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Divider 2","slot":"body","box":[0.2312,0.099,-0.282,0.2492,2.171,0.23],"rules":{"x":"centre","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Door 1","slot":"front","box":[-0.719,0.101,0.2765,-0.2417,2.169,0.2975],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.709,-0.2517],"y":[0.111,2.159]},"grain":"y"},
+  {"name":"Door 2","slot":"front","box":[-0.2387,0.101,0.2765,0.2387,2.169,0.2975],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.2287,0.2287],"y":[0.111,2.159]},"grain":"y"},
+  {"name":"Door 3","slot":"front","box":[0.2417,0.101,0.2765,0.719,2.169,0.2975],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.2517,0.709],"y":[0.111,2.159]},"grain":"y"},
+  {"name":"Door handle 2","slot":"handles","box":[0.2697,0.84,0.2975,0.2817,1.32,0.3278],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Door handles 1","slot":"handles","box":[-0.2817,0.84,0.2975,-0.1987,1.32,0.3278],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Left side","slot":"body","box":[-0.7496,0.07,-0.2995,-0.7216,2.1714,0.2995],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Plinth","slot":"body","box":[-0.72,0,-0.29,0.72,0.0695,0.26],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.702,0.702],"z":[-0.272,0.242]}},
+  {"name":"Right side","slot":"body","box":[0.7216,0.07,-0.2995,0.7496,2.1714,0.2995],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Top","slot":"body","box":[-0.75,2.172,-0.3,0.75,2.2,0.3],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

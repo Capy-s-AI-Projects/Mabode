@@ -1,0 +1,6 @@
+{"base":{"w":0.9,"d":0.9,"h":0.75},"zones":{"x":[-0.07,0.07]},"also":["armchair-blush"],"tris":6526,"bytes":38384,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Arms and back","slot":"body","box":[-0.4513,0.0476,-0.4514,0.4505,0.7457,0.4347],"rules":{"x":"stretch"},"slice":{"x":[-0.06,0.06]}},
+  {"name":"Base","slot":"body","box":[-0.3,0.054,-0.31,0.3,0.24,0.405],"rules":{"x":"stretch"},"slice":{"x":[-0.06,0.06]}},
+  {"name":"Plinth","slot":"body","box":[-0.405,0,-0.405,0.405,0.062,0.385],"rules":{"x":"stretch"},"slice":{"x":[-0.06,0.06]}},
+  {"name":"Seat cushion","slot":"body","box":[-0.283,0.242,-0.268,0.283,0.4484,0.444],"rules":{"x":"stretch"},"slice":{"x":[-0.05,0.05]}}
+]}

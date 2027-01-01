@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand'
 import type { Material, MeshStandardMaterial } from 'three'
-import { designBounds, designModels, designParts, meshToPart, mirrorEdges, normalise, ORIGINAL, partBounds, primitiveToPart, stretchMap, withEdgeRadius, type Design, type DesignPart, type EdgeId, type Rule, type V3 } from '../catalog/design'
+import { designBounds, designModels, layOut, meshToPart, mirrorEdges, normalise, ORIGINAL, partBounds, primitiveToPart, stretchMap, withEdgeRadius, type Design, type DesignPart, type EdgeId, type Rule, type V3 } from '../catalog/design'
 import { FINISHES } from '../catalog/finishes'
 import { generateParts } from '../catalog/generators'
 import { getAsset } from '../catalog/assets'
@@ -559,7 +559,8 @@ export function designFromItem(item: Item): Promise<boolean> | void {
   if (asset.glb) return openPieces(asset, { target: { kind: 'replace', itemId: item.id }, name: `My ${asset.name.toLowerCase()}`, category: asset.category, placement: asset.placement, surface: asset.surfaceHeight !== undefined })
   // A catalog item (or placeholder): start from its parts and finishes, then replace it.
   const own = designOf(asset)
-  const raw = own ? designParts(own, dims) : generateParts(asset.model.generator, dims, asset.model.params)
+  const laid = own ? layOut(own, dims) : generateParts(asset.model.generator, dims, asset.model.params).map((part) => ({ part, from: undefined }))
+  const raw = laid.map((x) => x.part)
   const usedSlots = [...new Set(raw.map((p) => p.slot))]
   const slots: DesignSlot[] = usedSlots.map((slot) => ({
     slot,
@@ -574,7 +575,7 @@ export function designFromItem(item: Item): Promise<boolean> | void {
     placement: asset.placement,
     surface: asset.surfaceHeight !== undefined,
     // Parts of a catalog model keep how they follow a resize.
-    parts: raw.map((p, i) => ({ ...primitiveToPart(p, newId('part')), ...(own?.parts[i]?.rules ? { rules: own.parts[i]!.rules } : {}) })),
+    parts: laid.map(({ part, from }) => ({ ...primitiveToPart(part, newId('part')), ...(from?.rules ? { rules: from.rules } : {}) })),
     zones: own && zonesAt(own, dims),
     slots,
   })

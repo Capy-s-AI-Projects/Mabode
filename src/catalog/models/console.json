@@ -1,0 +1,14 @@
+{"base":{"w":1.2,"d":0.35,"h":0.8},"zones":{"x":[-0.42,0.42]},"also":["console-walnut"],"tris":1288,"bytes":26528,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"legs","box":[-0.5728,0,-0.1478,-0.532,0.7774,-0.107],"rules":{"x":"start","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back rail","slot":"legs","box":[-0.533,0.6979,-0.143,0.533,0.7769,-0.125],"rules":{"x":"stretch","y":"end","z":"start"},"uv":"own"},
+  {"name":"Back right leg","slot":"legs","box":[0.532,0,-0.1478,0.5728,0.7774,-0.107],"rules":{"x":"end","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"legs","box":[-0.5728,0,0.107,-0.532,0.7774,0.1478],"rules":{"x":"start","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front rail","slot":"legs","box":[-0.533,0.6979,0.125,0.533,0.7769,0.143],"rules":{"x":"stretch","y":"end","z":"end"},"uv":"own"},
+  {"name":"Front right leg","slot":"legs","box":[0.532,0,0.107,0.5728,0.7774,0.1478],"rules":{"x":"end","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Left rail","slot":"legs","box":[-0.568,0.6979,-0.108,-0.55,0.7769,0.108],"rules":{"x":"start","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Left stretcher","slot":"legs","box":[-0.5645,0.157,-0.127,-0.5485,0.183,0.127],"rules":{"x":"start","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Long stretcher","slot":"legs","box":[-0.55,0.162,-0.013,0.55,0.178,0.013],"rules":{"x":"stretch","y":"start","z":"centre"},"slice":{"x":[-0.42,0.42]},"uv":"own"},
+  {"name":"Right rail","slot":"legs","box":[0.55,0.6979,-0.108,0.568,0.7769,0.108],"rules":{"x":"end","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right stretcher","slot":"legs","box":[0.5485,0.157,-0.127,0.5645,0.183,0.127],"rules":{"x":"end","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Table top","slot":"top","box":[-0.6,0.778,-0.175,0.6,0.8,0.175],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.42,0.42]}}
+]}

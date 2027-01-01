@@ -9,7 +9,8 @@ A set is what a finish is made of, at its true size. Each has up to three maps i
   color.ktx2    the surface's colour divided by its average, so a finish's own colour tints it and
                 the average on screen is exactly that colour (the variation keeps its hue)
   normal.ktx2   the relief
-  arm.ktx2      red: soft shadow in the creases; green: roughness divided by its average
+  arm.ktx2      red: soft shadow in the creases; green: roughness divided by its average;
+                blue: where the joints between tiles are (they take the finish's own joint colour)
 plus swatch.webp, a small picture of the colour map for lists.
 
 Rules: u runs along the grain (wood) or the warp (cloth); sizes are metres; everything must tile.
@@ -64,6 +65,17 @@ def resize(img, w, h):
     """Averages down (or up) channel by channel in float."""
     ch = [np.asarray(Image.fromarray(img[..., i].astype(np.float32), 'F').resize((w, h), Image.Resampling.LANCZOS)) for i in range(img.shape[2])]
     return np.stack(ch, axis=-1)
+
+
+def fit_tile(img, w, h):
+    """Resizes a repeating picture without a seam at its edges."""
+    H, W = img.shape[:2]
+    if (W, H) == (w, h):
+        return img
+    a, b = max(1, W // 16), max(1, H // 16)
+    big = resize(np.pad(img, ((b, b), (a, a), (0, 0)), mode='wrap'), w + 2 * round(a * w / W), h + 2 * round(b * h / H))
+    x, y = round(a * w / W), round(b * h / H)
+    return big[y:y + h, x:x + w]
 
 
 def turn(color, normal, arm):
@@ -152,15 +164,16 @@ def normal_from_height(height, size, strength=1.0):
 # Writing ----------------------------------------------------------------------------------------
 
 
-def ktx(img, path, srgb, mode):
+def ktx(img, path, srgb, mode, loss=1.0):
+    """`loss` above 1 makes a smaller, slightly rougher file: for busy surfaces, which hide it."""
     tmp = path + '.png'
     Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(tmp, compress_level=1)
     args = [KTX, 'create', '--format', 'R8G8B8_SRGB' if srgb else 'R8G8B8_UNORM', '--assign-oetf', 'srgb' if srgb else 'linear', '--generate-mipmap', '--mipmap-wrap', 'wrap', '--threads', '2']
     if mode == 'small':
-        args += ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '190']
+        args += ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', str(round(190 / loss))]
     else:
-        args += ['--encode', 'uastc', '--uastc-quality', '1', '--uastc-rdo', '--uastc-rdo-l', '1.6', '--zstd', '18']
-        if not srgb:
+        args += ['--encode', 'uastc', '--uastc-quality', '1', '--uastc-rdo', '--uastc-rdo-l', str(1.6 * loss), '--zstd', '18']
+        if mode == 'fine':
             args += ['--normalize']
     r = subprocess.run([*args, tmp, path], capture_output=True, text=True)
     os.remove(tmp)
@@ -171,7 +184,8 @@ def ktx(img, path, srgb, mode):
 def write(name, spec):
     s = spec['make']()
     folder = os.path.join(OUT, name)
-    os.makedirs(folder, exist_ok=True)
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
     w, h = s['size']
     entry = {'size': [round(w, 4), round(h, 4)]}
     px = spec.get('px', 2048)
@@ -180,7 +194,7 @@ def write(name, spec):
         # Longer sides get more pixels, as powers of two.
         k = 2 ** round(np.log2(max(w, h) / min(w, h)))
         a, b = (p, p // k) if w >= h else (p // k, p)
-        return resize(img if img.ndim == 3 else img[..., None], a, b)
+        return fit_tile(img if img.ndim == 3 else img[..., None], a, b)
 
     if spec.get('color', True):
         c = fit(s['color'], px)
@@ -191,10 +205,14 @@ def write(name, spec):
             c = 1 + (c - 1) * contrast
         gain = float(min(4, max(1.05, np.percentile(c, 99.7))))
         out = to_srgb(np.clip(c / gain, 0, 1))
-        ktx(out, os.path.join(folder, 'color.ktx2'), True, 'small')
+        joint = fit(s['joint'], px) if 'joint' in s else None
+        ktx(out, os.path.join(folder, 'color.ktx2'), True, 'small', spec.get('color_loss', spec.get('loss', 1)))
         entry['gain'] = round(gain, 4)
         p = min(out.shape[0], out.shape[1])
         crop = to_srgb(np.clip(resize(np.clip(c[:p, :p], 0, 4), 96, 96) / 1.6, 0, 1))
+        if joint is not None:
+            # Joints are see-through in the little picture: the app puts their colour there.
+            crop = np.concatenate([crop, 1 - np.clip(resize(joint[:p, :p], 96, 96), 0, 1)], axis=-1)
         Image.fromarray((crop * 255).astype(np.uint8)).save(os.path.join(folder, 'swatch.webp'), quality=80, method=6)
         entry['swatch'] = 1.6
     if spec.get('normal', True):
@@ -202,14 +220,18 @@ def write(name, spec):
         n[..., :2] *= spec.get('relief', 1)
         n[..., 2] = np.maximum(n[..., 2], 0.05)
         n /= np.linalg.norm(n, axis=-1, keepdims=True)
-        ktx((n + 1) / 2, os.path.join(folder, 'normal.ktx2'), False, 'fine')
+        ktx((n + 1) / 2, os.path.join(folder, 'normal.ktx2'), False, 'fine', spec.get('loss', 1))
         entry['normal'] = True
     if spec.get('arm', True):
         ao, r = fit(s['ao'], spec.get('arm_px', 1024)), fit(s['rough'], spec.get('arm_px', 1024))
         r = r / r.mean()
         rg = float(min(3, max(1.05, np.percentile(r, 99.7))))
-        ktx(np.concatenate([ao, np.clip(r / rg, 0, 1), np.zeros_like(ao)], axis=-1), os.path.join(folder, 'arm.ktx2'), False, 'small')
+        joint = fit(s['joint'], spec.get('arm_px', 1024)) if 'joint' in s else np.zeros_like(ao)
+        # Three maps that differ need the better format; two that rise and fall together do not.
+        ktx(np.concatenate([ao, np.clip(r / rg, 0, 1), joint], axis=-1), os.path.join(folder, 'arm.ktx2'), False, 'mask' if 'joint' in s else 'small', spec.get('loss', 1))
         entry['rough'] = round(rg, 4)
+        if 'joint' in s:
+            entry['joint'] = True
     bytes = sum(os.path.getsize(os.path.join(folder, f)) for f in os.listdir(folder))
     entry['source'] = s['source']
     os.makedirs(INDEX, exist_ok=True)

@@ -1,0 +1,9 @@
+{"base":{"w":0.85,"d":0.88,"h":0.8},"zones":{"x":[-0.387,0.387]},"tris":10056,"bytes":56520,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back cushion","slot":"body","box":[-0.3671,0.3855,-0.3562,0.3672,0.7769,-0.2066],"rules":{"x":"stretch"},"slice":{"x":[-0.295,0.295]}},
+  {"name":"Back rails","slot":"legs","box":[-0.391,0.365,-0.432,0.391,0.58,-0.41],"rules":{"x":"stretch"}},
+  {"name":"Left side","slot":"legs","box":[-0.425,0,-0.44,-0.387,0.6,0.43],"rules":{"x":"start"}},
+  {"name":"Right side","slot":"legs","box":[0.387,0,-0.44,0.425,0.6,0.43],"rules":{"x":"end"}},
+  {"name":"Seat cushion","slot":"body","box":[-0.3668,0.2835,-0.3497,0.367,0.4131,0.4044],"rules":{"x":"stretch"},"slice":{"x":[-0.295,0.295]}},
+  {"name":"Seat rails","slot":"legs","box":[-0.391,0.2475,-0.436,0.391,0.2925,0.426],"rules":{"x":"stretch"}},
+  {"name":"Seat slats","slot":"legs","box":[-0.375,0.267,-0.3675,0.375,0.281,0.3675],"rules":{"x":"stretch"}}
+]}
