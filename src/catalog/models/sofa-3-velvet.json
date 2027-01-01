@@ -1,7 +1,7 @@
-{"base":{"w":2.2,"d":0.95,"h":0.82},"zones":{"x":[-0.9,0.9]},"tris":25110,"bytes":139772,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":2.2,"d":0.95,"h":0.82},"zones":{"x":[-0.9,0.9]},"tris":24510,"bytes":136976,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back","slot":"body","box":[-0.9311,0.1387,-0.4702,0.9311,0.7712,-0.2847],"rules":{"x":"stretch"},"slice":{"x":[-0.84,0.84]}},
-  {"name":"Back cushion 1","slot":"body","box":[-0.8939,0.425,-0.2839,-0.3066,0.8004,-0.0873],"rules":{"x":"stretch"},"slice":{"x":[-0.81,-0.39]}},
-  {"name":"Back cushion 2","slot":"body","box":[-0.2935,0.425,-0.2834,0.2939,0.8015,-0.0864],"rules":{"x":"stretch"},"slice":{"x":[-0.21,0.21]}},
+  {"name":"Back cushion 1","slot":"body","box":[-0.8941,0.425,-0.2838,-0.3067,0.8004,-0.0873],"rules":{"x":"stretch"},"slice":{"x":[-0.81,-0.39]}},
+  {"name":"Back cushion 2","slot":"body","box":[-0.2935,0.425,-0.2835,0.2939,0.8015,-0.0864],"rules":{"x":"stretch"},"slice":{"x":[-0.21,0.21]}},
   {"name":"Back cushion 3","slot":"body","box":[0.3067,0.425,-0.2841,0.8946,0.8019,-0.0871],"rules":{"x":"stretch"},"slice":{"x":[0.39,0.81]}},
   {"name":"Back left leg","slot":"legs","box":[-1.007,0,-0.422,-0.953,0.122,-0.368],"rules":{"x":"start"},"uv":"own","grain":"y"},
   {"name":"Back right leg","slot":"legs","box":[0.953,0,-0.422,1.007,0.122,-0.368],"rules":{"x":"end"},"uv":"own","grain":"y"},
