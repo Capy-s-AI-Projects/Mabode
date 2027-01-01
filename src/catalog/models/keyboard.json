@@ -1,0 +1,6 @@
+{"base":{"w":0.44,"d":0.14,"h":0.03},"tris":4848,"bytes":31244,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Case","slot":"body","box":[-0.22,0.0009,-0.0698,0.22,0.0214,0.0704]},
+  {"name":"Feet","slot":"interior","box":[-0.185,0,-0.053,0.185,0.009,0.059]},
+  {"name":"Keys","slot":"keys","box":[-0.2138,0.0147,-0.0582,0.2138,0.0294,0.0596],"uv":"own"},
+  {"name":"Lights","slot":"handles","box":[0.1632,0.021,-0.0643,0.1894,0.0217,-0.0631]}
+]}

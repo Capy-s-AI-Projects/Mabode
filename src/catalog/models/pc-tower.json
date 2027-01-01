@@ -1,0 +1,20 @@
+{"base":{"w":0.2,"d":0.45,"h":0.45},"tris":6916,"bytes":55768,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back covers","slot":"handles","box":[-0.086,0.1165,-0.218,0.014,0.405,-0.2164]},
+  {"name":"Back openings","slot":"interior","box":[-0.079,0.0275,-0.2187,0.082,0.406,-0.216]},
+  {"name":"Back plate","slot":"body","box":[-0.092,0.02,-0.2168,0.092,0.444,-0.2153]},
+  {"name":"Chassis","slot":"interior","box":[-0.096,0.018,-0.217,0.096,0.446,0.195]},
+  {"name":"Fan guard","slot":"handles","box":[-0.07,0.0351,-0.2199,0.0757,0.3997,-0.2174]},
+  {"name":"Feet","slot":"interior","box":[-0.084,0,-0.189,0.084,0.0145,0.189]},
+  {"name":"Floor plate","slot":"body","box":[-0.095,0.0136,-0.222,0.095,0.0176,0.196]},
+  {"name":"Front","slot":"body","box":[-0.1,0.014,0.202,0.1,0.45,0.221]},
+  {"name":"Front fins","slot":"body","box":[0.0281,0.0285,0.2085,0.0879,0.4355,0.2205]},
+  {"name":"Front glass","slot":"front","box":[-0.094,0.02,0.2208,0.022,0.444,0.225]},
+  {"name":"Front shadow","slot":"interior","box":[0.0255,0.0295,0.2068,0.0905,0.4345,0.2088]},
+  {"name":"Front sockets","slot":"interior","box":[-0.017,0.4493,0.2085,0.0465,0.4503,0.2145]},
+  {"name":"Left side panel","slot":"body","box":[-0.0998,0.0155,-0.2215,-0.0958,0.4485,0.1965]},
+  {"name":"Panel screws","slot":"body","box":[-0.0955,0.0576,-0.225,0.0955,0.4064,-0.217]},
+  {"name":"Power button","slot":"button","box":[0.0622,0.4485,0.2037,0.0778,0.4515,0.2193]},
+  {"name":"Right side panel","slot":"body","box":[0.0958,0.0155,-0.2215,0.0998,0.4485,0.1965]},
+  {"name":"Top","slot":"body","box":[-0.0948,0.446,-0.2225,0.0948,0.45,0.1965]},
+  {"name":"Top grille","slot":"body","box":[-0.066,0.4444,-0.168,0.066,0.4489,0.102]}
+]}
