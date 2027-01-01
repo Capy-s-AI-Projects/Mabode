@@ -180,7 +180,9 @@ describe('catalog models', () => {
       for (const dims of sizes) {
         const at = `${a.id} at ${dims.w}×${dims.d}×${dims.h}`
         const laid = laidOut(id, parts, dims)
-        const { min, max } = extent(laid)
+        // A tap stands on top of its unit and is not part of the size.
+        const taps = new Set(model.parts.filter((p) => p.slot === 'tap').map((p) => p.name))
+        const { min, max } = extent(laid.filter((p) => !taps.has(p.name)))
         // A little may stick out (handles, a cushion's bulge), and round things fill a little less.
         for (const [k, name, size] of [[0, 'wide', dims.w], [1, 'high', dims.h], [2, 'deep', dims.d]] as const) {
           const real = max[k]! - min[k]!

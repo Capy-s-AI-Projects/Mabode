@@ -1,0 +1,13 @@
+{"base":{"w":0.65,"d":0.65,"h":0.7},"tris":1492,"bytes":19408,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.313,0.0185,-0.317,0.3061,0.6815,-0.311],"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.324,0.0004,-0.324,0.306,0.018,0.306]},
+  {"name":"Case top","slot":"body","box":[-0.324,0.682,-0.324,0.306,0.6994,0.306]},
+  {"name":"Door handle","slot":"handles","box":[0.291,0.07,0.025,0.301,0.23,0.0579]},
+  {"name":"Front side","slot":"body","box":[-0.324,0,0.3066,0.0054,0.6994,0.3246],"grain":"y"},
+  {"name":"Left door","slot":"front","box":[0.006,0.0015,0.027,0.025,0.6985,0.3235],"rules":{"y":"stretch"},"grain":"y"},
+  {"name":"Left door rails","slot":"front","box":[0.0063,0.0015,0.0273,0.0247,0.6985,0.3232],"rules":{"y":"stretch"},"grain":"z"},
+  {"name":"Left panel","slot":"body","box":[-0.321,0.0185,-0.3105,-0.315,0.6815,0.3061],"grain":"y"},
+  {"name":"Right door","slot":"front","box":[0.027,0.0015,0.006,0.3235,0.6985,0.025],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.082,0.2685],"y":[0.0565,0.6435]},"grain":"y"},
+  {"name":"Right door rails","slot":"front","box":[0.0273,0.0015,0.0063,0.3232,0.6985,0.0247],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.083,0.2675],"y":[0.0575,0.6425]}},
+  {"name":"Right side","slot":"body","box":[0.3066,0,-0.324,0.3246,0.6994,0.0054],"grain":"y"}
+]}
