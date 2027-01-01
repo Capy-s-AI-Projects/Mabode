@@ -35,38 +35,11 @@ export type Style = 'modern' | 'scandinavian' | 'mid-century' | 'industrial' | '
 
 export type FinishKind = 'paint' | 'lacquer' | 'wood' | 'fabric' | 'leather' | 'metal' | 'stone' | 'tile' | 'glass' | 'ceramic' | 'plastic' | 'plant' | 'screen' | 'carpet' | 'mirror'
 
-/** Procedural surface patterns; the renderer turns them into textures. */
-export type Pattern =
-  | 'woodGrain'
-  | 'planks'
-  | 'parquet'
-  | 'herringbone'
-  | 'weave'
-  | 'boucle'
-  | 'marble'
-  | 'concrete'
-  | 'tiles'
-  | 'subway'
-  | 'brick'
-  | 'carpet'
-  | 'terrazzo'
-  | 'stripes'
-  | 'lattice'
-  | 'leaves'
-  | 'pegholes'
-  | 'keys'
-  | 'checks'
-  | 'diamonds'
-  | 'roofTiles'
-  | 'slate'
-  | 'seams'
-  | TwoTonePattern
-
 /**
- * Patterns in two colours: the figure (second colour) on a ground (main colour). Drawn as a mask
- * and coloured at runtime, so any pair of colours costs nothing to make.
+ * Patterns in two colours: the figure (second colour) on a ground (main colour). Worked out at runtime
+ * (scene/patterns.ts), so any pair of colours costs nothing to make.
  */
-export type TwoTonePattern =
+export type Pattern =
   | 'dots'
   | 'polka'
   | 'pinstripe'
@@ -82,6 +55,10 @@ export type TwoTonePattern =
   | 'tweed'
   | 'rugStripes'
   | 'rugBorder'
+  | 'stripes'
+  | 'lattice'
+  | 'checks'
+  | 'diamonds'
 
 export interface Finish {
   id: string
@@ -89,6 +66,8 @@ export interface Finish {
   kind: FinishKind
   /** The scanned surface it is made of (a set in catalog/textures/): colour variation, relief, sheen. */
   texture?: string
+  /** Colour of the joints between tiles, bricks or keys, where the set marks them. */
+  joint?: string
   /** Times the surface's true size (1 when absent). */
   textureScale?: number
   /** How strongly the relief shows (1 when absent). */
@@ -97,7 +76,7 @@ export interface Finish {
   sheen?: number
   /** Two-colour patterns: the figure's colour (the ground is `color`). */
   secondary?: string
-  /** The pattern is drawn in `color` and `secondary` rather than tinting a detail map. */
+  /** Has a pattern in `color` and `secondary` that people can recolour. */
   twoTone?: boolean
   color: string
   roughness: number

@@ -1,6 +1,7 @@
 """Which texture sets there are. See assets/textures.py for what the options do."""
 import numpy as np
 from __main__ import ambientcg, normal_from_height, polyhaven, resize  # noqa: F401  (the sources live in textures.py)
+from surfaces import basket, changed, herringbone, holes, keys, membrane, pantiles, pile, plain, ripples, scratched, seams, slates, tiles
 
 
 def noise(px, cells, seed, octaves=4):
@@ -39,6 +40,9 @@ def leaf():
     return {'color': color.astype(np.float32), 'normal': normal_from_height(height, (0.3, 0.15)).astype(np.float32), 'ao': np.ones((px, px), np.float32), 'rough': rough.astype(np.float32), 'size': (1.0, 1.0), 'source': 'Made for Mabode, CC0'}
 
 
+VENEER = polyhaven('oak_veneer_01', rotate=True)
+MARBLE = changed(ambientcg('Marble012', size=(1.8, 1.8)), grey=0.8)
+
 SETS = {
     # Furniture
     'oak': {'make': polyhaven('oak_veneer_01', rotate=True)},
@@ -58,4 +62,45 @@ SETS = {
     'setts': {'make': polyhaven('stone_tiles_03'), 'px': 1024},
     'decking': {'make': polyhaven('wood_floor_deck'), 'px': 1024, 'relief': 1.2},
     'bed': {'make': polyhaven('gravel'), 'px': 1024, 'relief': 1.2},
+    # Tiles and brick. Their joints take the finish's `joint` colour.
+    'marble': {'make': MARBLE, 'normal': False},
+    'marble-tiles': {'make': tiles((2.4, 2.4), 2048, 4, 4, 0.002, corner=0.0005, edge=0.001, tilt=0.0006, wave=0, tone=0.02, mottle=0, seed=21, surface=MARBLE), 'normal_px': 1024},
+    'tiles-wall': {'make': tiles((0.6, 0.6), 1024, 4, 4, 0.0025, edge=0.0016, wave=0.00006, wave_mm=14, tilt=0.004, tone=0.018, seed=22), 'px': 1024},
+    'tiles-floor': {'make': tiles((1.2, 1.2), 1024, 4, 4, 0.0032, edge=0.0014, wave=0.00004, wave_mm=40, tilt=0.0015, grain=0.000006, tone=0.022, mottle=0.012, joint_rough=2.2, seed=23), 'px': 1024},
+    'tiles-clay': {'make': tiles((0.8, 0.8), 1024, 4, 4, 0.006, corner=0.004, edge=0.003, rag=0.0004, wave=0.0002, wave_mm=30, tilt=0.004, grain=0.00006, tone=0.1, mottle=0.07, hue=0.025, pits=0.0004, joint_rough=1.3, seed=24), 'px': 1024},
+    'subway': {'make': tiles((0.6, 0.6), 1024, 4, 8, 0.0022, bond=0.5, edge=0.0018, wave=0.00007, wave_mm=12, tilt=0.006, tone=0.02, seed=25), 'px': 1024},
+    'brick': {'make': tiles((0.9, 0.9), 1024, 4, 12, 0.01, bond=0.5, corner=0.003, edge=0.004, depth=0.005, rag=0.0007, wave=0.0004, wave_mm=18, tilt=0.012, grain=0.00016, tone=0.2, mottle=0.11, hue=0.05, pits=0.0014, joint_rough=1.1, seed=26), 'px': 1024},
+    # Floors
+    'parquet': {'make': basket(VENEER)},
+    'herringbone': {'make': herringbone(VENEER)},
+    'terrazzo': {'make': ambientcg('Terrazzo013', size=(0.75, 0.75)), 'normal': False},
+    'granite': {'make': ambientcg('Granite002A', size=(0.6, 0.6)), 'px': 1024, 'contrast': 1.3, 'normal': False},
+    'quartz': {'make': changed(ambientcg('Granite002A', size=(0.6, 0.6)), grey=1, size=(0.3, 0.3), soften=0.22), 'px': 512, 'arm_px': 512, 'normal': False},
+    'concrete': {'make': ambientcg('Concrete034', size=(2.4, 1.2)), 'px': 2048, 'relief': 0.35},
+    'carpet': {'make': pile(), 'px': 1024, 'arm_px': 512},
+    # Upholstery
+    'velvet': {'make': polyhaven('velour_velvet'), 'px': 1024, 'normal_px': 512, 'arm_px': 512},
+    'boucle': {'make': polyhaven('curly_teddy_natural'), 'px': 1024},
+    # Plain materials: only relief and shine
+    'lacquer': {'make': plain(0.25, 512, [(0.0000022, 2.2, 2.2), (0.000005, 9, 9)], [(0.05, 12, 12), (0.03, 1, 1)], 31), 'color': False, 'normal_px': 512, 'arm_px': 512},
+    'powder': {'make': plain(0.12, 512, [(0.000009, 0.9, 0.9), (0.000004, 0.4, 0.4)], [(0.05, 1, 1), (0.05, 0.5, 0.5)], 32), 'color': False, 'normal_px': 512, 'arm_px': 512},
+    'brushed': {'make': plain(0.3, 1024, [(0.0000009, 40, 0.3), (0.0000005, 12, 0.2)], [(0.05, 45, 0.3), (0.05, 15, 0.2)], 33, [(0.014, 50, 0.3)]), 'px': 1024, 'normal_px': 512},
+    'polished': {'make': scratched(0.4, 512, 260, 34, 0.05), 'color': False, 'normal': False, 'arm_px': 512},
+    'smudges': {'make': scratched(0.6, 512, 40, 35, 0.22), 'color': False, 'normal': False, 'arm_px': 512},
+    'plastic': {'make': plain(0.06, 512, [(0.0000045, 0.35, 0.35), (0.000003, 0.8, 0.8)], [(0.06, 0.4, 0.4)], 36), 'color': False, 'normal_px': 512, 'arm_px': 512},
+    'glaze': {'make': plain(0.3, 512, [(0.00002, 12, 12), (0.000004, 4, 4)], [(0.08, 14, 14), (0.04, 2, 2)], 37), 'color': False, 'normal_px': 512, 'arm_px': 512},
+    'clay': {'make': plain(0.3, 512, [(0.00003, 0.8, 0.8), (0.00006, 9, 9)], [(0.06, 10, 10), (0.05, 0.6, 0.6)], 38, [(0.02, 9, 9), (0.03, 2.2, 2.2), (0.05, 0.5, 0.5)]), 'px': 512, 'normal_px': 512, 'arm_px': 512},
+    'peel': {'make': plain(0.06, 512, [(0.00007, 0.7, 0.7), (0.00003, 2.5, 2.5)], [(0.1, 3, 3)], 39, [(0.05, 6, 6), (0.03, 0.6, 0.6)]), 'px': 512, 'normal_px': 512, 'arm_px': 256},
+    'paper': {'make': plain(0.3, 1024, [(0.000016, 0.5, 0.5), (0.000012, 2.5, 0.4), (0.00002, 1.6, 1.6)], [(0.04, 12, 12), (0.05, 0.6, 0.6)], 40), 'color': False, 'normal_px': 1024, 'arm_px': 512},
+    'water': {'make': ripples(), 'color': False, 'arm': False, 'normal_px': 512},
+    # Special things
+    'pegboard': {'make': holes(0.025, 4, 0.0025, 512), 'px': 512, 'normal_px': 512, 'arm_px': 512},
+    'pegboard-oak': {'make': holes(0.025, 20, 0.0025, 2048, VENEER), 'px': 1024, 'arm_px': 1024, 'normal_px': 1024},
+    'keys': {'make': keys(), 'px': 512, 'normal_px': 1024, 'arm_px': 1024},
+    'wicker': {'make': ambientcg('Wicker011A', size=(0.24, 0.24)), 'px': 1024, 'relief': 1.2},
+    # Roofs
+    'roof-tiles': {'make': pantiles(), 'px': 1024},
+    'roof-slate': {'make': slates(), 'px': 1024},
+    'roof-seams': {'make': seams(), 'px': 1024},
+    'roof-membrane': {'make': membrane(), 'px': 1024},
 }
