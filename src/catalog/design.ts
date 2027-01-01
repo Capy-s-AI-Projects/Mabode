@@ -18,6 +18,28 @@ export type { EdgeId }
  */
 export type Rule = 'auto' | 'stretch' | 'start' | 'end' | 'centre'
 
+/**
+ * A part laid out several times along an axis, as many as fit: fence boards, railing posts, radiator
+ * columns. Lengths are in the item's frame at its base size. The ends of the span keep their distance
+ * to the item's edges (or move with the item's zones when they lie inside one).
+ * Only catalog models use it (assets/kit/repeats.py writes it); in the designer the copies are parts
+ * of their own.
+ */
+export interface Repeat {
+  from: number
+  to: number
+  /** The wanted distance from one copy to the next; it gives a little so a whole number fits. */
+  pitch: number
+  /** The fewest shares the span is cut into (1). */
+  min?: number
+  /** Each copy fills its share of the span; the gap between copies stays as modelled. */
+  fit?: boolean
+  /** One copy on each end of the span too (posts); 'between': only on the joints, none on the ends (bars). */
+  ends?: true | 'between'
+  /** The span is first cut into bays this long (one at least); the copies fill each bay, `inset` from its ends. */
+  within?: { pitch: number; inset?: number }
+}
+
 export interface DesignPart {
   id: string
   /** The primitive at its natural size, at the origin, unrotated. */
@@ -29,6 +51,7 @@ export interface DesignPart {
   rot: V3
   slot: string
   rules?: { x?: Rule; y?: Rule; z?: Rule }
+  repeat?: { x?: Repeat; y?: Repeat; z?: Repeat }
   group?: string
 }
 
@@ -275,21 +298,56 @@ export function stretchMap(lo: number, hi: number, nlo: number, nhi: number, zon
   return (v) => nlo + (v - lo) * s
 }
 
+/** Where the copies of a repeated part go between `from` and `to`: their centres, and the share each has. */
+function copiesAlong(r: Repeat, from: number, to: number): { at: number[]; share: number } {
+  const count = (span: number, pitch: number, least: number) => Math.max(least, Math.round(span / pitch) || 0)
+  const bays = r.within ? count(to - from, r.within.pitch, 1) : 1
+  const bay = (to - from) / bays
+  const inset = Math.min(r.within?.inset ?? 0, bay / 2)
+  const n = count(bay - 2 * inset, r.pitch, r.min ?? 1)
+  const share = (bay - 2 * inset) / n
+  const at: number[] = []
+  for (let i = 0; i < bays; i++) {
+    const start = from + i * bay + inset
+    if (r.ends === undefined) for (let k = 0; k < n; k++) at.push(start + (k + 0.5) * share)
+    else for (let k = r.ends === true ? 0 : 1; k <= (r.ends === true ? n : n - 1); k++) at.push(start + k * share)
+  }
+  return { at, share }
+}
+
 /** The parts of a design laid out for an item of size `dims`, following each part's rules. */
-export function designParts(design: Design, dims: Dims): Part[] {
+export const designParts = (design: Design, dims: Dims): Part[] => layOut(design, dims).map((x) => x.part)
+
+/** The same, with the design's part each one comes from: a repeated part gives several. */
+export function layOut(design: Design, dims: Dims): { part: Part; from: DesignPart }[] {
   const { base } = design
   const lo: V3 = [-base.w / 2, 0, -base.d / 2]
   const hi: V3 = [base.w / 2, base.h, base.d / 2]
   const nlo: V3 = [-dims.w / 2, 0, -dims.d / 2]
   const nhi: V3 = [dims.w / 2, dims.h, dims.d / 2]
   const maps = AXES.map((axis, k) => stretchMap(lo[k]!, hi[k]!, nlo[k]!, nhi[k]!, design.zones?.[axis]))
-  return design.parts.map((p) => {
+  return design.parts.flatMap((p) => {
     const b = partBounds(p)
     const at: V3 = [...p.at]
     const size: V3 = [...p.size]
     // How much the item stretches along each of its axes, for this part.
     const stretch: V3 = [1, 1, 1]
+    let copies: V3[] | null = null
     AXES.forEach((axis, k) => {
+      const again = p.repeat?.[axis]
+      if (again) {
+        const zone = design.zones?.[axis]
+        let from = zone && again.from > zone[0] ? maps[k]!(again.from) : nlo[k]! + (again.from - lo[k]!)
+        let to = zone && again.to < zone[1] ? maps[k]!(again.to) : nhi[k]! - (hi[k]! - again.to)
+        if (to - from < (again.to - again.from) * 0.02) [from, to] = [maps[k]!(again.from), maps[k]!(again.to)]
+        const { at: places, share } = copiesAlong(again, from, to)
+        const own = b.max[k]! - b.min[k]!
+        if (again.fit && own > 1e-9) stretch[k] = Math.max(0.001, share - (copiesAlong(again, again.from, again.to).share - own)) / own
+        // Measured from the part's own origin, as for the other rules.
+        const off = p.at[k]! - (b.min[k]! + b.max[k]!) / 2
+        copies = (copies ?? [[0, 0, 0] as V3]).flatMap((c) => places.map((x) => c.map((v, i) => (i === k ? x + off : v)) as V3))
+        return
+      }
       const rule = p.rules?.[axis] && p.rules[axis] !== 'auto' ? p.rules[axis]! : autoRule(b.min[k]!, b.max[k]!, lo[k]!, hi[k]!)
       const map = maps[k]!
       if (rule === 'stretch') {
@@ -309,6 +367,18 @@ export function designParts(design: Design, dims: Dims): Part[] {
       const d = rotate(i === 0 ? [1, 0, 0] : i === 1 ? [0, 1, 0] : [0, 0, 1], p.rot)
       size[i] = p.size[i]! * Math.hypot(d[0] * stretch[0], d[1] * stretch[1], d[2] * stretch[2])
     }
-    return partToPrimitive({ ...p, at, size })
+    if (!copies) return [{ part: partToPrimitive({ ...p, at, size }), from: p }]
+    return (copies as V3[]).map((c, i) => {
+      const part = partToPrimitive({ ...p, at: at.map((v, k) => (p.repeat![AXES[k]!] ? c[k]! : v)) as V3, size })
+      // Each has a name of its own: "Post 1", "Post 2"…
+      return { part: part.shape === 'mesh' && part.name ? { ...part, name: copyName(part.name, i) } : part, from: p }
+    })
   })
+}
+
+export const copyName = (name: string, i: number) => `${name} ${i + 1}`
+/** The name and number of a copy; number 0 when the name has none. */
+export function copyOf(name: string): { name: string; copy: number } {
+  const m = /^(.*\S) (\d+)$/.exec(name)
+  return m ? { name: m[1]!, copy: Number(m[2]) } : { name, copy: 0 }
 }
