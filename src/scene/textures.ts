@@ -17,6 +17,8 @@ export interface TextureSet {
   normal?: boolean
   /** The roughness map holds roughness over its average, divided by this. */
   rough?: number
+  /** Its third channel says where the joints between tiles are. */
+  joint?: boolean
   source: string
 }
 
