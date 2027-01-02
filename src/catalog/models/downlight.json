@@ -1,0 +1,4 @@
+{"base":{"w":0.09,"d":0.09,"h":0.01},"tris":4128,"bytes":25176,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Lens","slot":"shade","box":[-0.0287,0.005,-0.0287,0.0287,0.0094,0.0287],"uv":"own"},
+  {"name":"Trim","slot":"base","box":[-0.045,0.0002,-0.045,0.045,0.01,0.045],"uv":"own"}
+]}

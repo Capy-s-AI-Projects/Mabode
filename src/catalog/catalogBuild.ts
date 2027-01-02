@@ -14,8 +14,8 @@ const TIMBER = [...WOODS, ...LACQUERS]
 const wide = { w: [0.4, 20] as [number, number], d: [0.4, 20] as [number, number] }
 
 /** Each kind is a few millimetres higher than the last, so a path can cross gravel without flicker. */
-const laid = (id: string, name: string, w: number, depth: number, h: number, finish: string, tags: string[]) =>
-  def(id, name, 'ground', d(w, depth, h), 'ground', {}, { rooms: OUT, tags: ['ground', 'garden', 'patio', 'path', 'terrace', ...tags], slots: [slot('ground', 'Surface', finish, GROUND)], resizable: wide })
+const laid = (id: string, name: string, w: number, depth: number, h: number, finish: string, tags: string[], fixed: Record<string, string> = { bed: 'soil' }) =>
+  def(id, name, 'ground', d(w, depth, h), 'ground', {}, { rooms: OUT, tags: ['ground', 'garden', 'patio', 'path', 'terrace', ...tags], slots: [slot('ground', 'Surface', finish, GROUND)], fixed, resizable: wide })
 
 export const BUILD_ITEMS: AssetDef[] = [
   // Building
@@ -44,12 +44,12 @@ export const BUILD_ITEMS: AssetDef[] = [
 
   // Ground
   laid('ground-paving', 'Paving', 4, 3, 0.01, 'ground-paving', ['paving', 'slabs', 'stone']),
-  laid('ground-decking', 'Decking', 4, 3, 0.024, 'ground-decking', ['decking', 'deck', 'boards', 'wood']),
-  laid('ground-gravel', 'Gravel', 4, 3, 0.006, 'ground-gravel', ['gravel', 'pebbles', 'drive', 'driveway']),
+  laid('ground-decking', 'Decking', 4, 3, 0.024, 'ground-decking', ['decking', 'deck', 'boards', 'wood'], { bed: 'soil', screws: 'steel' }),
+  laid('ground-gravel', 'Gravel', 4, 3, 0.006, 'ground-gravel', ['gravel', 'pebbles', 'drive', 'driveway'], { edge: 'black-metal' }),
   laid('ground-setts', 'Stone setts', 4, 3, 0.013, 'ground-setts', ['cobbles', 'setts', 'drive', 'driveway']),
   laid('ground-path', 'Garden path', 1, 4.5, 0.016, 'ground-paving', ['paving', 'walkway']),
-  def('flower-bed', 'Flower bed', 'ground', d(2, 0.9, 0.06), 'ground', { flowers: true }, { rooms: OUT, tags: ['flowers', 'bed', 'border', 'garden', 'planting'], slots: [slot('flowers', 'Flowers', 'mustard', FABRICS), S.leaves('leaf')], fixed: { ground: 'ground-bed' }, resizable: { w: [0.5, 8], d: [0.4, 4] } }),
-  def('pool', 'Swimming pool', 'ground', d(4.8, 3, 0.05), 'pool', {}, { rooms: OUT, tags: ['pool', 'swimming pool', 'water', 'pond'], slots: [slot('edge', 'Edge', 'ground-paving', GROUND)], fixed: { water: 'water' }, resizable: { w: [1, 16], d: [1, 10] } }),
+  def('flower-bed', 'Flower bed', 'ground', d(2, 0.9, 0.06), 'ground', { flowers: true }, { rooms: OUT, tags: ['flowers', 'bed', 'border', 'garden', 'planting'], slots: [slot('flowers', 'Flowers', 'mustard', FABRICS), S.leaves('leaf')], fixed: { ground: 'ground-bed', edge: 'teak' }, resizable: { w: [0.5, 8], d: [0.4, 4] } }),
+  def('pool', 'Swimming pool', 'ground', d(4.8, 3, 0.05), 'pool', {}, { rooms: OUT, tags: ['pool', 'swimming pool', 'water', 'pond'], slots: [slot('edge', 'Edge', 'ground-paving', GROUND)], fixed: { water: 'water', tiles: 'floor-tile-grey', nosing: 'concrete' }, resizable: { w: [1, 16], d: [1, 10] } }),
 
   // Garden
   def('fence-boards', 'Board fence', 'outdoor', d(3.7, 0.1, 1.8), 'fence', { style: 'boards' }, { rooms: OUT, tags: ['fence', 'garden', 'boundary', 'panel'], slots: [slot('frame', 'Finish', 'teak', TIMBER)], resizable: { w: [0.6, 20], h: [0.6, 2.4] } }),

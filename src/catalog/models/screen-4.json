@@ -1,0 +1,21 @@
+{"base":{"w":1.9,"d":0.35,"h":1.8},"tris":4672,"bytes":27728,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Hinges 1","slot":"fittings","box":[-0.4802,0.22,-0.1787,-0.4698,1.53,-0.1683],"uv":"own"},
+  {"name":"Hinges 2","slot":"fittings","box":[-0.0052,0.22,0.1683,0.0052,1.53,0.1787],"uv":"own"},
+  {"name":"Hinges 3","slot":"fittings","box":[0.4698,0.22,-0.1787,0.4802,1.53,-0.1683],"uv":"own"},
+  {"name":"Panel 1 bars","slot":"frame","box":[-0.9237,0.0945,-0.1448,-0.5013,1.7685,0.1448]},
+  {"name":"Panel 1 cloth","slot":"panel","box":[-0.9219,0.092,-0.14,-0.5031,1.771,0.14],"grain":"y"},
+  {"name":"Panel 1 posts","slot":"frame","box":[-0.9472,0,-0.161,-0.4778,1.8,0.161],"grain":"y"},
+  {"name":"Panel 1 rails","slot":"frame","box":[-0.923,0.05,-0.1444,-0.502,1.798,0.1444]},
+  {"name":"Panel 2 bars","slot":"frame","box":[-0.4487,0.0945,-0.1448,-0.0263,1.7685,0.1448]},
+  {"name":"Panel 2 cloth","slot":"panel","box":[-0.4469,0.092,-0.14,-0.0281,1.771,0.14],"grain":"y"},
+  {"name":"Panel 2 posts","slot":"frame","box":[-0.4722,0,-0.161,-0.0028,1.8,0.161],"grain":"y"},
+  {"name":"Panel 2 rails","slot":"frame","box":[-0.448,0.05,-0.1444,-0.027,1.798,0.1444]},
+  {"name":"Panel 3 bars","slot":"frame","box":[0.0263,0.0945,-0.1448,0.4487,1.7685,0.1448]},
+  {"name":"Panel 3 cloth","slot":"panel","box":[0.0281,0.092,-0.14,0.4469,1.771,0.14],"grain":"y"},
+  {"name":"Panel 3 posts","slot":"frame","box":[0.0028,0,-0.161,0.4722,1.8,0.161],"grain":"y"},
+  {"name":"Panel 3 rails","slot":"frame","box":[0.027,0.05,-0.1444,0.448,1.798,0.1444]},
+  {"name":"Panel 4 bars","slot":"frame","box":[0.5013,0.0945,-0.1448,0.9237,1.7685,0.1448]},
+  {"name":"Panel 4 cloth","slot":"panel","box":[0.5031,0.092,-0.14,0.9219,1.771,0.14],"grain":"y"},
+  {"name":"Panel 4 posts","slot":"frame","box":[0.4778,0,-0.161,0.9472,1.8,0.161],"grain":"y"},
+  {"name":"Panel 4 rails","slot":"frame","box":[0.502,0.05,-0.1444,0.923,1.798,0.1444]}
+]}

@@ -256,7 +256,8 @@ def bathtub_small(m):
     m.part('Front panel', block(-a, a, -b, -b + 0.016, 0.06, top, 0.002), 'seat', w='stretch', d='start', h='stretch', slice_w=(-0.3, 0.3))
     for name, s in (('Left panel', -1), ('Right panel', 1)):
         m.part(name, block(min(s * a, s * (a - 0.016)), max(s * a, s * (a - 0.016)), -b + 0.0165, y - 0.001, 0.06, top - 0.0006, 0.002), 'seat', w='start' if s < 0 else 'end')
-    m.part('Plinth', join(block(-a + 0.02, a - 0.02, -b + 0.02, -b + 0.035, 0, 0.0655), *[block(min(s * (a - 0.02), s * (a - 0.035)), max(s * (a - 0.02), s * (a - 0.035)), -b + 0.0355, y - 0.002, 0, 0.065) for s in (-1, 1)]), 'seat', w='stretch', slice_w=(-0.3, 0.3))
+    m.part('Back panel', block(-a + 0.0165, a - 0.0165, y - 0.022, y - 0.008, 0.002, top - 0.0006, 0.002), 'seat', w='stretch', slice_w=(-0.3, 0.3))
+    m.part('Plinth', join(block(-a + 0.02, a - 0.02, -b + 0.02, -b + 0.035, 0, 0.0655), *[block(min(s * (a - 0.02), s * (a - 0.035)), max(s * (a - 0.02), s * (a - 0.035)), -b + 0.0355, y - 0.0225, 0, 0.065) for s in (-1, 1)]), 'seat', w='stretch', slice_w=(-0.3, 0.3))
     tx = -x + 0.052
     spout = move(move(bath_spout(0.1, 0.14), rz=90), tx, 0, z + 0.0005)
     m.part('Spout', spout, 'tap', w='start', uv='own')

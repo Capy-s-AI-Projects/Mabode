@@ -1,0 +1,12 @@
+{"base":{"w":2,"d":0.9,"h":0.06},"zones":{"x":[-0.9,0.9],"z":[-0.39,0.39]},"tris":3548,"bytes":41656,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back edge","slot":"edge","box":[-1,-0.03,-0.45,1,0.06,-0.405],"rules":{"x":"stretch","y":"start","z":"start"}},
+  {"name":"Daisy flowers","slot":"flowers","box":[-0.1248,0.2234,-0.1045,0.1009,0.3536,0.1142],"rules":{"y":"start"},"repeat":{"x":{"from":-0.9,"to":0.9,"pitch":0.43},"z":{"from":-0.37,"to":0.37,"pitch":0.42}},"uv":"own"},
+  {"name":"Daisy leaves","slot":"leaves","box":[-0.1776,0.0302,-0.1959,0.1602,0.3401,0.1639],"rules":{"y":"start"},"repeat":{"x":{"from":-0.9,"to":0.9,"pitch":0.43},"z":{"from":-0.37,"to":0.37,"pitch":0.42}},"uv":"own"},
+  {"name":"Front edge","slot":"edge","box":[-1,-0.03,0.405,1,0.06,0.45],"rules":{"x":"stretch","y":"start","z":"end"}},
+  {"name":"Grass","slot":"leaves","box":[-0.4667,0.032,-0.4293,0.0868,0.2485,0.1234],"rules":{"y":"start"},"repeat":{"x":{"from":-0.9,"to":0.9,"pitch":0.95},"z":{"from":-0.37,"to":0.37,"pitch":0.9}},"uv":"own"},
+  {"name":"Left edge","slot":"edge","box":[-0.9994,-0.03,-0.4042,-0.955,0.0592,0.4042],"rules":{"x":"start","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Right edge","slot":"edge","box":[0.955,-0.03,-0.4042,0.9994,0.0592,0.4042],"rules":{"x":"end","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Soil","slot":"ground","box":[-0.959,0.018,-0.409,0.959,0.0581,0.409],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Spire stems","slot":"leaves","box":[0.1422,0.0317,-0.0063,0.3245,0.4614,0.1867],"rules":{"y":"start"},"repeat":{"x":{"from":-0.9,"to":0.9,"pitch":0.78},"z":{"from":-0.37,"to":0.37,"pitch":0.74}},"uv":"own"},
+  {"name":"Spires","slot":"flowers","box":[0.1524,0.1885,0.0155,0.2992,0.4651,0.173],"rules":{"y":"start"},"repeat":{"x":{"from":-0.9,"to":0.9,"pitch":0.78},"z":{"from":-0.37,"to":0.37,"pitch":0.74}},"uv":"own"}
+]}

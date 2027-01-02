@@ -23,11 +23,13 @@ columns, slats. The model holds ONE of them; the app lays out as many as fit, ev
 - Copies = round(span / distance), never fewer than `least`; `ends=True` gives one more, 'between' one fewer.
 - Where the part itself stands along a repeated axis does not matter; its other axes follow their rules.
 - Give a part with `fit` slice_w (or _d, _h) so its rounded ends keep their shape.
+- `grow=0.25` on a part that covers a big item (a hedge's leaves): the wanted distance grows with the item's
+  surface to that power once it is bigger than it was made, so a huge one does not draw ten times as much.
 - Keep a repeated part light: a railing 8 m long has 70 bars. A part's name must not end in a number.
 """
 
 
-def repeat(part, w=None, d=None, h=None, ends=None, fit=False, least=None, bay=None, inset=None):
+def repeat(part, w=None, d=None, h=None, ends=None, fit=False, least=None, bay=None, inset=None, grow=None):
     """Lays `part` (what m.part returned) out again along w, d or h: (from, to, wanted distance)."""
     extras = part['mabode'].to_dict()
     out = {}
@@ -43,6 +45,8 @@ def repeat(part, w=None, d=None, h=None, ends=None, fit=False, least=None, bay=N
             r['ends'] = ends
         if bay:
             r['within'] = {'pitch': float(bay), **({'inset': float(inset)} if inset else {})}
+        if grow:
+            r['grow'] = float(grow)
         out[axis] = r
     extras['repeat'] = out
     part['mabode'] = extras

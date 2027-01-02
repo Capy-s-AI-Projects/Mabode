@@ -1,15 +1,9 @@
-{"base":{"w":1.2,"d":0.05,"h":1.3},"zones":{"x":[-0.572,0.572],"y":[0.028,1.272]},"tris":6104,"bytes":25784,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":1.2,"d":0.05,"h":1.3},"zones":{"x":[-0.572,0.572],"y":[0.1055,1.1945]},"tris":1392,"bytes":12140,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Frame bottom","slot":"body","box":[-0.573,0.0005,-0.0242,0.573,0.0275,0.0242],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.5,0.5]}},
   {"name":"Frame left","slot":"body","box":[-0.5995,0,-0.025,-0.5725,1.3,0.025],"rules":{"x":"start","y":"stretch","z":"stretch"},"slice":{"y":[0.1,1.2]},"grain":"y"},
   {"name":"Frame right","slot":"body","box":[0.5725,0,-0.025,0.5995,1.3,0.025],"rules":{"x":"end","y":"stretch","z":"stretch"},"slice":{"y":[0.1,1.2]},"grain":"y"},
   {"name":"Frame top","slot":"body","box":[-0.573,1.2725,-0.0242,0.573,1.2995,0.0242],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.5,0.5]}},
-  {"name":"Louvres 1","slot":"body","box":[-0.5705,0.0305,-0.0125,-0.1922,1.2695,0.0205],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[-0.5225,-0.2402],"y":[0.1065,1.1935]}},
-  {"name":"Louvres 2","slot":"body","box":[-0.1892,0.0305,-0.0125,0.1892,1.2695,0.0205],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[-0.1412,0.1412],"y":[0.1065,1.1935]}},
-  {"name":"Louvres 3","slot":"body","box":[0.1922,0.0305,-0.0125,0.5705,1.2695,0.0205],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[0.2402,0.5225],"y":[0.1065,1.1935]}},
-  {"name":"Panel 1","slot":"body","box":[-0.5732,0.0305,-0.009,-0.1922,1.2695,0.0222],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[-0.5225,-0.2402],"y":[0.1065,1.1935]},"grain":"y"},
-  {"name":"Panel 2","slot":"body","box":[-0.1919,0.0305,-0.009,0.1892,1.2695,0.0222],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[-0.1412,0.1412],"y":[0.1065,1.1935]},"grain":"y"},
-  {"name":"Panel 3","slot":"body","box":[0.1922,0.0305,-0.009,0.5732,1.2695,0.0222],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[0.2402,0.5225],"y":[0.1065,1.1935]},"grain":"y"},
-  {"name":"Tilt rod 1","slot":"body","box":[-0.3868,0.1245,0.018,-0.3758,1.1635,0.025],"rules":{"x":"centre","y":"stretch","z":"stretch"},"grain":"y"},
-  {"name":"Tilt rod 2","slot":"body","box":[-0.0055,0.1245,0.018,0.0055,1.1635,0.025],"rules":{"x":"centre","y":"stretch","z":"stretch"},"grain":"y"},
-  {"name":"Tilt rod 3","slot":"body","box":[0.3758,0.1245,0.018,0.3868,1.1635,0.025],"rules":{"x":"centre","y":"stretch","z":"stretch"},"grain":"y"}
+  {"name":"Louvre","slot":"body","box":[-0.1457,0.6329,-0.0125,0.1457,0.6671,0.0205],"rules":{"z":"stretch"},"repeat":{"x":{"from":-0.572,"to":0.572,"pitch":0.42,"fit":true},"y":{"from":0.1055,"to":1.1945,"pitch":0.05731578947368422,"fit":true}}},
+  {"name":"Panel","slot":"body","box":[-0.1919,0.0305,-0.009,0.1892,1.2695,0.0222],"rules":{"y":"stretch","z":"stretch"},"repeat":{"x":{"from":-0.572,"to":0.572,"pitch":0.42,"fit":true}},"slice":{"x":[-0.1412,0.1412],"y":[0.1065,1.1935]},"grain":"y"},
+  {"name":"Tilt rod","slot":"body","box":[-0.0055,0.1245,0.018,0.0055,1.1635,0.025],"rules":{"y":"stretch","z":"stretch"},"repeat":{"x":{"from":-0.572,"to":0.572,"pitch":0.42}},"grain":"y"}
 ]}

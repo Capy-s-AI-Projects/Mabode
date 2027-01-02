@@ -1,0 +1,5 @@
+{"base":{"w":1,"d":0.3,"h":0.75},"tris":15756,"bytes":203764,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Grasses","slot":"leaves","box":[-0.4989,0.2506,-0.168,0.4992,0.75,0.168],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Planter","slot":"pot","box":[-0.5,0,-0.15,0.5,0.3332,0.15],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Soil","slot":"soil","box":[-0.4778,0.2965,-0.1277,0.4778,0.3127,0.1277],"rules":{"x":"stretch","y":"start","z":"stretch"}}
+]}

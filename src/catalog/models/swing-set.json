@@ -1,0 +1,21 @@
+{"base":{"w":3,"d":1.8,"h":2.1},"tris":4700,"bytes":39300,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Left back leg","slot":"frame","box":[-1.4922,-0.03,-0.8983,-1.3034,2.1073,-0.0516],"grain":"y"},
+  {"name":"Left bolts","slot":"metal","box":[-1.5034,0.4294,-0.6999,-1.3284,2.0566,0.6999]},
+  {"name":"Left brace","slot":"frame","box":[-1.3241,1.4058,-0.03,-0.7209,2.0082,0.03]},
+  {"name":"Left brace block","slot":"frame","box":[-1.375,1.375,-0.36,-1.305,1.435,0.36],"grain":"z"},
+  {"name":"Left crosspiece","slot":"frame","box":[-1.4964,0.395,-0.7593,-1.4664,0.485,0.7593],"grain":"z"},
+  {"name":"Left front leg","slot":"frame","box":[-1.4922,-0.03,0.0516,-1.3034,2.1073,0.8983],"grain":"y"},
+  {"name":"Left hooks","slot":"metal","box":[-0.7128,1.9282,-0.016,-0.2872,1.99,0.016]},
+  {"name":"Left ropes","slot":"ropes","box":[-0.7095,0.392,-0.0141,-0.2905,1.934,0.0141],"uv":"own"},
+  {"name":"Left seat","slot":"seat","box":[-0.73,0.42,-0.09,-0.27,0.448,0.09]},
+  {"name":"Right back leg","slot":"frame","box":[1.3034,-0.03,-0.8983,1.4922,2.1073,-0.0516],"grain":"y"},
+  {"name":"Right bolts","slot":"metal","box":[1.3284,0.4294,-0.6999,1.5034,2.0566,0.6999]},
+  {"name":"Right brace","slot":"frame","box":[0.7209,1.4058,-0.03,1.3241,2.0082,0.03]},
+  {"name":"Right brace block","slot":"frame","box":[1.305,1.375,-0.36,1.375,1.435,0.36],"grain":"z"},
+  {"name":"Right crosspiece","slot":"frame","box":[1.4664,0.395,-0.7593,1.4964,0.485,0.7593],"grain":"z"},
+  {"name":"Right front leg","slot":"frame","box":[1.3034,-0.03,0.0516,1.4922,2.1073,0.8983],"grain":"y"},
+  {"name":"Right hooks","slot":"metal","box":[0.2872,1.9282,-0.016,0.7128,1.99,0.016]},
+  {"name":"Right ropes","slot":"ropes","box":[0.2905,0.392,-0.0141,0.7095,1.934,0.0141],"uv":"own"},
+  {"name":"Right seat","slot":"seat","box":[0.27,0.42,-0.09,0.73,0.448,0.09]},
+  {"name":"Top beam","slot":"frame","box":[-1.49,1.99,-0.045,1.49,2.1,0.045],"rules":{"x":"stretch","y":"end"}}
+]}

@@ -11,6 +11,7 @@ import bmesh
 from casework import GAP, block, case, cup, door_pulls, drawer_pull, front, level, plinth, pull, split
 from mabode_kit import _from_bm, join, knob, move, prism, rounded_rect, shade, smooth_path, tube, turned, weighted
 from registry import item
+from repeats import repeat
 
 PLINTH = 0.1
 TOP = 0.04
@@ -64,10 +65,25 @@ def base_drawers(m, yf, z0, z1, quarters, length=0.2):
 
 def base_doors(m, yf, z0, z1, n):
     w = m.size[0]
+    if n == 2 and m.id.endswith('-120'):
+        door_pairs(m, yf, z0, z1, z1 - 0.15, 'end')
+        return
     cols = split(-w / 2, w / 2, [1] * n, edge=GAP / 2)
     for i, (a, b) in enumerate(cols):
         kitchen_front(m, f'Door {i + 1}', a, b, z0 + GAP / 2, z1 - GAP / 2, yf)
     door_pulls(m, cols, yf, z1 - 0.15, 'bar', 0.16, FRAME / 2, h='end')
+
+
+def door_pairs(m, yf, z0, z1, handle, rule):
+    """Units of two doors, as many as the length holds: about 1.2 m each, so doors stay near 60 cm wide."""
+    w = m.size[0]
+    half = w / 4 - GAP / 2
+    before = len(m.parts)
+    kitchen_front(m, 'Door', -half, half, z0 + GAP / 2, z1 - GAP / 2, yf)
+    for part in m.parts[before:]:
+        repeat(part, w=(-w / 2, w / 2, 9), least=2, bay=1.2, fit=True)
+    o = join(*[move(pull('bar', True, 0.16), s * (FRAME + GAP) / 2, yf, handle) for s in (-1, 1)])
+    repeat(m.part('Door handles', o, 'handles', d='start', h=rule), w=(-w / 2, w / 2, 1.2))
 
 
 # Floor units ---------------------------------------------------------------------------------------
@@ -249,6 +265,9 @@ def wall_unit(m, doors):
     yf = -d / 2
     case(m, -w / 2 + 0.0004, w / 2 - 0.0004, yf + FRONT + 0.0006, d / 2 - 0.001, 0, h, back=0.015)
     level(m, 'Shelf', -w / 2 + 0.019, w / 2 - 0.019, h / 2)
+    if doors == 2:
+        door_pairs(m, yf, 0, h, 0.15, 'start')
+        return
     cols = split(-w / 2, w / 2, [1] * doors, edge=GAP / 2)
     for i, (a, b) in enumerate(cols):
         kitchen_front(m, f'Door {i + 1}', a, b, GAP / 2, h - GAP / 2, yf)

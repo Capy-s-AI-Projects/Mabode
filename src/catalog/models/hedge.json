@@ -1,0 +1,8 @@
+{"base":{"w":2.4,"d":0.6,"h":1.2},"zones":{"x":[-1.1,1.1],"y":[0.1,1.1],"z":[-0.2,0.2]},"tris":2538,"bytes":42540,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back leaves","slot":"leaves","box":[-1.172,0.028,-0.3021,-0.553,0.632,-0.1553],"rules":{"z":"start"},"repeat":{"x":{"from":-1.15,"to":1.15,"pitch":0.6,"fit":true,"grow":0.25},"y":{"from":0.05,"to":1.17,"pitch":0.6,"fit":true,"grow":0.25}},"uv":"own"},
+  {"name":"Front leaves","slot":"leaves","box":[-1.172,0.028,0.1585,-0.553,0.632,0.2948],"rules":{"z":"end"},"repeat":{"x":{"from":-1.15,"to":1.15,"pitch":0.6,"fit":true,"grow":0.25},"y":{"from":0.05,"to":1.17,"pitch":0.6,"fit":true,"grow":0.25}},"uv":"own"},
+  {"name":"Heart","slot":"heart","box":[-1.13,0.001,-0.23,1.13,1.13,0.23],"repeat":{"x":{"from":-1.13,"to":1.13,"pitch":99,"fit":true},"y":{"from":0.001,"to":1.13,"pitch":99,"fit":true},"z":{"from":-0.23,"to":0.23,"pitch":99,"fit":true}}},
+  {"name":"Left leaves","slot":"leaves","box":[-1.1985,0.028,-0.272,-1.0532,0.632,0.272],"rules":{"x":"start"},"repeat":{"y":{"from":0.05,"to":1.17,"pitch":0.6,"fit":true,"grow":0.25},"z":{"from":-0.25,"to":0.25,"pitch":0.6,"fit":true,"grow":0.25}},"uv":"own"},
+  {"name":"Right leaves","slot":"leaves","box":[1.0647,0.028,-0.272,1.2079,0.632,0.272],"rules":{"x":"end"},"repeat":{"y":{"from":0.05,"to":1.17,"pitch":0.6,"fit":true,"grow":0.25},"z":{"from":-0.25,"to":0.25,"pitch":0.6,"fit":true,"grow":0.25}},"uv":"own"},
+  {"name":"Top leaves","slot":"leaves","box":[-1.172,1.053,-0.272,-0.553,1.1973,0.272],"rules":{"y":"end"},"repeat":{"x":{"from":-1.15,"to":1.15,"pitch":0.6,"fit":true,"grow":0.25},"z":{"from":-0.25,"to":0.25,"pitch":0.6,"fit":true,"grow":0.25}},"uv":"own"}
+]}

@@ -1,0 +1,18 @@
+{"base":{"w":3.2,"d":3,"h":2.4},"zones":{"x":[-0.8,0.8],"y":[0.3,1.5],"z":[-1.1,1.1]},"tris":2696,"bytes":20484,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back bolts","slot":"metal","box":[-0.0376,2.1134,-1.3575,0.0376,2.1986,-1.1425],"rules":{"y":"end","z":"start"},"repeat":{"x":{"from":-1.35,"to":1.35,"pitch":3.2,"ends":true}}},
+  {"name":"Back inner beam","slot":"frame","box":[-1.58,2.076,-1.1945,1.58,2.244,-1.1505],"rules":{"x":"stretch","y":"end","z":"start"},"slice":{"x":[-0.8,0.8]}},
+  {"name":"Back left brace","slot":"frame","box":[-1.3375,1.5824,-1.285,-0.7775,2.1226,-1.215],"rules":{"x":"start","y":"end","z":"start"}},
+  {"name":"Back outer beam","slot":"frame","box":[-1.58,2.076,-1.3495,1.58,2.244,-1.3055],"rules":{"x":"stretch","y":"end","z":"start"},"slice":{"x":[-0.8,0.8]}},
+  {"name":"Back post","slot":"frame","box":[-0.055,0.05,-1.305,0.055,2.2255,-1.195],"rules":{"y":"stretch","z":"start"},"repeat":{"x":{"from":-1.35,"to":1.35,"pitch":3.2,"ends":true}},"slice":{"y":[0.3,1.5]},"grain":"y"},
+  {"name":"Back post shoe","slot":"metal","box":[-0.075,-0.03,-1.325,0.075,0.0495,-1.175],"rules":{"y":"start","z":"start"},"repeat":{"x":{"from":-1.35,"to":1.35,"pitch":3.2,"ends":true}}},
+  {"name":"Back right brace","slot":"frame","box":[0.7775,1.5824,-1.285,1.3375,2.1226,-1.215],"rules":{"x":"end","y":"end","z":"start"}},
+  {"name":"Batten","slot":"frame","box":[-1.57,2.3645,-0.021,1.57,2.4,0.021],"rules":{"x":"stretch","y":"end"},"repeat":{"z":{"from":-1.38,"to":1.38,"pitch":0.3,"ends":true}}},
+  {"name":"Front bolts","slot":"metal","box":[-0.0376,2.1134,1.1425,0.0376,2.1986,1.3575],"rules":{"y":"end","z":"end"},"repeat":{"x":{"from":-1.35,"to":1.35,"pitch":3.2,"ends":true}}},
+  {"name":"Front inner beam","slot":"frame","box":[-1.58,2.076,1.1505,1.58,2.244,1.1945],"rules":{"x":"stretch","y":"end","z":"end"},"slice":{"x":[-0.8,0.8]}},
+  {"name":"Front left brace","slot":"frame","box":[-1.3375,1.5824,1.215,-0.7775,2.1226,1.285],"rules":{"x":"start","y":"end","z":"end"}},
+  {"name":"Front outer beam","slot":"frame","box":[-1.58,2.076,1.3055,1.58,2.244,1.3495],"rules":{"x":"stretch","y":"end","z":"end"},"slice":{"x":[-0.8,0.8]}},
+  {"name":"Front post","slot":"frame","box":[-0.055,0.05,1.195,0.055,2.2255,1.305],"rules":{"y":"stretch","z":"end"},"repeat":{"x":{"from":-1.35,"to":1.35,"pitch":3.2,"ends":true}},"slice":{"y":[0.3,1.5]},"grain":"y"},
+  {"name":"Front post shoe","slot":"metal","box":[-0.075,-0.03,1.175,0.075,0.0495,1.325],"rules":{"y":"start","z":"end"},"repeat":{"x":{"from":-1.35,"to":1.35,"pitch":3.2,"ends":true}}},
+  {"name":"Front right brace","slot":"frame","box":[0.7775,1.5824,1.215,1.3375,2.1226,1.285],"rules":{"x":"end","y":"end","z":"end"}},
+  {"name":"Rafter","slot":"frame","box":[-0.0235,2.224,-1.5,0.0235,2.364,1.5],"rules":{"y":"end","z":"stretch"},"repeat":{"x":{"from":-1.5,"to":1.5,"pitch":0.44,"ends":true}},"slice":{"z":[-1.1,1.1]},"grain":"z"}
+]}

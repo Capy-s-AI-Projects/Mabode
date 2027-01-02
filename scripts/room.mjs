@@ -36,6 +36,7 @@ try {
   mkdirSync(dirname(out), { recursive: true })
   for (const [i, v] of views.entries()) {
     await page.evaluate((view) => window.mabode.lookFrom(view), v)
+    await page.evaluate(() => window.mabode.texturesSettled())
     // The light settles over a few frames; Realistic takes longer.
     await page.waitForTimeout((i ? 500 : 3000) + (spec.realistic ? 25_000 : 0))
     const path = views.length > 1 ? out.replace(/(\.\w+)$/, `-${i + 1}$1`) : out

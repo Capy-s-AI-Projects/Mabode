@@ -1,0 +1,10 @@
+{"base":{"w":0.36,"d":0.36,"h":0.6},"tris":1964,"bytes":25644,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back leg","slot":"frame","box":[-0.0135,-0.0009,-0.176,0.0135,0.576,-0.0858],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Back peg","slot":"frame","box":[-0.0036,0.1926,-0.1561,0.0036,0.1994,-0.0991],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Left leg","slot":"frame","box":[-0.1537,-0.0009,0.0367,-0.0724,0.576,0.0922],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Left peg","slot":"frame","box":[-0.137,0.1926,0.0464,-0.084,0.1994,0.0812],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Right leg","slot":"frame","box":[0.0724,-0.0009,0.0367,0.1537,0.576,0.0922],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Right peg","slot":"frame","box":[0.084,0.1926,0.0464,0.137,0.1994,0.0812],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Shelf","slot":"frame","box":[-0.115,0.2,-0.115,0.115,0.2155,0.115],"rules":{"x":"stretch","y":"stretch","z":"stretch"}},
+  {"name":"Top","slot":"frame","box":[-0.145,0.574,-0.145,0.145,0.6,0.145],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

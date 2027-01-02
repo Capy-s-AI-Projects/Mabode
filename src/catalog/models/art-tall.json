@@ -1,0 +1,11 @@
+{"base":{"w":0.5,"d":0.025,"h":0.7},"also":["art-tall-blush"],"tris":1410,"bytes":18152,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Backing board","slot":"mat","box":[-0.235,0.015,-0.0105,0.235,0.685,-0.0085]},
+  {"name":"Bottom rail","slot":"frame","box":[-0.2499,0,-0.0125,0.2499,0.03,0.0125]},
+  {"name":"Left side","slot":"frame","box":[-0.25,0.0001,-0.0125,-0.22,0.6999,0.0125],"grain":"y"},
+  {"name":"Mat","slot":"mat","box":[-0.224,0.026,-0.0031,0.224,0.674,-0.0009]},
+  {"name":"Print","slot":"art","box":[-0.1391,0.1278,-0.0037,0.138,0.5693,-0.0037]},
+  {"name":"Print, pale ink","slot":"print-light","box":[-0.155,0.095,-0.0037,0.155,0.605,-0.0037]},
+  {"name":"Print, sand ink","slot":"print-warm","box":[-0.0696,0.2813,-0.0037,0.1436,0.5667,-0.0037]},
+  {"name":"Right side","slot":"frame","box":[0.22,0.0001,-0.0125,0.25,0.6999,0.0125],"grain":"y"},
+  {"name":"Top rail","slot":"frame","box":[-0.2499,0.67,-0.0125,0.2499,0.7,0.0125]}
+]}

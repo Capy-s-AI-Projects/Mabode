@@ -1,0 +1,6 @@
+{"base":{"w":0.28,"d":0.28,"h":0.42},"also":["plant-table-white"],"tris":7882,"bytes":71700,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Leaf stalks","slot":"stems","box":[-0.1232,0.1017,-0.1211,0.1193,0.42,0.1291],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Leaves","slot":"leaves","box":[-0.14,0.0781,-0.139,0.1328,0.4197,0.14],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Pot","slot":"pot","box":[-0.0749,0,-0.0749,0.0749,0.1347,0.0749],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Soil","slot":"soil","box":[-0.0616,0.1088,-0.0616,0.0616,0.1209,0.0616],"rules":{"x":"stretch","y":"start","z":"stretch"}}
+]}

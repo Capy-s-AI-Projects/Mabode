@@ -1,0 +1,16 @@
+{"base":{"w":1.2,"d":1.2,"h":0.35},"tris":11980,"bytes":91556,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Blade 1","slot":"blades","box":[0.1588,0.0969,-0.2006,0.5889,0.1281,0.005],"uv":"own"},
+  {"name":"Blade 2","slot":"blades","box":[-0.2006,0.0969,-0.5889,0.005,0.1281,-0.1588],"uv":"own"},
+  {"name":"Blade 3","slot":"blades","box":[-0.5889,0.0969,-0.005,-0.1588,0.1281,0.2006],"uv":"own"},
+  {"name":"Blade 4","slot":"blades","box":[-0.005,0.0969,0.1588,0.2006,0.1281,0.5889],"uv":"own"},
+  {"name":"Blade arm 1","slot":"body","box":[0.0466,0.0865,-0.0858,0.2425,0.1017,0.0029],"uv":"own"},
+  {"name":"Blade arm 2","slot":"body","box":[-0.0858,0.0865,-0.2425,0.0029,0.1017,-0.0466],"uv":"own"},
+  {"name":"Blade arm 3","slot":"body","box":[-0.2425,0.0865,-0.0029,-0.0466,0.1017,0.0858],"uv":"own"},
+  {"name":"Blade arm 4","slot":"body","box":[-0.0029,0.0865,0.0466,0.0858,0.1017,0.2425],"uv":"own"},
+  {"name":"Ceiling cup","slot":"body","box":[-0.064,0.29,-0.064,0.064,0.35,0.064],"uv":"own"},
+  {"name":"Motor","slot":"body","box":[-0.1023,0.118,-0.1023,0.1023,0.226,0.1023],"uv":"own"},
+  {"name":"Pull chain","slot":"body","box":[0.0265,0,-0.0035,0.0335,0.0415,0.0035],"uv":"own"},
+  {"name":"Rod","slot":"body","box":[-0.0125,0.2,-0.0125,0.0125,0.292,0.0125],"uv":"own"},
+  {"name":"Rotor","slot":"body","box":[-0.07,0.1,-0.07,0.07,0.1165,0.07],"uv":"own"},
+  {"name":"Switch housing","slot":"body","box":[-0.05,0.03,-0.05,0.05,0.0985,0.05],"uv":"own"}
+]}
