@@ -228,7 +228,7 @@ def pergola(m):
 PLANK = 2.08 / 11  # the boards of the 'planks' picture
 
 
-def cladding(b, edge, z0, zmax, face, lap=0.011, row=0.145):
+def cladding(b, edge, z0, zmax, face, lap=0.015, row=0.145):
     """Overlapped boards: each leans out at its lower edge. edge(z) is the wall's half width, face(u, out, z) a point."""
     n = max(1, round((zmax - z0) / row))
     step = (zmax - z0) / n
@@ -368,7 +368,7 @@ def shed(m):
 
     # Windows in the long walls: a frame, a sill, a cross of bars.
     for name, s, rule in (('Left window', -1, 'start'), ('Right window', 1, 'end')):
-        x = iw / 2 + 0.012
+        x = iw / 2 + 0.0155
         a, c, z0, z1 = -0.29, 0.29, eave * 0.52, eave * 0.52 + 0.56
 
         def put(p0, p1, q0, q1, o0, o1):
@@ -725,7 +725,7 @@ def ground_decking(m):
             for q in (0.03, ly - 0.03):
                 i = len(heads.v)
                 heads.v += [Vector((x + 0.0042 * math.cos(math.tau * a / 8), y + q + 0.0042 * math.sin(math.tau * a / 8), h + 0.0004)) for a in range(8)]
-                heads.face(list(range(i, i + 8)), [(0, 0)] * 8)
+                heads.face(list(range(i, i + 8)), [(p.x, p.y) for p in heads.v[i:]])
     grid = dict(w=(-w / 2, w / 2, 3.6), d=(-d / 2, d / 2, 0.45), fit=True)
     repeat(m.part('Boards', pictured(b, 'boards', 20), 'ground', h='start', uv='own', slice_w=(-lx / 2 + 0.02, lx / 2 - 0.02)), **grid)
     repeat(m.part('Screws', heads.build('screws'), 'screws', h='start', uv='own'), **grid)
