@@ -58,7 +58,7 @@ def _drape(x0, pw, n, top, seed, seg, rows):
             i = min(n - 1, int(s))
             e = s - i - 0.5
             # Each fold has its own depth, blending into its neighbours.
-            amp = 0.036 * (1 + 0.42 * _noise(s * 0.9, seed * 9.1, down * 0.35))
+            amp = 0.029 * (1 + 0.3 * _noise(s * 0.9, seed * 9.1, down * 0.35))
             c = math.cos(TAU * e)
             k = 0.085 + 0.04 * _noise(s * 0.6, seed * 3.3, 4 + down * 0.5)
             bx = s + k * math.sin(2 * TAU * e)
@@ -70,7 +70,7 @@ def _drape(x0, pw, n, top, seed, seg, rows):
             x, y = hx + (bx - hx) * body, hy + (by - hy) * body
             edge = min(1, s * 2, (n - s) * 2)
             x += body * 0.42 * edge * _noise(s * 0.55, down * 0.75, seed * 5.7)
-            y += body * (0.012 * _noise(s * 1.3, down * 1.1, 20 + seed) + 0.0025 * _noise(s * 5, down * 7, seed))
+            y += body * (0.007 * _noise(s * 1.3, down * 1.1, 20 + seed) + 0.0025 * _noise(s * 5, down * 7, seed))
             if z <= hem:
                 y -= 0.0022
             zz = z + (0.005 * _noise(s * 0.8, seed, 50) if zi > len(zs) - 4 else 0)
@@ -100,34 +100,37 @@ def _rings(xs, rod_z, top, r=0.0195, wire=0.0021):
     return join(*out)
 
 
-@item('curtains', 1.8, 0.14, 2.4, pleats=8, also=['curtains-velvet', 'curtains-grey'])
-@item('curtains-wide', 3.0, 0.14, 2.5, pleats=12, seg=10, also=['curtains-wide-white'])
-def curtains(m, pleats=8, seg=12, rows=31):
+@item('curtains', 1.8, 0.14, 2.4, pleats=6, seg=14, also=['curtains-velvet', 'curtains-grey'])
+@item('curtains-wide', 3.0, 0.14, 2.5, pleats=10, seg=12, also=['curtains-wide-white'])
+def curtains(m, pleats=6, seg=14, rows=31):
     w, d, h = m.size
     rod_z = h - 0.03
     top = h - 0.064
     pw = w * 0.235
     edge = 0.05
+    # Clear of a window board behind, but less than 12 cm from the wall: there the app measures the
+    # room's light, which must not be among the folds.
+    back = -0.012
     for side, seed in (('Left', 1), ('Right', 2)):
         left = side == 'Left'
         x0 = -w / 2 + edge if left else w / 2 - edge - pw
-        o = _drape(x0, pw, pleats, top, seed, seg, rows)
+        o = move(_drape(x0, pw, pleats, top, seed, seg, rows), y=back)
         m.part(f'{side} curtain', o, 'fabric', w='stretch', d='stretch', h='stretch', slice_h=(0.16, top - 0.34), uv='own')
         p = pw / pleats
-        m.part(f'{side} rings', _rings([x0 + p * (i + 0.5) for i in range(pleats)], rod_z, top), 'rod', w='stretch', d='stretch', h='end', uv='own')
+        m.part(f'{side} rings', move(_rings([x0 + p * (i + 0.5) for i in range(pleats)], rod_z, top), y=back), 'rod', w='stretch', d='stretch', h='end', uv='own')
         # The bracket sits between the last two rings, as the pole is hung in real life.
         bx = x0 + p if left else x0 + pw - p
         plate = move(turned([(0, 0), (0.021, 0), (0.021, 0.004), (0.019, 0.006), (0, 0.006)], 24), rx=90)
         move(plate, bx, d / 2, rod_z)
-        arm = tube([(bx, d / 2 - 0.005, rod_z), (bx, 0.014, rod_z)], 0.0058, 12)
+        arm = tube([(bx, d / 2 - 0.005, rod_z), (bx, back + 0.014, rod_z)], 0.0058, 12)
         cup = move(turned([(0.0128, -0.006), (0.0162, -0.006), (0.0162, 0.006), (0.0128, 0.006)], 24), ry=90)
-        move(cup, bx, 0, rod_z)
+        move(cup, bx, back, rod_z)
         m.part(f'{side} bracket', join(plate, arm, cup), 'rod', w='centre', d='stretch', h='end', uv='own')
         cap = turned([(0, 0), (0.0155, 0), (0.0172, 0.0016), (0.0172, 0.024), (0.0165, 0.0265), (0.0135, 0.028), (0, 0.0284)], 28)
         move(cap, ry=90)
-        move(cap, w / 2 - 0.0284, 0, rod_z)
+        move(cap, w / 2 - 0.0284, back, rod_z)
         m.part(f'{side} end', mirror(cap) if left else cap, 'rod', w='start' if left else 'end', d='stretch', h='end', uv='own')
-    pole = tube([(-w / 2 + 0.012, 0, rod_z), (w / 2 - 0.012, 0, rod_z)], 0.0125, 24)
+    pole = tube([(-w / 2 + 0.012, back, rod_z), (w / 2 - 0.012, back, rod_z)], 0.0125, 24)
     m.part('Pole', pole, 'rod', w='stretch', d='stretch', h='end', uv='own')
 
 
