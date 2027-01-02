@@ -207,6 +207,14 @@ describe('catalog models', () => {
   })
 })
 
+describe('a hedge', () => {
+  it('stays light at its very biggest', async () => {
+    const parts = load(await io.read(`${DIR}/hedge.glb`))
+    const tris = (dims: Dims) => laidOut('hedge', parts, dims).reduce((n, p) => n + p.index.length / 3, 0)
+    expect(tris({ w: 12, d: 1.5, h: 3 })).toBeLessThan(42_000)
+  })
+})
+
 describe('the flicker check', () => {
   const square = (name: string, x: number, y: number, up = true): Loaded => ({
     name,
