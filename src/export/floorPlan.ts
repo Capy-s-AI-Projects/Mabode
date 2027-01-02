@@ -226,8 +226,10 @@ function floorPlanPage(project: Project, level: Level, items: PlanItem[], date: 
     const size = Math.min(9, Math.max(6, Math.min(roomW, roomD) * k * 0.09))
     const name = meta?.name ?? 'Room'
     const dims = roomW * k > 70 ? `${fmt(roomW)} × ${fmt(roomD)}` : ''
-    const spot = labelSpot(r, Math.max(textWidth(name, size, true), textWidth(dims, size * 0.75)) / k, (size * 3.4) / k, [...footprints.values()], doors, items)
-    const [x, y] = P(spot)
+    const spot = labelSpot(r, Math.max(textWidth(name, size, true), textWidth(dims, size * 0.75)) / k, (size * (dims ? 3.5 : 2.5)) / k, [...footprints.values()], doors, items)
+    // The spot is the middle of all the lines together.
+    const [x, mid] = P(spot)
+    const y = mid + size * (dims ? 0.42 : -0.1)
     pdf.text(name, x, y + size * 0.5, size, { bold: true, align: 'centre' })
     pdf.text(formatArea(r.area, project.units), x, y - size * 0.75, size * 0.85, { align: 'centre', colour: '#57524c' })
     if (dims) pdf.text(dims, x, y - size * 1.85, size * 0.75, { align: 'centre', colour: GREY })

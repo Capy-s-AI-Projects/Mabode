@@ -3,7 +3,7 @@
 //   npm run readme-images -- home colours    only these: home, items, colours, kitchen, light, plan, app
 //   npm run readme-images -- --layout home   lays them out again from the pictures taken last time
 // The home in them is src/dev/showcase.ts. Needs what scripts/look.mjs needs, and `pdftoppm` (poppler) for
-// the plan. PORT chooses the dev server's port.
+// the plan. PORT chooses the dev server's port. Leave src/ alone while it runs: a change reloads the page.
 import { execFileSync, spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -101,7 +101,7 @@ async function walkTo({ page }, { p, to, fov }) {
 
 const LIVING = { p: [5.3, 7.25], to: [1.25, 5.3], fov: 55 }
 const KITCHEN = { p: [4.95, 7.35], to: [9.6, 5.35], fov: 56 }
-const TIMES = [8, 13, 18.6, 21.9]
+const TIMES = [8, 20.05, 21.9]
 const walkAt = (view, name, times) => () =>
   withHome({ realistic: true }, async (h) => {
     await h.change({ surroundings: 'garden' })
@@ -122,10 +122,10 @@ const LOOKS = {
   blue: ['#8fa9bb', '#587591', 'velvet~#28405e', 'rug-blue', 'ocean'],
 }
 
-/** Items at one scale: id, `@turn`, `:nearer`, `+gap` after it, `/slot=finish` (src/dev/gallery.ts). */
+/** Items at one scale: id, `@turn`, `:nearer`, `+gap` after it, `^up` to hang it, `/slot=finish` (src/dev/gallery.ts). */
 const ROWS = [
-  ['e9e2d6', 13.1, 'plant-fig|sofa-3-velvet@0.25|side-round:0.5+-0.1|lamp-floor-drum:-0.3|armchair-leather@-0.45|bookcase@0.2|piano-walnut@-0.25|guitar@0.3:0.4|chair-cafe@-0.6|bistro-table|coat-stand:-0.2|dresser@0.25'],
-  ['cdd5c6', 13.1, 'range-cooker@0.25|stool-bar:0.4|bathtub@0.1|plant-large|bed-queen@0.5|office-chair@0.7:0.3|exercise-bike@1.2|parasol-small+-0.6|barbecue-kettle@0.3:0.5'],
+  ['e9e2d6', 13.1, 'plant-fig|art-wide^1.45+1.1|sofa-3-velvet@0.25|side-round:0.5+-0.1|lamp-floor-drum:-0.3|pendant-dome-large^1.97+0.55/shade=black-metal|armchair-leather@-0.45|bookcase@0.2|clock-large^1.72+0.75|piano-walnut@-0.25|guitar@0.3:0.4|chair-cafe@-0.6|pendant-globe^2.1+0.35|bistro-table|coat-stand:-0.2|art-tall^1.4+0.5|dresser@0.25'],
+  ['cdd5c6', 13.1, 'cooker-hood^1.95+0.48|range-cooker@0.25|stool-bar:0.4|wall-shelf^1.35+0.85|bathtub@0.1|plant-large|chandelier^2.1+1.5|bed-queen@0.5|wall-shelves^1.5+0.35|office-chair@0.7:0.3|exercise-bike@1.2|parasol-small+-0.6|barbecue-kettle@0.3:0.5'],
 ]
 
 const TAKE = {
@@ -183,7 +183,7 @@ const TAKE = {
       }),
   ],
   kitchen: [walkAt(KITCHEN, 'kitchen', [16.5])],
-  light: [walkAt(LIVING, 'living', [TIMES[0], TIMES[2]]), walkAt(LIVING, 'living', [TIMES[1], TIMES[3]])],
+  light: [walkAt(LIVING, 'living', TIMES)],
   plan: [
     () =>
       withHome({ height: 1000, scale: 2 }, async ({ page, time, look, settle, take, place }) => {
@@ -264,15 +264,15 @@ const LAYOUT = {
   },
   async light() {
     const h = 1060
-    await finish('light', await cut(await Promise.all(TIMES.map((t) => sized(`living-${t}`, WIDTH, h))), [0.27, 0.5, 0.735].map((x) => lean(x * WIDTH, h)), WIDTH, h), WIDTH, h)
+    await finish('light', await cut(await Promise.all(TIMES.map((t) => sized(`living-${t}`, WIDTH, h))), [0.375, 0.7].map((x) => lean(x * WIDTH, h)), WIDTH, h), WIDTH, h)
   },
   async plan() {
     const h = 1130
     const top = 40
     const [a, b] = noted('plan').map(([x, y]) => [x * WIDTH, y * 1250 - top])
-    // The outer walls are the widest dark shape on the sheet: put them on the walls of the 3D picture.
+    // The outer walls are the thick dark lines on the sheet: put them on the walls of the 3D picture.
     const { data, info } = await sharp(shot('plan-drawn')).greyscale().raw().toBuffer({ resolveWithObject: true })
-    const dark = (n, m, get) => Array.from({ length: n }, (_, i) => i).filter((i) => { let c = 0; for (let j = 0; j < m; j++) if (get(i, j) < 70) c++; return c > m * 0.18 })
+    const dark = (n, m, get) => Array.from({ length: n }, (_, i) => i).filter((i) => { let c = 0; for (let j = 0; j < m; j++) if (get(i, j) < 70) c++; return c > m * 0.18 }).filter((i, n, all) => all[n + 12] === i + 12 || all[n - 12] === i - 12)
     const across = dark(info.width, info.height, (x, y) => data[y * info.width + x])
     const down = dark(info.height, info.width, (y, x) => data[y * info.width + x])
     const k = (b[0] - a[0]) / (across.at(-1) - across[0] + 1)

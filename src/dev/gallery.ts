@@ -9,7 +9,7 @@
  *   ?finishes=wood|linen                         balls and boards in finishes instead of items
  *   ?thumbs=0/2          the catalog's own pictures (first half of them), for scripts/thumbnails.mjs
  *   ?lineup=sofa-3@-0.4:0.3|lamp-cone+0.5|…       items side by side at one scale, for the readme: `@turn` in radians,
- *                        `:nearer` and `^higher` in metres, `+gap` after it; &ground=e9e2d6 &metres=12 &px=1600x400
+ *                        `:nearer` in metres, `+gap` after it; `^up` hangs it over the next item, `+along` it; &ground=e9e2d6 &metres=12 &px=1600x400
  * `document.body.dataset.done` is set when everything has been drawn.
  */
 import { AgXToneMapping, NoToneMapping, Box3, BoxGeometry, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, SphereGeometry, Vector3, WebGLRenderer } from 'three'
@@ -200,8 +200,9 @@ async function lineup(row: string) {
     const model = modelGroup(a, a.dims, overrides)
     model.rotation.y = Number(turn)
     const box = new Box3().setFromObject(model)
-    model.position.set(x - box.min.x, Number(up), Number(near))
-    if (Number(gap) > -5) x += box.max.x - box.min.x + Number(gap)
+    const hung = Number(up) > 0
+    model.position.set(hung ? x + Number(gap) : x - box.min.x, Number(up), Number(near))
+    if (!hung) x += box.max.x - box.min.x + Number(gap)
     all.add(model)
   }
   const box = new Box3().setFromObject(all)
