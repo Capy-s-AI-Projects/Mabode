@@ -261,3 +261,16 @@ On a Mac, in the desktop app (`npx tauri dev`), with a trackpad and then a mouse
 - [ ] Open `⌘K`, the `?` sheet and the designer: `Tab` stays inside, `Esc` closes, the focus goes back
 - [ ] Project menu → *Appearance* → *Dark*: every panel, menu and sheet is easy to read
 - [ ] Designer and import window: white furniture stands out from the backdrop
+
+## Furniture and materials (2027-01-02)
+
+- [ ] A living room with three velvet or leather sofas (the heaviest items), a full bookcase and two lamps:
+      turning, zooming and walking stay smooth
+- [ ] A full home of a hundred items or more: the same, and memory in Activity Monitor levels off
+- [ ] Scroll the whole Furnish drawer: each picture matches the item you get
+- [ ] Widen a wardrobe, a kitchen unit, a bookcase, a railing, a blind and a hedge: more doors, books,
+      bars, slats and leaves, nothing stretched
+- [ ] Give a sofa, a table and a rug each another material and a colour of your own
+- [ ] *Make my own version* of a chair, a bookcase and a bed: it opens looking the same, and a changed
+      part shows in the room
+- [ ] Look closely at wood, fabric, metal and mirrors by day and in the evening, with Realistic off and on
