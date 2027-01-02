@@ -1,0 +1,14 @@
+{"base":{"w":1.68,"d":2.18,"h":1.1},"also":["bed-queen-velvet"],"tris":19666,"bytes":106044,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"legs","box":[-0.7536,0,-0.9586,-0.7041,0.1135,-0.9091],"uv":"own","grain":"y"},
+  {"name":"Back right leg","slot":"legs","box":[0.7041,0,-0.9586,0.7536,0.1135,-0.9091],"uv":"own","grain":"y"},
+  {"name":"Base","slot":"frame","box":[-0.7958,0.109,-1.0074,0.7961,0.3106,1.046]},
+  {"name":"Channelled headboard","slot":"headboard","box":[-0.84,0.03,-1.09,0.84,1.1,-1.0121]},
+  {"name":"Duvet","slot":"bedding","box":[-0.8575,0.0423,-0.5394,0.8565,0.6564,1.1066]},
+  {"name":"Front left leg","slot":"legs","box":[-0.7536,0,0.9341,-0.7041,0.1135,0.9836],"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"legs","box":[0.7041,0,0.9341,0.7536,0.1135,0.9836],"uv":"own","grain":"y"},
+  {"name":"Mattress","slot":"mattress","box":[-0.7781,0.2801,-0.9831,0.7781,0.5449,1.0281]},
+  {"name":"Pillow 1","slot":"bedding","box":[-0.7304,0.533,-0.983,-0.0437,0.9687,-0.7319]},
+  {"name":"Pillow 2","slot":"bedding","box":[0.0436,0.533,-0.983,0.7326,0.9736,-0.7281]},
+  {"name":"Pillow 3","slot":"pillows","box":[-0.7177,0.533,-0.848,-0.0538,0.7771,-0.4078]},
+  {"name":"Pillow 4","slot":"pillows","box":[0.0573,0.533,-0.848,0.7218,0.773,-0.4104]}
+]}
