@@ -806,4 +806,4 @@ def ground_setts(m):
         rule = {'d' if along == 'w' else 'w': 'start' if s < 0 else 'end'}
         part = m.part(f'{name} kerb stones', pictured(b, 'kerb', 25), 'ground', h='start', uv='own', **rule)
         repeat(part, **{along: (a, c, 0.8)}, fit=True)
-    m.part('Bedding', span(-w / 2 + 0.03, w / 2 - 0.03, -d / 2 + 0.03, d / 2 - 0.03, DEEP, h - 0.0075, 0), 'bed', w='stretch', d='stretch', h='stretch')
+    m.part('Bedding', span(-w / 2 + 0.03, w / 2 - 0.03, -d / 2 + 0.03, d / 2 - 0.03, DEEP, h - 0.0105, 0), 'bed', w='stretch', d='stretch', h='stretch')

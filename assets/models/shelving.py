@@ -27,7 +27,12 @@ class Things:
                 what = 'Book pages' if slot == 'pages' else 'Book lettering' if slot == 'print' else f'{BOOK_COLOURS[slot]} books'
                 hh = h(place) if callable(h) else h
                 m.part(f'{what}, {place}', soup.object(), slot, w=rules[place], d='start', h=hh, grain='h')
+        used = set()
         for (place, name, slot, uv), objs in self.objects.items():
+            # A clay vase and a white one can share a place.
+            if (place, name) in used:
+                name = f'{name} 2'
+            used.add((place, name))
             m.part(f'{name}, {place}', join(*objs), slot, w=rules[place], d='start', h=h(place) if callable(h) else h, uv=uv)
 
     # One group on a shelf. `x` is its outer end, `side` 1 going right from there, -1 going left.

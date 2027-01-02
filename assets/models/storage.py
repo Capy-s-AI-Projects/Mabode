@@ -354,6 +354,7 @@ def pegs(m, hooks, shelves, seed, grow_w, grow_h):
             o = bag.object(60)
             strap = tube(smooth_path([(-0.034, 0, -0.012), (-0.02, 0, 0.04), (0, 0, 0.058), (0.02, 0, 0.04), (0.034, 0, -0.012)], 5), 0.0024, 7)
             m.part(f'Cloth bag {i + 1}', move(join(o, strap), x, y, zz - 0.0565), 'towel', w='centre', h='centre')
+    pots = 0
     for i, (x, z, sw, things) in enumerate(shelves):
         depth = 0.105
         mid = face - 0.0006 - depth / 2
@@ -379,7 +380,8 @@ def pegs(m, hooks, shelves, seed, grow_w, grow_h):
                 for name, o, slot in (('Plant pot', p, 'ceramic'), ('Soil', soil, 'soil'), ('Ivy', green, 'stems')):
                     m.part(f'{name} {i + 1}', move(o, *at), slot, uv='own', **rule)
             elif what == 'jar':
-                m.part(f'Small pot {i + 1}', pot([(0.022, 0), (0.033, 0.018), (0.03, 0.042), (0.024, 0.05)], 26, 0.003, at), 'ceramic', uv='own', **rule)
+                pots += 1
+                m.part(f'Small pot {pots}', pot([(0.022, 0), (0.033, 0.018), (0.03, 0.042), (0.024, 0.05)], 26, 0.003, at), 'ceramic', uv='own', **rule)
 
 
 @item('pegboard', 0.8, 0.14, 0.6)

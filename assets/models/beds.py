@@ -492,7 +492,7 @@ def bed_double_panel(m):
     def head(m, w, h, y):
         iw = w - 0.108
         yc = y - 0.021
-        m.part('Headboard panel', board(iw, 0.018, h - 0.46, (0, yc + 0.004, (h - 0.02 + 0.42) / 2), 0.002), 'frame')
+        m.part('Headboard panel', board(iw + 0.008, 0.018, h - 0.46, (0, yc + 0.004, (h - 0.02 + 0.42) / 2), 0.002), 'frame')
         m.part('Top rail', board(iw, 0.032, 0.05, (0, yc, h - 0.036), 0.006, 3), 'frame')
         m.part('Lower rail', board(iw, 0.03, 0.05, (0, yc, 0.44), 0.005, 3), 'frame')
         pw = (iw - 0.05) / 3
@@ -652,11 +652,11 @@ def bunk_bed(m):
         back = y1 - t / 2 - 0.02
         fr = y0 + t / 2 + 0.018
         ztop = z + 0.12
-        mattress(m, hw, fr, back, z - 0.01, ztop)
+        sub = Sub(m, deck)
+        mattress(sub, hw, fr, back, z - 0.01, ztop)
         hit = [upholstered(2 * hw + 0.004, back - fr, 0.13, r=0.04, bulge=0.004, at=(0, (fr + back) / 2, ztop - 0.065)), board(3, 3, 0.02, (0, yc, z + 0.045), 0)]
         # The duvet is tucked in: it only rolls over the mattress's edges.
-        duvet2 = Sub(m, deck)
-        duvet(duvet2, hw - 0.05, fr + 0.06, back - 0.42, ztop, 0.065, 0.055, hit, 20 + k, T=0.03, fold=0.22, target=4600, limit=hw - 0.002, ahead=fr + 0.012)
+        duvet(sub, hw - 0.05, fr + 0.06, back - 0.42, ztop, 0.065, 0.055, hit, 20 + k, T=0.03, fold=0.22, target=4600, limit=hw - 0.002, ahead=fr + 0.012)
         o = pillow(0.62, 0.38, 0.13, 30 + k, 1500)
         move(o, rx=14, rz=2 - 3 * k)
         move(o, 0, back - 0.22, ztop - min(v.co.z for v in o.data.vertices) - 0.01)

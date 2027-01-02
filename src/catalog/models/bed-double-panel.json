@@ -3,7 +3,7 @@
   {"name":"Foot rail","slot":"frame","box":[-0.684,0.131,0.959,0.684,0.301,0.985]},
   {"name":"Front left leg","slot":"legs","box":[-0.714,0,0.944,-0.658,0.312,1],"grain":"y"},
   {"name":"Front right leg","slot":"legs","box":[0.658,0,0.944,0.714,0.312,1],"grain":"y"},
-  {"name":"Headboard panel","slot":"frame","box":[-0.686,0.43,-1.032,0.686,1.02,-1.014]},
+  {"name":"Headboard panel","slot":"frame","box":[-0.69,0.43,-1.032,0.69,1.02,-1.014]},
   {"name":"Left head post","slot":"frame","box":[-0.74,0,-1.04,-0.684,1.05,-1],"grain":"y"},
   {"name":"Left rail","slot":"frame","box":[-0.709,0.13,-1.01,-0.683,0.3,0.96],"grain":"z"},
   {"name":"Lower rail","slot":"frame","box":[-0.686,0.415,-1.034,0.686,0.465,-1.004]},
