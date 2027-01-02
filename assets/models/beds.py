@@ -143,7 +143,7 @@ def duvet(m, hw, front, head, top, drop, foot, colliders, seed=0, T=0.034, fold=
     # Where it hangs, and most at the foot's corners, the folds of a filled duvet are wide and round.
     hang = np.clip((top + 0.005 - P[..., 2]) / 0.06, 0, 1)
     corner = hang * np.clip(1 - np.hypot(np.abs(P[..., 0]) - hw, P[..., 1] - front) / 0.3, 0, 1)
-    for weight, times in ((hang * 0.8, 4), (np.clip(corner * 3, 0, 1), 16)):
+    for weight, times in ((hang * 0.8, 4), (np.clip(corner * 3, 0, 1), 36)):
         weight = smooth_grid(weight[..., None], 4)
         P = P * (1 - weight) + smooth_grid(P, times) * weight
     N = normals(P)
@@ -151,6 +151,10 @@ def duvet(m, hw, front, head, top, drop, foot, colliders, seed=0, T=0.034, fold=
         N = -N
     flat = np.clip((N[..., 2] - 0.2) / 0.6, 0, 1)
     puff = T * (0.62 + 0.38 * flat) * (1 + 0.3 * wobble(P, 0.3, seed + 9))
+    # Slept-in creases: soft ridges that wander across the top and fade out down the sides.
+    way = P * np.array([1.5, 0.75, 0.6]) + 0.1 * wobble(P, 0.4, seed + 2)[..., None]
+    ridge = np.clip(1 - np.abs(wobble(way, 0.3, seed + 4)) * 5, 0, 1) ** 2 * np.clip(wobble(P, 0.45, seed + 6) * 2.5 + 0.5, 0, 1)
+    P = P + N * (0.011 * ridge * (0.35 + 0.65 * flat))[..., None]
     jf = round(fold / cell)
     main = P + N * (puff / 2)[..., None]
     if jf:
@@ -234,7 +238,7 @@ def pillow(w, d, h, seed=0, target=1450):
         if all(vs[i].index in seam for i in e.vertices):
             near.setdefault(e.vertices[0], []).append(e.vertices[1])
             near.setdefault(e.vertices[1], []).append(e.vertices[0])
-    for _ in range(14):
+    for _ in range(50):
         new = {i: (vs[i].co * 2 + vs[n[0]].co + vs[n[1]].co) / 4 for i, n in near.items() if len(n) == 2}
         for i, c in new.items():
             vs[i].co = c
@@ -337,7 +341,7 @@ def wood_frame(m, w, d, leg_h, rail_top, hw, posts=True, slot='frame', legs='fra
         m.part(name, board(t, rear - 0.03 - fy - 0.03, rh, (s * (hw + 0.022), (rear - 0.03 + fy + 0.03) / 2, z), 0.004, 3), slot, grain='d')
     m.part('Foot rail', board(2 * hw + 0.02, t, rh, (0, fy + 0.018, z + 0.001), 0.004, 3), slot)
     for name, s in (('Front left leg', -1), ('Front right leg', 1)):
-        o = prism(rounded_rect(0.056, 0.056, 0.012, 4), (foot_h or rail_top) + 0.012, bevel=0.005, segments=3)
+        o = prism(rounded_rect(0.056, 0.056, 0.012, 4), (foot_h or rail_top) - 0.003, bevel=0.005, segments=3)
         m.part(name, move(o, s * (hw + 0.012), fy + 0.018, 0), legs, grain='h')
     m.part('Mattress base', board(2 * hw - 0.01, rear - fy - 0.12, 0.02, (0, (rear + fy) / 2, leg_h + 0.05), 0), slot)
 
@@ -492,7 +496,7 @@ def bed_double_panel(m):
     def head(m, w, h, y):
         iw = w - 0.108
         yc = y - 0.021
-        m.part('Headboard panel', board(iw, 0.018, h - 0.46, (0, yc + 0.004, (h - 0.02 + 0.42) / 2), 0.002), 'frame')
+        m.part('Headboard panel', board(iw - 0.003, 0.018, h - 0.46, (0, yc + 0.004, (h - 0.02 + 0.42) / 2), 0.002), 'frame')
         m.part('Top rail', board(iw, 0.032, 0.05, (0, yc, h - 0.036), 0.006, 3), 'frame')
         m.part('Lower rail', board(iw, 0.03, 0.05, (0, yc, 0.44), 0.005, 3), 'frame')
         pw = (iw - 0.05) / 3
@@ -652,7 +656,7 @@ def bunk_bed(m):
         back = y1 - t / 2 - 0.02
         fr = y0 + t / 2 + 0.018
         ztop = z + 0.12
-        mattress(m, hw, fr, back, z - 0.01, ztop)
+        mattress(Sub(m, deck), hw, fr, back, z - 0.01, ztop)
         hit = [upholstered(2 * hw + 0.004, back - fr, 0.13, r=0.04, bulge=0.004, at=(0, (fr + back) / 2, ztop - 0.065)), board(3, 3, 0.02, (0, yc, z + 0.045), 0)]
         # The duvet is tucked in: it only rolls over the mattress's edges.
         duvet2 = Sub(m, deck)

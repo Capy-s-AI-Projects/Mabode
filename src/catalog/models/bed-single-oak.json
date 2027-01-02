@@ -1,5 +1,5 @@
-{"base":{"w":0.98,"d":2.08,"h":0.95},"tris":18003,"bytes":97400,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
-  {"name":"Duvet","slot":"bedding","box":[-0.5087,0.1808,-0.5369,0.5076,0.6465,1.0537]},
+{"base":{"w":0.98,"d":2.08,"h":0.95},"tris":18000,"bytes":97612,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Duvet","slot":"bedding","box":[-0.5085,0.1801,-0.5369,0.5077,0.6465,1.0517]},
   {"name":"Foot rail","slot":"frame","box":[-0.434,0.131,0.959,0.434,0.301,0.985]},
   {"name":"Front left leg","slot":"frame","box":[-0.464,0,0.944,-0.408,0.312,1],"grain":"y"},
   {"name":"Front right leg","slot":"frame","box":[0.408,0,0.944,0.464,0.312,1],"grain":"y"},
@@ -8,7 +8,7 @@
   {"name":"Lower rail","slot":"frame","box":[-0.436,0.41,-1.032,0.436,0.47,-1.006]},
   {"name":"Mattress","slot":"mattress","box":[-0.4241,0.1799,-0.9829,0.4241,0.5301,0.9549]},
   {"name":"Mattress base","slot":"frame","box":[-0.419,0.17,-0.98,0.419,0.19,0.93]},
-  {"name":"Pillow 1","slot":"pillows","box":[-0.3724,0.518,-0.983,0.3718,0.7417,-0.5405]},
+  {"name":"Pillow 1","slot":"pillows","box":[-0.3692,0.518,-0.983,0.369,0.7416,-0.5441]},
   {"name":"Right head post","slot":"frame","box":[0.434,0,-1.04,0.49,0.95,-1],"grain":"y"},
   {"name":"Right rail","slot":"frame","box":[0.433,0.13,-1.01,0.459,0.3,0.96],"grain":"z"},
   {"name":"Spindle 1","slot":"frame","box":[-0.3981,0.465,-1.0292,-0.3771,0.85,-1.0088],"uv":"own","grain":"y"},
@@ -20,7 +20,7 @@
   {"name":"Spindle 7","slot":"frame","box":[0.1833,0.465,-1.0292,0.2043,0.85,-1.0088],"uv":"own","grain":"y"},
   {"name":"Spindle 8","slot":"frame","box":[0.2802,0.465,-1.0292,0.3012,0.85,-1.0088],"uv":"own","grain":"y"},
   {"name":"Spindle 9","slot":"frame","box":[0.3771,0.465,-1.0292,0.3981,0.85,-1.0088],"uv":"own","grain":"y"},
-  {"name":"Throw","slot":"throw","box":[-0.4976,0.3046,0.3022,0.5058,0.5993,0.8003]},
-  {"name":"Throw fringe","slot":"throw","box":[-0.4985,0.2383,0.2997,0.5065,0.3195,0.7855],"uv":"own"},
+  {"name":"Throw","slot":"throw","box":[-0.4977,0.305,0.3022,0.5061,0.6026,0.8001]},
+  {"name":"Throw fringe","slot":"throw","box":[-0.4985,0.2384,0.2997,0.5067,0.3195,0.7839],"uv":"own"},
   {"name":"Top rail","slot":"frame","box":[-0.436,0.8475,-1.034,0.436,0.9225,-1.004]}
 ]}
