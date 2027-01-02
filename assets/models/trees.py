@@ -146,7 +146,7 @@ def conifer(m):
     parts(m, *fit([leaves.build(soft=0.5), wood.build('wood')], w, d, h, 0))
 
 
-def foliage(a, b, n, out, seed, size=0.088, deep=0.055):
+def foliage(a, b, n, out, seed, size=0.096, deep=0.055):
     """A square of clipped leaves a x b, on the ground plane facing up, before it is turned to face `out`."""
     rnd = random.Random(seed)
     leaves = Bunch()
@@ -154,19 +154,32 @@ def foliage(a, b, n, out, seed, size=0.088, deep=0.055):
     e1 = Vector((1, 0, 0)) if abs(out[0]) < 0.5 else Vector((0, 1, 0))
     e2 = Vector(out).cross(e1)
     side = math.ceil(math.sqrt(n))
-    for k in range(n):
+    for k in range(2 * n):
+        # First the outer leaves, then a second layer behind them made of the plainest shape there is.
+        behind = k >= n
         # A jittered grid: no bare patches and no rows.
-        u = ((k % side) + rnd.random()) / side - 0.5
-        v = ((k // side) + rnd.random()) / math.ceil(n / side) - 0.5
-        q = rnd.random() ** 1.6
+        rows = math.ceil(n / side)
+        # The second layer stands half a step aside, behind the gaps of the first.
+        u = ((k % n % side + 0.5 * behind + 0.14 + 0.72 * rnd.random()) / side) % 1 - 0.5
+        v = ((k % n // side + 0.5 * behind + 0.14 + 0.72 * rnd.random()) / rows) % 1 - 0.5
+        q = 0.5 + 0.5 * rnd.random() if behind else 0.5 * rnd.random()
         p = e1 * (u * a) + e2 * (v * b) - Vector(out) * (0.008 + deep * q)
-        L = size * rnd.uniform(0.72, 1.2)
+        first = len(leaves.v)
+        L = size * rnd.uniform(0.8, 1.2) * (1.28 if behind else 1)
         # Mostly lying along the face, tips lifting out of it and upwards.
         flat = rnd.uniform(0, math.tau)
-        way = (e1 * math.cos(flat) + e2 * math.sin(flat) + Vector(out) * rnd.uniform(-0.15, 0.55) + UP * 0.35 * (1 - abs(out[2]))).normalized()
+        way = (e1 * math.cos(flat) + e2 * math.sin(flat) + Vector(out) * rnd.uniform(-0.15, 0.1 if behind else 0.55) + UP * 0.35 * (1 - abs(out[2]))).normalized()
         p = p - way * L * 0.5
-        look = Vector(out) + UP * 0.3 + e1 * rnd.uniform(-0.55, 0.55) + e2 * rnd.uniform(-0.55, 0.55)
-        leaves.leaf(frame(p, way, look), L, L * 0.58, HEX, rows=3, half=0, droop=rnd.uniform(0.3, 1.0), fold=0, soft=p - Vector(out) * 0.5)
+        tip = 0.2 if behind else 0.55
+        look = Vector(out) + UP * 0.3 + e1 * rnd.uniform(-tip, tip) + e2 * rnd.uniform(-tip, tip)
+        leaves.leaf(frame(p, way, look), L, L * (0.86 if behind else 0.60), HEX, rows=2 if behind else 3, half=0, droop=rnd.uniform(0.3, 1.0), fold=0, soft=p - Vector(out) * 0.5)
+        # A leaf reaches only a little over the square's edge, or big squares would stick out of the hedge.
+        own = leaves.v[first:]
+        for e, half in ((e1, a / 2 + 0.022), (e2, b / 2 + 0.022)):
+            lo, hi = min(q.dot(e) for q in own), max(q.dot(e) for q in own)
+            shift = e * (max(0, -half - lo) - max(0, hi - half))
+            for q in own:
+                q += shift
     return leaves.build('leaves', soft=0.45)
 
 
@@ -179,18 +192,19 @@ def hedge(m):
     # One copy that fills its span: it stays as far inside the leaves at every size.
     heart = m.part('Heart', board(w - 2 * s, d - 2 * s, h - s - 0.001, (0, 0, (h - s + 0.001) / 2), 0.02, 2), 'heart')
     repeat(heart, w=(-w / 2 + s, w / 2 - s, 99), d=(-d / 2 + s, d / 2 - s, 99), h=(0.001, h - s, 99), fit=True)
-    e = 0.02
-    along_w, along_d, up = (-w / 2 + e, w / 2 - e, 0.6), (-d / 2 + e, d / 2 - e, 0.6), (0.042, h - 0.015, 0.6)
-    each = 178
-    cw, cd, ch = (w - 2 * e) / 4, d - 2 * e, (h - 0.057) / 2
+    e = 0.05
+    along_w, along_d, up = (-w / 2 + e, w / 2 - e, 0.6), (-d / 2 + e, d / 2 - e, 0.6), (0.05, h - 0.03, 0.6)
+    each = 81
+    cw, cd, ch = (w - 2 * e) / 4, d - 2 * e, (h - 0.08) / 2
 
     def put(name, o, x, y, z, wall, **span):
         for v in o.data.vertices:
             v.co += Vector((x, y, z))
-        repeat(m.part(name, o, 'leaves', uv='own', **wall), fit=True, **span)
+            v.co.z = max(0.002, v.co.z)
+        repeat(m.part(name, o, 'leaves', uv='own', **wall), fit=True, grow=0.25, **span)
 
-    put('Front leaves', foliage(cw, ch, each, (0, -1, 0), 1), -w / 2 + e + cw / 2, -d / 2, 0.042 + ch / 2, dict(d='start'), w=along_w, h=up)
-    put('Back leaves', foliage(cw, ch, each, (0, 1, 0), 2), -w / 2 + e + cw / 2, d / 2, 0.042 + ch / 2, dict(d='end'), w=along_w, h=up)
-    put('Left leaves', foliage(cd, ch, each, (-1, 0, 0), 3), -w / 2, 0, 0.042 + ch / 2, dict(w='start'), d=along_d, h=up)
-    put('Right leaves', foliage(cd, ch, each, (1, 0, 0), 4), w / 2, 0, 0.042 + ch / 2, dict(w='end'), d=along_d, h=up)
+    put('Front leaves', foliage(cw, ch, each, (0, -1, 0), 1), -w / 2 + e + cw / 2, -d / 2, 0.05 + ch / 2, dict(d='start'), w=along_w, h=up)
+    put('Back leaves', foliage(cw, ch, each, (0, 1, 0), 2), -w / 2 + e + cw / 2, d / 2, 0.05 + ch / 2, dict(d='end'), w=along_w, h=up)
+    put('Left leaves', foliage(cd, ch, each, (-1, 0, 0), 3), -w / 2, 0, 0.05 + ch / 2, dict(w='start'), d=along_d, h=up)
+    put('Right leaves', foliage(cd, ch, each, (1, 0, 0), 4), w / 2, 0, 0.05 + ch / 2, dict(w='end'), d=along_d, h=up)
     put('Top leaves', foliage(cw, cd, each, (0, 0, 1), 5), -w / 2 + e + cw / 2, 0, h, dict(h='end'), w=along_w, d=along_d)
