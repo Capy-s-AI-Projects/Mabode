@@ -1,9 +1,9 @@
-{"base":{"w":1.68,"d":2.18,"h":1.1},"also":["bed-queen-velvet"],"tris":19649,"bytes":106116,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":1.68,"d":2.18,"h":1.1},"also":["bed-queen-velvet"],"tris":19649,"bytes":105972,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back left leg","slot":"legs","box":[-0.7536,0,-0.9586,-0.7041,0.1135,-0.9091],"uv":"own","grain":"y"},
   {"name":"Back right leg","slot":"legs","box":[0.7041,0,-0.9586,0.7536,0.1135,-0.9091],"uv":"own","grain":"y"},
   {"name":"Base","slot":"frame","box":[-0.7958,0.109,-1.0074,0.7961,0.3106,1.046]},
   {"name":"Channelled headboard","slot":"headboard","box":[-0.84,0.03,-1.09,0.84,1.1,-1.0121]},
-  {"name":"Duvet","slot":"bedding","box":[-0.8577,0.042,-0.5394,0.8567,0.6656,1.1047]},
+  {"name":"Duvet","slot":"bedding","box":[-0.8577,0.0429,-0.5394,0.8563,0.6656,1.1044]},
   {"name":"Front left leg","slot":"legs","box":[-0.7536,0,0.9341,-0.7041,0.1135,0.9836],"uv":"own","grain":"y"},
   {"name":"Front right leg","slot":"legs","box":[0.7041,0,0.9341,0.7536,0.1135,0.9836],"uv":"own","grain":"y"},
   {"name":"Mattress","slot":"mattress","box":[-0.7781,0.2801,-0.9831,0.7781,0.5449,1.0281]},

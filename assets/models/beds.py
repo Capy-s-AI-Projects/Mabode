@@ -110,7 +110,7 @@ def thick(name, M, T, plus, minus, target, edge=0.05, cell=0.024):
     return shade(o, 180)
 
 
-def duvet(m, hw, front, head, top, drop, foot, colliders, seed=0, T=0.034, fold=0.3, target=8200, throw=None, limit=None, ahead=None):
+def duvet(m, hw, front, head, top, drop, foot, colliders, seed=0, T=0.034, fold=0.3, target=8200, throw=None, limit=None, ahead=None, clear=None):
     """
     Lies on a mattress of half width `hw` from `head` (its turned-back edge) to the foot, `front`,
     and hangs down `drop` at the sides and `foot` at the end. `throw` = (from, to) metres from the foot.
@@ -146,6 +146,16 @@ def duvet(m, hw, front, head, top, drop, foot, colliders, seed=0, T=0.034, fold=
     for weight, times in ((hang * 0.8, 4), (np.clip(corner * 3, 0, 1), 36)):
         weight = smooth_grid(weight[..., None], 4)
         P = P * (1 - weight) + smooth_grid(P, times) * weight
+    if clear:
+        # The frame and its corner posts stay covered where the smoothing drew the cloth in.
+        rw, rf, rt = clear
+        for _ in range(3):
+            px, py = rw - np.abs(P[..., 0]), P[..., 1] - rf
+            into = (px > 0) & (py > 0) & (P[..., 2] < rt) & (P[..., 1] < 0)
+            P[..., 0] = np.where(into & (px <= py), np.sign(P[..., 0]) * rw, P[..., 0])
+            P[..., 1] = np.where(into & (px > py), rf, P[..., 1])
+            soft = smooth_grid(into[..., None].astype(float), 3)
+            P = P * (1 - soft) + smooth_grid(P, 2) * soft
     N = normals(P)
     if N[ny // 3, nx // 2, 2] < 0:
         N = -N
@@ -365,7 +375,7 @@ def dress(m, hw, front, wall, z0, top, drop, foot, seed=0, throw=None, rail=None
     if rail:
         rw, rf, rt = rail
         hits.append(board(2 * rw, back - rf, rt - 0.02, (0, (rf + back) / 2, rt / 2), 0.015, 3))
-    duvet(m, hw, front, wall - uncovered, top, drop, foot, hits, seed, throw=throw, limit=limit, target=target, T=T, fold=fold, ahead=-m.size[1] / 2 + 0.005)
+    duvet(m, hw, front, wall - uncovered, top, drop, foot, hits, seed, throw=throw, limit=limit, target=target, T=T, fold=fold, ahead=-m.size[1] / 2 + 0.005, clear=rail and (rail[0] + 0.01, rail[1] - 0.016, rail[2] + 0.02))
     pillows(m, hw, wall, top, seed * 10, rows, size)
 
 

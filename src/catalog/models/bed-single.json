@@ -1,8 +1,8 @@
-{"base":{"w":0.98,"d":2.08,"h":0.95},"tris":15677,"bytes":79332,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
-  {"name":"Duvet","slot":"bedding","box":[-0.5103,0.1759,-0.5357,0.5069,0.6353,1.049]},
+{"base":{"w":0.98,"d":2.08,"h":0.95},"tris":15677,"bytes":80204,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Duvet","slot":"bedding","box":[-0.5103,0.1759,-0.5357,0.5073,0.6353,1.0492]},
   {"name":"Foot rail","slot":"frame","box":[-0.434,0.131,0.959,0.434,0.301,0.985]},
-  {"name":"Front left leg","slot":"frame","box":[-0.464,0,0.944,-0.408,0.312,1],"grain":"y"},
-  {"name":"Front right leg","slot":"frame","box":[0.408,0,0.944,0.464,0.312,1],"grain":"y"},
+  {"name":"Front left leg","slot":"frame","box":[-0.464,0,0.944,-0.408,0.297,1],"grain":"y"},
+  {"name":"Front right leg","slot":"frame","box":[0.408,0,0.944,0.464,0.297,1],"grain":"y"},
   {"name":"Headboard plank 1","slot":"frame","box":[-0.436,0.402,-1.03,0.436,0.5242,-1.008]},
   {"name":"Headboard plank 2","slot":"frame","box":[-0.436,0.5283,-1.03,0.436,0.6505,-1.008]},
   {"name":"Headboard plank 3","slot":"frame","box":[-0.436,0.6545,-1.03,0.436,0.7767,-1.008]},

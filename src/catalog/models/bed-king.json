@@ -1,8 +1,8 @@
-{"base":{"w":1.88,"d":2.18,"h":1.1},"tris":22861,"bytes":130632,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
-  {"name":"Duvet","slot":"bedding","box":[-0.962,0.1765,-0.5896,0.9581,0.6382,1.0946]},
+{"base":{"w":1.88,"d":2.18,"h":1.1},"tris":22862,"bytes":130060,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Duvet","slot":"bedding","box":[-0.962,0.1762,-0.5896,0.9581,0.6382,1.0946]},
   {"name":"Foot rail","slot":"frame","box":[-0.884,0.131,1.009,0.884,0.301,1.035]},
-  {"name":"Front left leg","slot":"legs","box":[-0.914,0,0.994,-0.858,0.312,1.05],"grain":"y"},
-  {"name":"Front right leg","slot":"legs","box":[0.858,0,0.994,0.914,0.312,1.05],"grain":"y"},
+  {"name":"Front left leg","slot":"legs","box":[-0.914,0,0.994,-0.858,0.297,1.05],"grain":"y"},
+  {"name":"Front right leg","slot":"legs","box":[0.858,0,0.994,0.914,0.297,1.05],"grain":"y"},
   {"name":"Left head post","slot":"frame","box":[-0.94,0,-1.09,-0.884,1.1,-1.05],"grain":"y"},
   {"name":"Left rail","slot":"frame","box":[-0.909,0.13,-1.06,-0.883,0.3,1.01],"grain":"z"},
   {"name":"Lower rail","slot":"frame","box":[-0.886,0.455,-1.081,0.886,0.545,-1.057]},
@@ -27,7 +27,7 @@
   {"name":"Slat 11","slot":"frame","box":[0.5142,0.53,-1.0755,0.5762,0.98,-1.0625],"grain":"y"},
   {"name":"Slat 12","slot":"frame","box":[0.6505,0.53,-1.0755,0.7125,0.98,-1.0625],"grain":"y"},
   {"name":"Slat 13","slot":"frame","box":[0.7868,0.53,-1.0755,0.8488,0.98,-1.0625],"grain":"y"},
-  {"name":"Throw","slot":"throw","box":[-0.9544,0.2787,0.327,0.9547,0.6045,0.8346]},
-  {"name":"Throw fringe","slot":"throw","box":[-0.955,0.2146,0.3246,0.9554,0.2973,0.8123],"uv":"own"},
+  {"name":"Throw","slot":"throw","box":[-0.9577,0.2759,0.3269,0.9573,0.6045,0.8346]},
+  {"name":"Throw fringe","slot":"throw","box":[-0.9581,0.2114,0.3244,0.9585,0.2917,0.8123],"uv":"own"},
   {"name":"Top rail","slot":"frame","box":[-0.886,0.9675,-1.082,0.886,1.0805,-1.056]}
 ]}

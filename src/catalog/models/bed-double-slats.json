@@ -1,8 +1,8 @@
-{"base":{"w":1.48,"d":2.08,"h":1.05},"tris":20054,"bytes":107788,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":1.48,"d":2.08,"h":1.05},"tris":20053,"bytes":107888,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Duvet","slot":"bedding","box":[-0.7585,0.1718,-0.51,0.7581,0.6456,1.0455]},
   {"name":"Foot rail","slot":"frame","box":[-0.684,0.131,0.959,0.684,0.301,0.985]},
-  {"name":"Front left leg","slot":"legs","box":[-0.714,0,0.944,-0.658,0.312,1],"grain":"y"},
-  {"name":"Front right leg","slot":"legs","box":[0.658,0,0.944,0.714,0.312,1],"grain":"y"},
+  {"name":"Front left leg","slot":"legs","box":[-0.714,0,0.944,-0.658,0.297,1],"grain":"y"},
+  {"name":"Front right leg","slot":"legs","box":[0.658,0,0.944,0.714,0.297,1],"grain":"y"},
   {"name":"Headboard slat 1","slot":"frame","box":[-0.686,0.4225,-1.029,0.686,0.5275,-1.009]},
   {"name":"Headboard slat 2","slot":"frame","box":[-0.686,0.5925,-1.029,0.686,0.6975,-1.009]},
   {"name":"Headboard slat 3","slot":"frame","box":[-0.686,0.7625,-1.029,0.686,0.8675,-1.009]},
