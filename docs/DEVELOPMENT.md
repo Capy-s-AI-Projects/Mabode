@@ -46,7 +46,8 @@ scanned or generated texture sets (`public/textures/`, `src/scene/textures.ts`),
 by code on top; all of them come with the app.
 Ids, slots and sizes in `src/catalog/released.json` are in people's saved homes, so a test checks that
 none goes missing. The pictures in the Furnish drawer are files (`public/thumbs/`): run
-`npm run thumbnails` after changing how an item looks. On desktop the manifest is synced
+`npm run thumbnails` after changing how an item looks. The readme's pictures come from the app too: `npm run readme-images` takes them again
+(`scripts/readme-images.mjs`, in the home from `src/dev/showcase.ts`). On desktop the manifest is synced
 into `library/index.sqlite` in app data (full-text search, favourites, recently used); the browser
 build runs the same search rules in memory.
 

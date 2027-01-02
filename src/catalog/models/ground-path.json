@@ -1,4 +1,4 @@
-{"base":{"w":1,"d":4.5,"h":0.016},"tris":192,"bytes":10136,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":1,"d":4.5,"h":0.016},"tris":192,"bytes":10108,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Bedding","slot":"bed","box":[-0.47,-0.03,-2.22,0.47,0.008,2.22],"rules":{"x":"stretch","y":"stretch","z":"stretch"}},
   {"name":"Left edging stones","slot":"ground","box":[-0.4995,-0.03,-0.279,-0.4,0.0159,0.2793],"rules":{"x":"start","y":"stretch"},"repeat":{"z":{"from":-2.25,"to":2.25,"pitch":0.6,"fit":true}},"uv":"own"},
   {"name":"Right edging stones","slot":"ground","box":[0.4003,-0.03,-0.2799,0.4998,0.0165,0.28],"rules":{"x":"end","y":"stretch"},"repeat":{"z":{"from":-2.25,"to":2.25,"pitch":0.6,"fit":true}},"uv":"own"},

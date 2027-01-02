@@ -68,11 +68,21 @@ def stone(b, x0, x1, y0, y1, z0, z1, rect, c=0.003, tilt=(0, 0), turn=False, ske
     u0, v0, u1, v1 = rect
     at = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)] if not turn else [(u0, v1), (u0, v0), (u1, v0), (u1, v1)]
     b.face([k + 8, k + 9, k + 10, k + 11], at)
+    mu, mv = (u0 + u1) / 2, (v0 + v1) / 2
+
+    def inward(p, q, along_u, far):
+        """The picture's edge moved into it by `far` metres, so a side shows as much of it as it is high."""
+        if along_u:
+            return p, q + math.copysign(min(far, abs(mv - q)), mv - q)
+        return p + math.copysign(min(far, abs(mu - p)), mu - p), q
+
     for i in range(4):
         n = (i + 1) % 4
-        inner = [(p * 0.96 + (u0 + u1) * 0.02, q * 0.96 + (v0 + v1) * 0.02) for p, q in (at[i], at[n])]
-        b.face([k + 4 + i, k + 4 + n, k + 8 + n, k + 8 + i], [at[i], at[n], inner[1], inner[0]])
-        b.face([k + i, k + n, k + 4 + n, k + 4 + i], [inner[0], inner[1], at[n], at[i]])
+        along_u = abs(at[i][1] - at[n][1]) < 1e-9
+        rim = [inward(*o, along_u, c) for o in (at[i], at[n])]
+        low = [inward(*o, along_u, z1 - c - z0) for o in (at[i], at[n])]
+        b.face([k + 4 + i, k + 4 + n, k + 8 + n, k + 8 + i], [at[i], at[n], rim[1], rim[0]])
+        b.face([k + i, k + n, k + 4 + n, k + 4 + i], [low[0], low[1], at[n], at[i]])
 
 
 def pictured(b, name, smooth=20):
