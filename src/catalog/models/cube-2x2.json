@@ -1,4 +1,4 @@
-{"base":{"w":0.78,"d":0.39,"h":0.78},"tris":11928,"bytes":117896,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":0.78,"d":0.39,"h":0.78},"tris":11928,"bytes":117804,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back panel","slot":"body","box":[-0.355,0.035,-0.19,0.355,0.745,-0.186],"rules":{"x":"stretch","y":"stretch"}},
   {"name":"Basket 1","slot":"baskets","box":[-0.3451,0.0366,-0.1661,-0.0189,0.3338,0.1741],"rules":{"x":"centre","y":"centre"},"uv":"own"},
   {"name":"Basket 2","slot":"baskets","box":[0.0189,0.0366,-0.1661,0.3451,0.3338,0.1741],"rules":{"x":"centre","y":"centre"},"uv":"own"},
