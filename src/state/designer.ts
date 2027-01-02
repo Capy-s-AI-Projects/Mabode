@@ -44,6 +44,8 @@ interface DesignerState extends Snapshot {
   placement: Placement
   /** Things can stand on its top. */
   surface: boolean
+  /** Where that is while the overall height stays as it was: on a sink unit the tap is higher than the worktop. */
+  surfaceAt: { top: number; at: number } | undefined
   /** The span that grows when the item is resized, kept from the item it was started from. */
   zones: Design['zones']
   selected: string[]
@@ -58,7 +60,7 @@ interface DesignerState extends Snapshot {
   /** The edge under the pointer in round edges mode. */
   edgeHover: string | null
 
-  start: (init: Partial<Pick<DesignerState, 'name' | 'category' | 'placement' | 'surface' | 'zones' | 'parts' | 'slots'>> & { target?: DesignTarget }) => void
+  start: (init: Partial<Pick<DesignerState, 'name' | 'category' | 'placement' | 'surface' | 'zones' | 'parts' | 'slots'>> & { surfaceAt?: number; target?: DesignTarget }) => void
   close: () => void
   set: (patch: Partial<Pick<DesignerState, 'name' | 'category' | 'placement' | 'surface'>>) => void
   /** Change parts and record an undo step. */
@@ -71,6 +73,12 @@ interface DesignerState extends Snapshot {
   redo: () => void
 }
 
+function surfaceOn(parts: DesignPart[], at: number | undefined): DesignerState['surfaceAt'] {
+  if (at === undefined || !parts.length) return undefined
+  const { min, max } = designBounds(parts)
+  return { top: max[1] - min[1], at: at - min[1] }
+}
+
 const snap = (s: Snapshot): Snapshot => ({ parts: s.parts, slots: s.slots })
 
 export const useDesigner = create<DesignerState>((set, get) => ({
@@ -80,6 +88,7 @@ export const useDesigner = create<DesignerState>((set, get) => ({
   category: 'storage',
   placement: 'floor',
   surface: false,
+  surfaceAt: undefined,
   zones: undefined,
   parts: [],
   slots: [],
@@ -99,6 +108,7 @@ export const useDesigner = create<DesignerState>((set, get) => ({
       category: init.category ?? 'storage',
       placement: init.placement ?? 'floor',
       surface: init.surface ?? false,
+      surfaceAt: surfaceOn(init.parts ?? [], init.surfaceAt),
       zones: init.zones,
       parts: init.parts ?? [],
       slots: init.slots ?? [{ slot: 'body', label: 'Main', finish: 'oak' }],
@@ -499,6 +509,9 @@ async function piecesOf(asset: AssetDef): Promise<{ parts: DesignPart[]; slots: 
   return { parts, slots: [...slotOf.values()] }
 }
 
+/** Whether things stand on the asset at this height, and where. */
+const surfaceOf = (asset: AssetDef, h: number) => (asset.surfaceHeight === undefined ? { surface: false } : { surface: true, surfaceAt: (asset.surfaceHeight * h) / asset.dims.h })
+
 /**
  * Opens one of the user's own items to change it everywhere it is used: a design, or an imported
  * model taken apart into its pieces (saving turns it into a design that keeps the model's file).
@@ -510,7 +523,7 @@ export async function editInDesigner(asset: AssetDef): Promise<boolean> {
     name: asset.name,
     category: asset.category,
     placement: asset.placement,
-    surface: asset.surfaceHeight !== undefined,
+    ...surfaceOf(asset, asset.dims.h),
   }
   if (asset.design) {
     d().start({ ...base, zones: asset.design.zones, parts: asset.design.parts, slots: asset.materialSlots.map((m) => ({ slot: m.slot, label: m.label, finish: m.default })) })
@@ -556,7 +569,7 @@ export function designFromItem(item: Item): Promise<boolean> | void {
   const dims = itemDims(item)
   // The user's own designs and imported models change in place.
   if ((asset.design || asset.glb) && asset.source === 'user') return editInDesigner(asset)
-  if (asset.glb) return openPieces(asset, { target: { kind: 'replace', itemId: item.id }, name: `My ${asset.name.toLowerCase()}`, category: asset.category, placement: asset.placement, surface: asset.surfaceHeight !== undefined })
+  if (asset.glb) return openPieces(asset, { target: { kind: 'replace', itemId: item.id }, name: `My ${asset.name.toLowerCase()}`, category: asset.category, placement: asset.placement, ...surfaceOf(asset, asset.dims.h) })
   // A catalog item (or placeholder): start from its parts and finishes, then replace it.
   const own = designOf(asset)
   const laid = own ? layOut(own, dims) : generateParts(asset.model.generator, dims, asset.model.params).map((part) => ({ part, from: undefined }))
@@ -573,7 +586,7 @@ export function designFromItem(item: Item): Promise<boolean> | void {
     name: placeholder ? (item.label ?? 'My item') : `My ${asset.name.toLowerCase()}`,
     category: placeholder ? 'storage' : asset.category,
     placement: asset.placement,
-    surface: asset.surfaceHeight !== undefined,
+    ...surfaceOf(asset, dims.h),
     // Parts of a catalog model keep how they follow a resize.
     parts: laid.map(({ part, from }) => ({ ...primitiveToPart(part, newId('part')), ...(from?.rules ? { rules: from.rules } : {}) })),
     zones: own && zonesAt(own, dims),
@@ -623,7 +636,7 @@ export function buildAsset(): AssetDef | null {
     dims: { w, d: depth, h },
     placement: s.placement,
     mountHeight: s.placement === 'wall' ? 1.2 : undefined,
-    surfaceHeight: s.surface ? h : undefined,
+    surfaceHeight: s.surface ? (s.surfaceAt && Math.abs(h - s.surfaceAt.top) < 1e-3 ? s.surfaceAt.at : h) : undefined,
     materialSlots: s.slots.filter((x) => usedSlots.has(x.slot)).map((x) => ({ slot: x.slot, label: x.label, default: x.finish, allowed: allowed(x) })),
     resizable: { w: range(w), d: range(depth), h: range(h) },
     model: { generator: 'design' },
