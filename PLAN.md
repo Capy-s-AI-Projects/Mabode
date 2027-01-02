@@ -170,8 +170,8 @@ splitting it up costs more than it saves.
 - [x] Audit and this plan
 - [x] **A** Model format, textures, loader, Blender kit and four finished examples (three-seat sofa, wooden
       chair, sideboard, fiddle-leaf fig); [`docs/MODELLING.md`](docs/MODELLING.md) explains how to make more
-- [ ] **B** Every other catalog item and finish. **Waiting for the go-ahead to use a fleet.** Until then
-      they are the shapes made by code, better lit than before; 13 materials are scanned ones
+- [x] **B** Every other catalog item and finish: all items but the four stairs are models made in Blender, and
+      every finish has a texture set (mirror, fire and flame need none)
 - [x] **C** Light, sky, doors and windows, room details; the sample flat takes 215 draw calls
 - [x] **D** Walk view (built and tested here in a browser; the macOS hook still has to be tried on a Mac)
 - [x] **E** Realistic mode

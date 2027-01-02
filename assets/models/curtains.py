@@ -5,6 +5,7 @@ import bmesh
 from mathutils import Vector, noise
 from mabode_kit import TAU, _from_bm, _uv_layer, board, circle, join, mirror, move, shade, smooth_path, sweep, tube, turned
 from registry import item
+from repeats import repeat
 
 
 def _noise(*v):
@@ -57,7 +58,7 @@ def _drape(x0, pw, n, top, seed, seg, rows):
             i = min(n - 1, int(s))
             e = s - i - 0.5
             # Each fold has its own depth, blending into its neighbours.
-            amp = 0.036 * (1 + 0.42 * _noise(s * 0.9, seed * 9.1, down * 0.35))
+            amp = 0.029 * (1 + 0.3 * _noise(s * 0.9, seed * 9.1, down * 0.35))
             c = math.cos(TAU * e)
             k = 0.085 + 0.04 * _noise(s * 0.6, seed * 3.3, 4 + down * 0.5)
             bx = s + k * math.sin(2 * TAU * e)
@@ -69,7 +70,7 @@ def _drape(x0, pw, n, top, seed, seg, rows):
             x, y = hx + (bx - hx) * body, hy + (by - hy) * body
             edge = min(1, s * 2, (n - s) * 2)
             x += body * 0.42 * edge * _noise(s * 0.55, down * 0.75, seed * 5.7)
-            y += body * (0.012 * _noise(s * 1.3, down * 1.1, 20 + seed) + 0.0025 * _noise(s * 5, down * 7, seed))
+            y += body * (0.007 * _noise(s * 1.3, down * 1.1, 20 + seed) + 0.0025 * _noise(s * 5, down * 7, seed))
             if z <= hem:
                 y -= 0.0022
             zz = z + (0.005 * _noise(s * 0.8, seed, 50) if zi > len(zs) - 4 else 0)
@@ -99,34 +100,37 @@ def _rings(xs, rod_z, top, r=0.0195, wire=0.0021):
     return join(*out)
 
 
-@item('curtains', 1.8, 0.14, 2.4, pleats=8, also=['curtains-velvet', 'curtains-grey'])
-@item('curtains-wide', 3.0, 0.14, 2.5, pleats=12, seg=10, also=['curtains-wide-white'])
-def curtains(m, pleats=8, seg=12, rows=31):
+@item('curtains', 1.8, 0.14, 2.4, pleats=6, seg=14, also=['curtains-velvet', 'curtains-grey'])
+@item('curtains-wide', 3.0, 0.14, 2.5, pleats=10, seg=12, also=['curtains-wide-white'])
+def curtains(m, pleats=6, seg=14, rows=31):
     w, d, h = m.size
     rod_z = h - 0.03
     top = h - 0.064
     pw = w * 0.235
     edge = 0.05
+    # Clear of a window board behind, but less than 12 cm from the wall: there the app measures the
+    # room's light, which must not be among the folds.
+    back = -0.012
     for side, seed in (('Left', 1), ('Right', 2)):
         left = side == 'Left'
         x0 = -w / 2 + edge if left else w / 2 - edge - pw
-        o = _drape(x0, pw, pleats, top, seed, seg, rows)
+        o = move(_drape(x0, pw, pleats, top, seed, seg, rows), y=back)
         m.part(f'{side} curtain', o, 'fabric', w='stretch', d='stretch', h='stretch', slice_h=(0.16, top - 0.34), uv='own')
         p = pw / pleats
-        m.part(f'{side} rings', _rings([x0 + p * (i + 0.5) for i in range(pleats)], rod_z, top), 'rod', w='stretch', d='stretch', h='end', uv='own')
+        m.part(f'{side} rings', move(_rings([x0 + p * (i + 0.5) for i in range(pleats)], rod_z, top), y=back), 'rod', w='stretch', d='stretch', h='end', uv='own')
         # The bracket sits between the last two rings, as the pole is hung in real life.
         bx = x0 + p if left else x0 + pw - p
         plate = move(turned([(0, 0), (0.021, 0), (0.021, 0.004), (0.019, 0.006), (0, 0.006)], 24), rx=90)
         move(plate, bx, d / 2, rod_z)
-        arm = tube([(bx, d / 2 - 0.005, rod_z), (bx, 0.014, rod_z)], 0.0058, 12)
+        arm = tube([(bx, d / 2 - 0.005, rod_z), (bx, back + 0.014, rod_z)], 0.0058, 12)
         cup = move(turned([(0.0128, -0.006), (0.0162, -0.006), (0.0162, 0.006), (0.0128, 0.006)], 24), ry=90)
-        move(cup, bx, 0, rod_z)
+        move(cup, bx, back, rod_z)
         m.part(f'{side} bracket', join(plate, arm, cup), 'rod', w='centre', d='stretch', h='end', uv='own')
         cap = turned([(0, 0), (0.0155, 0), (0.0172, 0.0016), (0.0172, 0.024), (0.0165, 0.0265), (0.0135, 0.028), (0, 0.0284)], 28)
         move(cap, ry=90)
-        move(cap, w / 2 - 0.0284, 0, rod_z)
+        move(cap, w / 2 - 0.0284, back, rod_z)
         m.part(f'{side} end', mirror(cap) if left else cap, 'rod', w='start' if left else 'end', d='stretch', h='end', uv='own')
-    pole = tube([(-w / 2 + 0.012, 0, rod_z), (w / 2 - 0.012, 0, rod_z)], 0.0125, 24)
+    pole = tube([(-w / 2 + 0.012, back, rod_z), (w / 2 - 0.012, back, rod_z)], 0.0125, 24)
     m.part('Pole', pole, 'rod', w='stretch', d='stretch', h='end', uv='own')
 
 
@@ -273,8 +277,8 @@ def venetian(m, slats=31):
     z0, z1 = 0.036, h - 0.066
     pitch = (z1 - z0) / (slats - 1)
     tilt = 34
-    o = [_slat(-half, half, z0 + pitch * i, 0, 0.049, 0.0028, tilt + 1.5 * math.sin(i * 2.4), 0.0016, 8) for i in range(slats)]
-    m.part('Slats', join(*o), 'fabric', w='stretch', d='stretch', h='stretch', slice_w=cut)
+    o = _slat(-half, half, z0 + pitch * (slats // 2), 0, 0.049, 0.0028, tilt, 0.0016, 8)
+    repeat(m.part('Slat', o, 'fabric', w='stretch', d='stretch', slice_w=cut), h=(z0 - pitch / 2, z1 + pitch / 2, pitch))
     bar = board(2 * half, 0.049, 0.016, at=(0, 0, 0.0085), bevel=0.004, segments=3)
     m.part('Bottom rail', bar, 'fabric', w='stretch', d='stretch', h='start', slice_w=cut)
     c = math.cos(math.radians(tilt)) * 0.0245 + 0.0012
@@ -296,12 +300,16 @@ def venetian(m, slats=31):
 # Shutters ---------------------------------------------------------------------------------------
 
 
-@item('shutters', 1.2, 0.05, 1.3, panels=3, louvres=19)
+@item('shutters', 1.2, 0.05, 1.3)
 def shutters(m, panels=3, louvres=19):
     w, d, h = m.size
     f = 0.028
-    m.zones(w=(-w / 2 + f, w / 2 - f), h=(f, h - f))
-    # The frame on the wall round the window: a little deeper than the panels, with a lip behind them.
+    z0, z1 = f + 0.0025, h - f - 0.0025
+    stile, rail, t = 0.042, 0.075, 0.026
+    a, b = z0 + rail, z1 - rail
+    # The louvres fill exactly what grows between the rails.
+    m.zones(w=(-w / 2 + f, w / 2 - f), h=(a, b))
+    # The frame on the wall round the window: a little deeper than the panels.
     for name, s in (('Frame left', -1), ('Frame right', 1)):
         o = board(f - 0.001, d, h, at=(s * (w / 2 - f / 2), 0, h / 2), bevel=0.0025, segments=3)
         m.part(name, o, 'body', w='start' if s < 0 else 'end', d='stretch', h='stretch', slice_h=(0.1, h - 0.1), grain='h')
@@ -309,30 +317,20 @@ def shutters(m, panels=3, louvres=19):
         o = board(w - 2 * f + 0.002, d - 0.0016, f - 0.001, at=(0, 0, z), bevel=0.0025, segments=3)
         m.part(name, o, 'body', w='stretch', d='stretch', h=rule, slice_w=(-w / 2 + 0.1, w / 2 - 0.1))
     inner = w - 2 * f
-    pitch_w = inner / panels
-    z0, z1 = f + 0.0025, h - f - 0.0025
-    stile, rail, t = 0.042, 0.075, 0.026
+    share = inner / panels
+    hw = share / 2 - 0.0015
+    xi = hw - stile
     y = -0.004
-    for i in range(panels):
-        xc = -inner / 2 + pitch_w * (i + 0.5)
-        hw = pitch_w / 2 - 0.0015
-        xi = hw - stile
-        parts = [board(stile, t, z1 - z0, at=(xc + s * (hw - stile / 2), y, (z0 + z1) / 2), bevel=0.002, segments=2) for s in (-1, 1)]
-        parts += [board(2 * xi + 0.002, t - 0.002, rail, at=(xc, y, z), bevel=0.001) for z in (z0 + rail / 2, z1 - rail / 2)]
-        # Butt hinges on the side each panel folds from.
-        s = -1 if i < panels - 1 else 1
-        for zz in (z0 + 0.045, z1 - 0.045):
-            parts.append(tube([(xc + s * (hw - 0.0005), y - t / 2 - 0.002, zz - 0.025), (xc + s * (hw - 0.0005), y - t / 2 - 0.002, zz + 0.025)], 0.0032, 8))
-        cut_w = (xc - xi + 0.006, xc + xi - 0.006)
-        cut_h = (z0 + rail + 0.001, z1 - rail - 0.001)
-        m.part(f'Panel {i + 1}', join(*parts), 'body', w='stretch', d='stretch', h='stretch', slice_w=cut_w, slice_h=cut_h, grain='h')
-        a, b = z0 + rail, z1 - rail
-        step = (b - a) / louvres
-        blades = [_slat(xc - xi + 0.0015, xc + xi - 0.0015, a + step * (k + 0.5), y, 0.0475, 0.0085, 46, 0, 8) for k in range(louvres)]
-        # Pins buried in the stiles and rails give the louvres the panel's own outline, so they are
-        # resized exactly as it is and never part from it.
-        pins = [board(stile, 0.003, 0.003, at=(xc + s2 * (hw - stile / 2), y, a + step * 2.5), bevel=0) for s2 in (-1, 1)]
-        pins += [board(0.003, 0.003, rail - 0.002, at=(xc, y, z), bevel=0) for z in (z0 + rail / 2 - 0.001, z1 - rail / 2 + 0.001)]
-        m.part(f'Louvres {i + 1}', join(*blades, *pins), 'body', w='stretch', d='stretch', h='stretch', slice_w=cut_w, slice_h=cut_h)
-        rod = board(0.011, 0.007, b - a - 0.05, at=(xc, -0.0215, (a + b) / 2 - 0.006), bevel=0.0015)
-        m.part(f'Tilt rod {i + 1}', rod, 'body', w='centre', d='stretch', h='stretch', grain='h')
+    across = (-inner / 2, inner / 2, 0.42)
+    parts = [board(stile, t, z1 - z0, at=(s * (hw - stile / 2), y, (z0 + z1) / 2), bevel=0.002, segments=2) for s in (-1, 1)]
+    parts += [board(2 * xi + 0.002, t - 0.002, rail, at=(0, y, z), bevel=0.001) for z in (z0 + rail / 2, z1 - rail / 2)]
+    # Butt hinges on the side each panel folds from.
+    for zz in (z0 + 0.045, z1 - 0.045):
+        parts.append(tube([(-hw + 0.0005, y - t / 2 - 0.002, zz - 0.025), (-hw + 0.0005, y - t / 2 - 0.002, zz + 0.025)], 0.0032, 8))
+    o = m.part('Panel', join(*parts), 'body', d='stretch', h='stretch', slice_w=(-xi + 0.006, xi - 0.006), slice_h=(a + 0.001, b - 0.001), grain='h')
+    repeat(o, w=across, fit=True)
+    step = (b - a) / louvres
+    o = m.part('Louvre', _slat(-xi + 0.0015, xi - 0.0015, h / 2, y, 0.0475, 0.0085, 46, 0, 6), 'body', d='stretch')
+    repeat(o, w=across, h=(a, b, step), fit=True)
+    rod = board(0.011, 0.007, b - a - 0.05, at=(0, -0.0215, (a + b) / 2 - 0.006), bevel=0.0015)
+    repeat(m.part('Tilt rod', rod, 'body', d='stretch', h='stretch', grain='h'), w=across)

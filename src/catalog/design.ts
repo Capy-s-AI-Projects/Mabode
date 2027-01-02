@@ -38,6 +38,12 @@ export interface Repeat {
   ends?: true | 'between'
   /** The span is first cut into bays this long (one at least); the copies fill each bay, `inset` from its ends. */
   within?: { pitch: number; inset?: number }
+  /**
+   * On an item bigger than it was made, the distance grows with its surface to this power, so a huge
+   * hedge has larger squares of leaves instead of thousands more (0: always the same distance).
+   * With `fit` the copies then scale as a whole, overlap included.
+   */
+  grow?: number
 }
 
 export interface DesignPart {
@@ -298,13 +304,16 @@ export function stretchMap(lo: number, hi: number, nlo: number, nhi: number, zon
   return (v) => nlo + (v - lo) * s
 }
 
+/** The outside of an item without its underside. */
+const surface = (s: Dims) => 2 * s.h * (s.w + s.d) + s.w * s.d
+
 /** Where the copies of a repeated part go between `from` and `to`: their centres, and the share each has. */
-function copiesAlong(r: Repeat, from: number, to: number): { at: number[]; share: number } {
+function copiesAlong(r: Repeat, from: number, to: number, larger = 1): { at: number[]; share: number } {
   const count = (span: number, pitch: number, least: number) => Math.max(least, Math.round(span / pitch) || 0)
   const bays = r.within ? count(to - from, r.within.pitch, 1) : 1
   const bay = (to - from) / bays
   const inset = Math.min(r.within?.inset ?? 0, bay / 2)
-  const n = count(bay - 2 * inset, r.pitch, r.min ?? 1)
+  const n = count(bay - 2 * inset, r.pitch * larger ** (r.grow ?? 0), r.min ?? 1)
   const share = (bay - 2 * inset) / n
   const at: number[] = []
   for (let i = 0; i < bays; i++) {
@@ -358,6 +367,7 @@ export function layOut(design: Design, dims: Dims): { part: Part; from: DesignPa
   const nlo: V3 = [-dims.w / 2, 0, -dims.d / 2]
   const nhi: V3 = [dims.w / 2, dims.h, dims.d / 2]
   const maps = AXES.map((axis, k) => stretchMap(lo[k]!, hi[k]!, nlo[k]!, nhi[k]!, design.zones?.[axis]))
+  const larger = Math.max(1, surface(dims) / surface(base))
   return design.parts.flatMap((p) => {
     const b = partBounds(p)
     const at: V3 = [...p.at]
@@ -372,9 +382,13 @@ export function layOut(design: Design, dims: Dims): { part: Part; from: DesignPa
         let from = zone && again.from > zone[0] ? maps[k]!(again.from) : nlo[k]! + (again.from - lo[k]!)
         let to = zone && again.to < zone[1] ? maps[k]!(again.to) : nhi[k]! - (hi[k]! - again.to)
         if (to - from < (again.to - again.from) * 0.02) [from, to] = [maps[k]!(again.from), maps[k]!(again.to)]
-        const { at: places, share } = copiesAlong(again, from, to)
+        const { at: places, share } = copiesAlong(again, from, to, larger)
         const own = b.max[k]! - b.min[k]!
-        if (again.fit && own > 1e-9) stretch[k] = Math.max(0.001, share - (copiesAlong(again, again.from, again.to).share - own)) / own
+        if (again.fit && own > 1e-9) {
+          const made = copiesAlong(again, again.from, again.to).share
+          // Squares that grow overlap by as much as they grow, else gaps would open between them.
+          stretch[k] = again.grow ? share / made : Math.max(0.001, share - (made - own)) / own
+        }
         // Measured from the part's own origin, as for the other rules.
         const off = p.at[k]! - (b.min[k]! + b.max[k]!) / 2
         copies = (copies ?? [[0, 0, 0] as V3]).flatMap((c) => places.map((x) => c.map((v, i) => (i === k ? x + off : v)) as V3))

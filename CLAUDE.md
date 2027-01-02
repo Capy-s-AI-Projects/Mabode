@@ -27,7 +27,7 @@ on GitHub Releases (no Apple Developer account); Windows is not built yet.
   `manifest.ts` (original entries, variant expansion),
   `catalogMore.ts` (newer entries and the variants table), `catalogBuild.ts` (building parts and
   garden), `defs.ts` (entry helpers), `generators.ts` + `generatorsMore.ts` + `generatorsBuild.ts`
-  (parametric models), `models/` (items modelled in Blender, see `docs/MODELLING.md`), `parts.ts` (shapes they are built
+  (older parametric models: stairs and saved designs), `models/` (all other items, modelled in Blender, see `docs/MODELLING.md`), `parts.ts` (shapes they are built
   from), `finishes.ts`, `design.ts` (the user's own designs). Review models in
   `/catalog-gallery.html?filter=a|b` on the dev server.
 - `assets/` Blender scripts, texture tools and `SOURCES.md`; `public/` the models, textures and pictures.

@@ -4,11 +4,8 @@ import { invalidate } from '@react-three/fiber'
 import { Box3, BufferAttribute, Color, MeshStandardMaterial, SRGBColorSpace, Texture, type BufferGeometry, type Plane } from 'three'
 import { getUnderlay } from '../storage/underlays'
 import type { ModelMesh } from './modelBuilder'
+import { isPrint } from './prints'
 
-/** The parts of an item that can show a picture. */
-export const PICTURE_SLOT = 'art'
-/** A ready-made print is flat shapes in several inks, side by side: your own picture takes the place of them all. */
-const isPrint = (slot: string) => slot === PICTURE_SLOT || slot.startsWith('print-')
 
 /** The pictures being shown, and how many frames show each. */
 const loaded = new Map<string, { texture: Promise<Texture | null>; users: number }>()

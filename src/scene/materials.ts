@@ -86,7 +86,7 @@ export function finishPreview(id: string, px = 48): string {
 const materials = new Map<string, MeshStandardMaterial>()
 
 /** A shared material for a finish (id or colour), clipped by `planes` when given. */
-export function materialFor(finishId: string, planes: readonly Plane[] = [], opts: { doubleSide?: boolean; tag?: string; wall?: boolean; lamp?: LampSettings } = {}): MeshStandardMaterial {
+export function materialFor(finishId: string, planes: readonly Plane[] = [], opts: { doubleSide?: boolean; tag?: string; wall?: boolean; lamp?: LampSettings; /** Its geometry has a colour at each corner. */ corners?: boolean } = {}): MeshStandardMaterial {
   const key = `${finishId}|${planes.map(planeId).join(',')}|${opts.doubleSide ? 2 : 1}|${opts.wall ? 'w' : ''}|${opts.tag ?? ''}|${opts.lamp && finish(finishId).emissive ? JSON.stringify(opts.lamp) : ''}`
   let m = materials.get(key)
   if (m) return m
@@ -99,6 +99,7 @@ export function materialFor(finishId: string, planes: readonly Plane[] = [], opt
   }
   m = f.sheen ? new MeshPhysicalMaterial({ ...settings, sheen: f.sheen, sheenRoughness: 0.35, sheenColor: new Color(f.color).lerp(WHITE, 0.12) }) : new MeshStandardMaterial(settings)
   if (opts.doubleSide) m.side = DoubleSide
+  if (opts.corners) m.vertexColors = true
   // Walls stop the sun with the side it shines on. (By default the far side does, which leaves a thin
   // bright line where a wall meets the floor.)
   if (opts.wall) m.shadowSide = FrontSide

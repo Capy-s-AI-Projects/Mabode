@@ -1,4 +1,4 @@
-{"base":{"w":2,"d":0.42,"h":0.4},"also":["tv-bench-white"],"tris":4280,"bytes":43064,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":2,"d":0.42,"h":0.4},"also":["tv-bench-white"],"tris":4280,"bytes":47204,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back left leg","slot":"legs","box":[-0.955,0,-0.18,-0.865,0.1594,-0.09],"rules":{"x":"start","y":"start","z":"start"},"uv":"own","grain":"y"},
   {"name":"Back panel","slot":"body","box":[-0.9787,0.1808,-0.1995,0.9787,0.3776,-0.1935],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
   {"name":"Back right leg","slot":"legs","box":[0.865,0,-0.18,0.955,0.1594,-0.09],"rules":{"x":"end","y":"start","z":"start"},"uv":"own","grain":"y"},

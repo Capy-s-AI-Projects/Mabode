@@ -27,12 +27,7 @@ class Things:
                 what = 'Book pages' if slot == 'pages' else 'Book lettering' if slot == 'print' else f'{BOOK_COLOURS[slot]} books'
                 hh = h(place) if callable(h) else h
                 m.part(f'{what}, {place}', soup.object(), slot, w=rules[place], d='start', h=hh, grain='h')
-        used = set()
         for (place, name, slot, uv), objs in self.objects.items():
-            # A clay vase and a white one can share a place.
-            if (place, name) in used:
-                name = f'{name} 2'
-            used.add((place, name))
             m.part(f'{name}, {place}', join(*objs), slot, w=rules[place], d='start', h=h(place) if callable(h) else h, uv=uv)
 
     # One group on a shelf. `x` is its outer end, `side` 1 going right from there, -1 going left.
@@ -51,7 +46,7 @@ class Things:
         elif kind == 'vase':
             self.add(place, 'Vase', 'pottery', pot([(0.032, 0), (0.056, 0.05), (0.052, 0.1), (0.026, 0.15), (0.022, 0.18), (0.029, 0.2)], at=(mid, back, z)), uv='own')
         elif kind == 'vases':
-            self.add(place, 'Vase', 'ceramic', pot([(0.028, 0), (0.044, 0.03), (0.04, 0.075), (0.016, 0.115), (0.014, 0.15), (0.018, 0.162)], at=(mid - side * 0.035, back + 0.015, z)), uv='own')
+            self.add(place, 'Bottle vase', 'ceramic', pot([(0.028, 0), (0.044, 0.03), (0.04, 0.075), (0.016, 0.115), (0.014, 0.15), (0.018, 0.162)], at=(mid - side * 0.035, back + 0.015, z)), uv='own')
             self.add(place, 'Pot', 'pottery', pot([(0.03, 0), (0.046, 0.024), (0.042, 0.055), (0.03, 0.068)], at=(mid + side * 0.055, back - 0.03, z)), uv='own')
         elif kind == 'bowl':
             self.add(place, 'Bowl', 'ceramic', pot([(0.034, 0), (0.07, 0.022), (0.092, 0.062)], 36, at=(mid, back, z)), uv='own')

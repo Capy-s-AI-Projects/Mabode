@@ -278,6 +278,18 @@ describe('a repeated part', () => {
     }
   })
 
+  it('grows with the item when asked, and never below its own size', () => {
+    const squares = { from: -1.2, to: 1.2, pitch: 0.6, fit: true } as const
+    expect(lay({ ...squares, grow: 0.25 }, 1.2).length).toBe(lay(squares, 1.2).length)
+    expect(lay({ ...squares, grow: 0.25 }, 2.4).length).toBe(4)
+    expect(lay(squares, 12).length).toBe(20)
+    const p = lay({ ...squares, grow: 0.25 }, 12, 0.6)
+    // About five times the surface: the distance is 5 ** 0.25 times as long, and the row still fills the span.
+    expect(p.length).toBe(13)
+    expect(p[0]!.x - p[0]!.w / 2).toBeCloseTo(-6)
+    expect(p.at(-1)!.x + p[0]!.w / 2).toBeCloseTo(6)
+  })
+
   it('boards that fill their share keep the gap between them', () => {
     const boards = { from: -1.2, to: 1.2, pitch: 0.12, fit: true } as const
     for (const w of [0.5, 2.4, 2.45, 8]) {
