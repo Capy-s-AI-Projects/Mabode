@@ -1,4 +1,4 @@
-{"base":{"w":1.48,"d":0.39,"h":0.78},"tris":17092,"bytes":120468,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":1.48,"d":0.39,"h":0.78},"tris":17092,"bytes":120480,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back panel","slot":"body","box":[-0.705,0.035,-0.19,0.705,0.745,-0.186],"rules":{"x":"stretch","y":"stretch"}},
   {"name":"Basket 1","slot":"baskets","box":[-0.6951,0.0366,-0.1661,-0.3759,0.3338,0.1741],"rules":{"x":"centre","y":"centre"},"uv":"own"},
   {"name":"Basket 2","slot":"baskets","box":[-0.3381,0.0366,-0.1661,-0.0189,0.3338,0.1741],"rules":{"x":"centre","y":"centre"},"uv":"own"},
@@ -9,6 +9,7 @@
   {"name":"Black books, in the cubes","slot":"book-black","box":[-0.6701,0.3986,-0.0766,0.702,0.6594,0.165],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
   {"name":"Book lettering, in the cubes","slot":"print","box":[-0.7007,0.0565,0.1399,0.7004,0.6277,0.1655],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
   {"name":"Book pages, in the cubes","slot":"pages","box":[-0.7002,0.0376,-0.0871,0.7002,0.6659,0.1604],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
+  {"name":"Bottle vase, in the cubes","slot":"ceramic","box":[-0.2584,0.3986,-0.0299,-0.1686,0.5624,0.0599],"rules":{"x":"centre","y":"centre","z":"end"},"uv":"own"},
   {"name":"Bottom","slot":"body","box":[-0.74,0,-0.195,0.74,0.034,0.195],"rules":{"x":"stretch","y":"start"}},
   {"name":"Clay books, in the cubes","slot":"books","box":[-0.5867,0.0346,-0.067,0.543,0.6689,0.1649],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
   {"name":"Cream books, in the cubes","slot":"book-cream","box":[0.2399,0.0346,-0.055,0.316,0.211,0.161],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
@@ -22,6 +23,5 @@
   {"name":"Top","slot":"body","box":[-0.74,0.746,-0.195,0.74,0.78,0.195],"rules":{"x":"stretch","y":"end"}},
   {"name":"Upright 1","slot":"body","box":[-0.365,0.0344,-0.1875,-0.349,0.7456,0.1875],"rules":{"x":"centre","y":"stretch"},"grain":"y"},
   {"name":"Upright 2","slot":"body","box":[-0.008,0.0344,-0.1875,0.008,0.7456,0.1875],"rules":{"x":"centre","y":"stretch"},"grain":"y"},
-  {"name":"Upright 3","slot":"body","box":[0.349,0.0344,-0.1875,0.365,0.7456,0.1875],"rules":{"x":"centre","y":"stretch"},"grain":"y"},
-  {"name":"Vase, in the cubes","slot":"ceramic","box":[-0.2584,0.3986,-0.0299,-0.1686,0.5624,0.0599],"rules":{"x":"centre","y":"centre","z":"end"},"uv":"own"}
+  {"name":"Upright 3","slot":"body","box":[0.349,0.0344,-0.1875,0.365,0.7456,0.1875],"rules":{"x":"centre","y":"stretch"},"grain":"y"}
 ]}

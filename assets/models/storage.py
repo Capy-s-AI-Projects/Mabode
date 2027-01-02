@@ -330,7 +330,7 @@ def pegs(m, hooks, shelves, seed):
             steel, grips = scissors()
             # Hung by one ring, a little askew.
             for name, o, slot in (('Scissors', steel, 'metal'), ('Scissors grips', grips, 'interior')):
-                m.part(f'{name} {i + 1}', move(move(o, -0.0165, 0, 0.026 - 0.041 + 0.0), x, y, zz - 0.0125), slot, w='centre', h='centre', uv='own')
+                m.part(f'{name} {i + 1}', move(move(o, -0.0165, 0, 0.026 - 0.041 + 0.0), x, y, zz - 0.0125), slot, w='centre', h='centre', uv='box' if slot == 'metal' else 'own')
         elif what == 'tape':
             for k, (rr, slot, name) in enumerate(((0.03, 'contents', 'Tape'), (0.026, 'contents2', 'Brown tape'))):
                 o = turned([(rr - 0.009, -0.0065), (rr, -0.0065), (rr, 0.0065), (rr - 0.009, 0.0065), (rr - 0.009, -0.0065)], 28)
@@ -360,7 +360,7 @@ def pegs(m, hooks, shelves, seed):
         m.part(f'Shelf {i + 1}', shelf, 'shelf', **rule)
         arms = [tube([(x + s * sw * 0.36, face - 0.003, z - 0.045), (x + s * sw * 0.36, face - 0.008, z - 0.045), (x + s * sw * 0.36, face - 0.085, z - 0.0145)], 0.0022, 7) for s in (-1, 1)]
         m.part(f'Shelf brackets {i + 1}', join(*arms), 'hooks', uv='own', **rule)
-        for what, px in things:
+        for k, (what, px) in enumerate(things):
             at = (x + px, mid + 0.004, z + 0.0006)
             if what == 'cup':
                 m.part(f'Pencil cup {i + 1}', pot([(0.03, 0), (0.034, 0.006), (0.034, 0.078)], 28, 0.003, at, 2), 'pottery', uv='own', **rule)
@@ -377,7 +377,7 @@ def pegs(m, hooks, shelves, seed):
                 for name, o, slot in (('Plant pot', p, 'ceramic'), ('Soil', soil, 'soil'), ('Ivy', green, 'stems')):
                     m.part(f'{name} {i + 1}', move(o, *at), slot, uv='own', **rule)
             elif what == 'jar':
-                m.part(f'Small pot {i + 1}', pot([(0.022, 0), (0.033, 0.018), (0.03, 0.042), (0.024, 0.05)], 26, 0.003, at), 'ceramic', uv='own', **rule)
+                m.part(f'Small pot {i + 1}{"ab"[k - 1] if sum(t[0] == "jar" for t in things) > 1 else ""}', pot([(0.022, 0), (0.033, 0.018), (0.03, 0.042), (0.024, 0.05)], 26, 0.003, at), 'ceramic', uv='own', **rule)
 
 
 @item('pegboard', 0.8, 0.14, 0.6)
