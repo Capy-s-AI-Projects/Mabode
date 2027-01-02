@@ -35,14 +35,15 @@ Needs Node 22+ and a Rust toolchain. On Windows, WebView2 ships with Windows 10/
 
 ## The catalog
 
-The starter pack has 296 items. Most are generated from parameters (`src/catalog/generators.ts`,
-`generatorsMore.ts` and `generatorsBuild.ts`, built from the shapes in `parts.ts`); some are models made
-in Blender (`public/models/`, listed in `src/catalog/models/`; see [Modelling](MODELLING.md)). Each
+The starter pack has 296 items. All but the stairs are models made in Blender (`public/models/`, listed in
+`src/catalog/models/`; see [Modelling](MODELLING.md)). The older shapes made by code from parameters
+(`src/catalog/generators.ts`, `generatorsMore.ts` and `generatorsBuild.ts`, built from `parts.ts`) stay for
+the stairs and for designs people saved from them. Each
 entry in `manifest.ts`, `catalogMore.ts` or `catalogBuild.ts` (building parts and garden) has real dimensions, a placement type, material slots and
 a licence (CC0, made by this project); `catalogMore.ts` also lists variants of existing items (other
-sizes and finishes), which `manifest.ts` expands. Models are built at runtime and merged per material slot. Materials are scanned surfaces
-where there is one (`public/textures/`, `src/scene/textures.ts`) and drawn by code otherwise; all of them
-come with the app.
+sizes and finishes), which `manifest.ts` expands. Models are built at runtime and merged per material slot. Materials are
+scanned or generated texture sets (`public/textures/`, `src/scene/textures.ts`), some with a pattern drawn
+by code on top; all of them come with the app.
 Ids, slots and sizes in `src/catalog/released.json` are in people's saved homes, so a test checks that
 none goes missing. The pictures in the Furnish drawer are files (`public/thumbs/`): run
 `npm run thumbnails` after changing how an item looks. On desktop the manifest is synced
