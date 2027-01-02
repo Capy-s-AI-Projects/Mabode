@@ -75,6 +75,15 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | bath-mat | Made for Mabode in Blender | CC0-1.0 |
 | bathtub-small | Made for Mabode in Blender | CC0-1.0 |
 | bathtub | Made for Mabode in Blender | CC0-1.0 |
+| bed-double-panel | Made for Mabode in Blender | CC0-1.0 |
+| bed-double-slats | Made for Mabode in Blender | CC0-1.0 |
+| bed-double | Made for Mabode in Blender | CC0-1.0 |
+| bed-king-upholstered | Made for Mabode in Blender | CC0-1.0 |
+| bed-king | Made for Mabode in Blender | CC0-1.0 |
+| bed-queen | Made for Mabode in Blender | CC0-1.0 |
+| bed-single-kids | Made for Mabode in Blender | CC0-1.0 |
+| bed-single-oak | Made for Mabode in Blender | CC0-1.0 |
+| bed-single | Made for Mabode in Blender | CC0-1.0 |
 | bench-dining | Made for Mabode in Blender | CC0-1.0 |
 | bench-padded | Made for Mabode in Blender | CC0-1.0 |
 | bin | Made for Mabode in Blender | CC0-1.0 |
@@ -87,6 +96,7 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | bookcase-wide | Made for Mabode in Blender | CC0-1.0 |
 | bookcase | Made for Mabode in Blender | CC0-1.0 |
 | books | Made for Mabode in Blender | CC0-1.0 |
+| bunk-bed | Made for Mabode in Blender | CC0-1.0 |
 | candles-tall | Made for Mabode in Blender | CC0-1.0 |
 | candles | Made for Mabode in Blender | CC0-1.0 |
 | ceiling-fan | Made for Mabode in Blender | CC0-1.0 |
@@ -117,6 +127,7 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | console-hallway | Made for Mabode in Blender | CC0-1.0 |
 | console | Made for Mabode in Blender | CC0-1.0 |
 | cooker-hood | Made for Mabode in Blender | CC0-1.0 |
+| cot | Made for Mabode in Blender | CC0-1.0 |
 | cube-2x2 | Made for Mabode in Blender | CC0-1.0 |
 | cube-4x2 | Made for Mabode in Blender | CC0-1.0 |
 | cube-4x4 | Made for Mabode in Blender | CC0-1.0 |
@@ -140,10 +151,14 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | dresser | Made for Mabode in Blender | CC0-1.0 |
 | dryer | Made for Mabode in Blender | CC0-1.0 |
 | exercise-bike | Made for Mabode in Blender | CC0-1.0 |
+| fence-boards | Made for Mabode in Blender | CC0-1.0 |
+| fence-picket | Made for Mabode in Blender | CC0-1.0 |
+| fence-slats | Made for Mabode in Blender | CC0-1.0 |
 | fire-pit | Made for Mabode in Blender | CC0-1.0 |
 | fireplace-modern | Made for Mabode in Blender | CC0-1.0 |
 | fireplace | Made for Mabode in Blender | CC0-1.0 |
 | floor-cushion | Made for Mabode in Blender | CC0-1.0 |
+| flower-bed | Made for Mabode in Blender | CC0-1.0 |
 | fridge-large | Made for Mabode in Blender | CC0-1.0 |
 | fridge-retro | Made for Mabode in Blender | CC0-1.0 |
 | fridge-under-counter | Made for Mabode in Blender | CC0-1.0 |
@@ -151,9 +166,15 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | fruit-bowl | Made for Mabode in Blender | CC0-1.0 |
 | garden-bench | Made for Mabode in Blender | CC0-1.0 |
 | garden-table | Made for Mabode in Blender | CC0-1.0 |
+| ground-decking | Made for Mabode in Blender | CC0-1.0 |
+| ground-gravel | Made for Mabode in Blender | CC0-1.0 |
+| ground-path | Made for Mabode in Blender | CC0-1.0 |
+| ground-paving | Made for Mabode in Blender | CC0-1.0 |
+| ground-setts | Made for Mabode in Blender | CC0-1.0 |
 | guitar | Made for Mabode in Blender | CC0-1.0 |
 | headphone-stand | Made for Mabode in Blender | CC0-1.0 |
 | hedge | Made for Mabode in Blender | CC0-1.0 |
+| hot-tub | Made for Mabode in Blender | CC0-1.0 |
 | kettle | Made for Mabode in Blender | CC0-1.0 |
 | keyboard | Made for Mabode in Blender | CC0-1.0 |
 | kitchen-base-120 | Made for Mabode in Blender | CC0-1.0 |
@@ -199,6 +220,7 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | pendant-dome | Made for Mabode in Blender | CC0-1.0 |
 | pendant-globe-small | Made for Mabode in Blender | CC0-1.0 |
 | pendant-globe | Made for Mabode in Blender | CC0-1.0 |
+| pergola | Made for Mabode in Blender | CC0-1.0 |
 | piano | Made for Mabode in Blender | CC0-1.0 |
 | plant-fig-small | Made for Mabode in Blender | CC0-1.0 |
 | plant-fig | Made for Mabode in Blender | CC0-1.0 |
@@ -215,6 +237,7 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | planter-long | Made for Mabode in Blender | CC0-1.0 |
 | planter-short | Made for Mabode in Blender | CC0-1.0 |
 | play-tent | Made for Mabode in Blender | CC0-1.0 |
+| pool | Made for Mabode in Blender | CC0-1.0 |
 | pouf | Made for Mabode in Blender | CC0-1.0 |
 | printer | Made for Mabode in Blender | CC0-1.0 |
 | radiator-column | Made for Mabode in Blender | CC0-1.0 |
@@ -234,6 +257,7 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | sconce | Made for Mabode in Blender | CC0-1.0 |
 | screen-3 | Made for Mabode in Blender | CC0-1.0 |
 | screen-4 | Made for Mabode in Blender | CC0-1.0 |
+| shed | Made for Mabode in Blender | CC0-1.0 |
 | shelf-low | Made for Mabode in Blender | CC0-1.0 |
 | shoe-cabinet-wide | Made for Mabode in Blender | CC0-1.0 |
 | shoe-cabinet | Made for Mabode in Blender | CC0-1.0 |
@@ -268,6 +292,7 @@ Everything here may be used, changed and shared by anyone for anything (CC0). Wr
 | stool-low | Made for Mabode in Blender | CC0-1.0 |
 | storage-basket | Made for Mabode in Blender | CC0-1.0 |
 | sun-lounger | Made for Mabode in Blender | CC0-1.0 |
+| swing-set | Made for Mabode in Blender | CC0-1.0 |
 | toaster | Made for Mabode in Blender | CC0-1.0 |
 | toilet | Made for Mabode in Blender | CC0-1.0 |
 | towel-rail | Made for Mabode in Blender | CC0-1.0 |

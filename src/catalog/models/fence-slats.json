@@ -1,0 +1,8 @@
+{"base":{"w":3.7,"d":0.1,"h":1.8},"zones":{"y":[0.1,1.7]},"tris":476,"bytes":8820,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Batten","slot":"frame","box":[-0.019,0.02,-0.012,0.019,1.78,0.0208],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.81,"to":1.81,"pitch":0.9,"ends":"between","within":{"pitch":1.8}}},"grain":"y"},
+  {"name":"Left edge strip","slot":"frame","box":[-1.8495,0.04,0.0215,-1.8115,1.794,0.045],"rules":{"x":"start","y":"stretch","z":"centre"},"grain":"y"},
+  {"name":"Post","slot":"frame","box":[-0.04,-0.03,-0.049,0.04,1.796,0.021],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.81,"to":1.81,"pitch":1.8,"ends":true}},"slice":{"y":[0.1,1.696]},"grain":"y"},
+  {"name":"Right edge strip","slot":"frame","box":[1.8115,0.04,0.0215,1.8495,1.794,0.045],"rules":{"x":"end","y":"stretch","z":"centre"},"grain":"y"},
+  {"name":"Screws","slot":"metal","box":[-0.0221,-0.0041,0.045,0.0221,0.0041,0.0462],"rules":{"z":"centre"},"repeat":{"x":{"from":-1.81,"to":1.81,"pitch":1.8},"y":{"from":0.035,"to":1.8,"pitch":0.104}}},
+  {"name":"Slat","slot":"frame","box":[-0.9035,-0.0464,0.0215,0.9035,0.0464,0.045],"rules":{"z":"centre"},"repeat":{"x":{"from":-1.81,"to":1.81,"pitch":1.8,"fit":true},"y":{"from":0.035,"to":1.8,"pitch":0.104,"fit":true}}}
+]}

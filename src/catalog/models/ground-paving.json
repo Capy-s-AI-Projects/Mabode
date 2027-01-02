@@ -1,0 +1,4 @@
+{"base":{"w":4,"d":3,"h":0.01},"tris":462,"bytes":13276,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Bedding","slot":"bed","box":[-1.97,-0.03,-1.47,1.97,0.0035,1.47],"rules":{"x":"stretch","y":"stretch","z":"stretch"}},
+  {"name":"Slabs","slot":"ground","box":[-0.6642,-0.03,-0.7475,0.6642,0.0107,0.7475],"rules":{"y":"stretch"},"repeat":{"x":{"from":-2,"to":2,"pitch":1.5,"fit":true},"z":{"from":-1.5,"to":1.5,"pitch":1.5,"fit":true}},"uv":"own"}
+]}

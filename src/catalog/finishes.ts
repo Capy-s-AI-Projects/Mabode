@@ -107,7 +107,7 @@ export const FINISHES: Finish[] = [
   f('ground-gravel', 'Gravel', 'stone', '#b5a999', 0.95, { texture: 'gravel' }),
   f('ground-decking', 'Decking boards', 'wood', '#9c7552', 0.7, { texture: 'decking' }),
   f('ground-bed', 'Garden soil', 'stone', '#4a382b', 0.98, { texture: 'bed' }),
-  f('water', 'Water', 'glass', '#3f8ba0', 0.04, { texture: 'water' }),
+  f('water', 'Water', 'glass', '#3f8ba0', 0.04, { texture: 'water', opacity: 0.62 }),
   // Floors
   f('floor-oak', 'Oak planks', 'wood', '#c8a173', 0.6, { texture: 'planks' }),
   f('floor-pale-oak', 'Pale oak planks', 'wood', '#dcc7a5', 0.6, { texture: 'planks' }),
