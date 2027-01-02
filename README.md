@@ -10,16 +10,24 @@ them at eye height, and see them by day and by night. A desktop app for macOS, f
 
 ## What it does
 
+![The app: the catalog on the left, a green velvet sofa picked in the living room, and its size, materials and colours on the right](docs/images/app.webp)
+
 **Build.** Draw walls, straight or curved, or drag out rooms; rooms are found and named as walls close
 them. Add doors and windows of many kinds, from sash windows to folding garden doors, type exact lengths, and switch between the 3D view and a plan. Walls in the way lower
 themselves as you look around, so you always see into the room.
 
+![The floor plan PDF of the sample flat](docs/images/floor-plan.png)
+
 **Furnish.** Search a catalog of almost 300 kinds of item, each in any colour (sofas, beds, kitchens, lamps, plants, pianos, parasols
 and more) and drag them in. They back onto walls, line up with each other and sit on tables and
-shelves. Change their size and materials. Or make your own: build furniture from parts in the
-designer, or import a model (GLB, glTF, OBJ, FBX or STL).
+shelves.
 
-![Some of the items in the catalog](docs/images/catalog.jpg)
+![Two rows of furniture side by side at one scale, from a velvet sofa, a bookcase and a piano to a bath, a bed and a parasol](docs/images/items.webp)
+
+Change their size, materials and colours, and the walls and floors to match. Or make your own: build
+furniture from parts in the designer, or import a model (GLB, glTF, OBJ, FBX or STL).
+
+![The same armchair, lamp and picture in four rooms: sage green, terracotta, ochre and blue](docs/images/colours.webp)
 
 **Walk through.** Pick a spot on the plan and drop in at eye height. Look around with the mouse and
 walk with W A S D; click a spot to walk there, through doorways and around the furniture.
@@ -33,9 +41,7 @@ and reflections.
 ![The same room in the evening, lit by its lamp](docs/images/night.jpg)
 
 **Share.** Save a 4K image of any view, the floor plan as a PDF at a proper scale with room names,
-areas and dimensions, or the item list as a spreadsheet.
-
-![The floor plan PDF of the sample flat](docs/images/floor-plan.png)
+areas and dimensions ([an example](docs/images/floor-plan.pdf)), or the item list as a spreadsheet.
 
 **Floors and roofs.** Add floors on top or underneath, put in straight, L-shaped, U-shaped or
 spiral stairs and walk up them, and give the house a flat, gable, hip or lean-to roof in tiles,

@@ -8,9 +8,11 @@
  *   &finish=body:walnut,legs:brass               other finishes, by slot
  *   ?finishes=wood|linen                         balls and boards in finishes instead of items
  *   ?thumbs=0/2          the catalog's own pictures (first half of them), for scripts/thumbnails.mjs
+ *   ?lineup=sofa-3@-0.4:0.3|lamp-cone+0.5|…       items side by side at one scale, for the readme: `@turn` in radians,
+ *                        `:nearer` and `^higher` in metres, `+gap` after it; &ground=e9e2d6 &metres=12 &px=1600x400
  * `document.body.dataset.done` is set when everything has been drawn.
  */
-import { AgXToneMapping, Box3, BoxGeometry, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, SphereGeometry, Vector3, WebGLRenderer } from 'three'
+import { AgXToneMapping, NoToneMapping, Box3, BoxGeometry, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, SphereGeometry, Vector3, WebGLRenderer } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { ALL_ASSETS, CATALOG } from '../catalog/manifest'
 import { FINISHES, TEXTURES } from '../catalog/finishes'
@@ -176,4 +178,54 @@ async function thumbs(part: string) {
   Object.assign(window, { thumbs: out })
 }
 
-void (params.has('thumbs') ? thumbs(params.get('thumbs')!) : params.has('finishes') ? finishes() : items()).then(() => (document.body.dataset.done = '1'))
+/** A row of items at the same scale, seen from the front through a long lens. */
+async function lineup(row: string) {
+  const [w = 1600, h = 400] = (params.get('px') ?? '').split('x').filter(Boolean).map(Number)
+  const metres = Number(params.get('metres') ?? 12)
+  const ground = new Color(`#${params.get('ground') ?? 'e9e2d6'}`)
+  renderer.toneMapping = NoToneMapping
+  renderer.setSize(w, h)
+  scene.background = ground
+  floor.material = new ShadowMaterial({ opacity: 0.2 })
+  let x = 0
+  const all = new Group()
+  for (const spec of row.split('|')) {
+    const [, id, turn = '0', near = '0', up = '0', gap = '0.25', finish] = /^([a-z0-9-]+)(?:@(-?[\d.]+))?(?::(-?[\d.]+))?(?:\^([\d.]+))?(?:\+(-?[\d.]+))?(?:\/(.+))?$/.exec(spec) ?? []
+    const a = ALL_ASSETS.find((q) => q.id === id)
+    if (!a) throw new Error(`No such item: ${spec}`)
+    const overrides = Object.fromEntries((finish ?? '').split(',').filter(Boolean).map((f) => f.split('=') as [string, string]))
+    await Promise.all(modelsOf(a).map(loadGlb))
+    modelGroup(a, a.dims, overrides)
+    await texturesSettled()
+    const model = modelGroup(a, a.dims, overrides)
+    model.rotation.y = Number(turn)
+    const box = new Box3().setFromObject(model)
+    model.position.set(x - box.min.x, Number(up), Number(near))
+    if (Number(gap) > -5) x += box.max.x - box.min.x + Number(gap)
+    all.add(model)
+  }
+  const box = new Box3().setFromObject(all)
+  const middle = (box.min.x + box.max.x) / 2
+  scene.add(all)
+  floor.position.y = 0
+  sun.intensity = 2.6
+  sun.position.set(middle - 7, 9, 8)
+  sun.target.position.set(middle, 0, 0)
+  Object.assign(sun.shadow.camera, { left: -metres * 0.7, right: metres * 0.7, top: 7, bottom: -7, near: 0.1, far: 40 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.mapSize.set(4096, 4096)
+  sun.shadow.radius = 6
+  const tall = (metres * h) / w
+  const far = 30
+  camera.fov = (Math.atan(tall / 2 / far) * 360) / Math.PI
+  camera.aspect = w / h
+  camera.far = 90
+  camera.near = 5
+  camera.position.set(middle, far * 0.17 + tall * 0.42, far)
+  camera.lookAt(middle, tall * 0.4, 0)
+  camera.updateProjectionMatrix()
+  renderer.render(scene, camera)
+  Object.assign(window, { picture: renderer.domElement.toDataURL('image/png'), wide: box.max.x - box.min.x })
+}
+
+void (params.has('lineup') ? lineup(params.get('lineup')!) : params.has('thumbs') ? thumbs(params.get('thumbs')!) : params.has('finishes') ? finishes() : items()).then(() => (document.body.dataset.done = '1'))

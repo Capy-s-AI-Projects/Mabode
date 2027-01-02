@@ -20,6 +20,7 @@ import { useLightMaps } from '../scene/light/charts'
 import { walkFrom } from '../scene/WalkControls'
 import { useWalk } from '../state/walkStore'
 import { useWalkDoors } from '../state/walkDoors'
+import { showcase, SHOWCASE_WALLS } from './showcase'
 
 declare global {
   interface Window {
@@ -59,6 +60,16 @@ function showRoom(s: RoomSpec) {
   useNavStore.setState({ realistic: s.realistic ?? false, quality: s.realistic ? 'balanced' : 'smooth', qualityChosen: true })
 }
 
+/** Opens the home of the readme's pictures, for scripts/readme-images.mjs. */
+function showHome() {
+  useHome.getState().hide()
+  const doc = useDocStore.getState()
+  doc.load(showcase())
+  for (const room of derivedFor(activeLevel(useDocStore.getState().project)).rooms) doc.apply('Walls', cmdPaintRoomWalls(room.polygon, SHOWCASE_WALLS[room.name] ?? '#efe9df'))
+  useViewStore.getState().setMode(null)
+  useViewStore.getState().setView('3d')
+}
+
 /** The view as a PNG, drawn now. */
 function picture(): string {
   const s = scene()!
@@ -70,8 +81,10 @@ function picture(): string {
 function lookFrom(v: { from: [number, number, number]; to: [number, number, number]; fov?: number }) {
   const camera = scene()?.camera
   if (camera && 'fov' in camera) {
-    camera.fov = v.fov ?? 55
-    camera.near = 0.05
+    // Held, or the camera rig would ease it back to its own lens.
+    const fov = v.fov ?? 55
+    Object.defineProperty(camera, 'fov', { configurable: true, get: () => fov, set: () => {} })
+    camera.near = Math.max(0.05, Math.hypot(v.from[0] - v.to[0], v.from[1] - v.to[1], v.from[2] - v.to[2]) / 100)
     camera.updateProjectionMatrix()
   }
   const c = controls()
@@ -84,5 +97,5 @@ window.mabode = {
   /** Frames drawn so far, to see that nothing is drawn while nothing changes. */
   frames: () => scene()?.gl.info.render.frame ?? 0,
   scene,
-  showRoom, lookFrom, picture, useHome, texturesSettled,
+  showRoom, showHome, lookFrom, picture, useHome, texturesSettled,
   useDocStore, activeLevel, useNavStore, useViewStore, derivedFor, EXPOSURE, LIT, useLightMaps, stats, walkFrom, useWalk, useWalkDoors }
