@@ -1,5 +1,5 @@
 /**
- * Parametric furniture (PLAN.md §7.1 layer 2). Each generator turns real dimensions and a few
+ * Parametric furniture (docs/DESIGN.md §7.1 layer 2). Each generator turns real dimensions and a few
  * parameters into primitives with material slots. Parts that touch are kept a few millimetres
  * apart or stacked, never sharing a face, so nothing flickers (z-fighting).
  *
@@ -8,6 +8,7 @@
 import type { Dims, Generator, Part } from './types'
 
 import { box, cyl, legs, lathe, leaf, num, rod, seeded, sphere, squareLegs, str, torus, type P, type V3 } from './parts'
+import { BUILD_GENERATORS } from './generatorsBuild'
 import { MORE_GENERATORS } from './generatorsMore'
 import { STAIR_GENERATORS } from './generatorsStairs'
 
@@ -1024,7 +1025,7 @@ const ceilingFan: Generator = ({ w, h }) => {
   return parts
 }
 
-/** A labelled stand-in block (PLAN.md §7.1): any size and colour, box or cylinder. */
+/** A labelled stand-in block (docs/DESIGN.md §7.1): any size and colour, box or cylinder. */
 const placeholder: Generator = ({ w, d, h }, p) => {
   if (str(p, 'shape', 'box') === 'cylinder') {
     const r = Math.min(w, d) / 2
@@ -1093,6 +1094,7 @@ export const GENERATORS: Record<string, Generator> = {
   ceilingFan,
   placeholder,
   ...MORE_GENERATORS,
+  ...BUILD_GENERATORS,
   ...STAIR_GENERATORS,
 }
 

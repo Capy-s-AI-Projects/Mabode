@@ -5,7 +5,9 @@
  */
 import type { ThreeEvent } from '@react-three/fiber'
 import { cmdMoveOpening, cmdMoveVertex, cmdMoveWall, cmdTransformRoom, roomParts } from '../document/commands'
+import { ownPoints } from '../kernel/curve'
 import { nearestVertex, wallsAt } from '../kernel/graph'
+import { alongRow, freeSpot, nearestAlong } from '../kernel/openingSpots'
 import { snapPoint, type Guide } from '../kernel/snap'
 import { dot, normalize, perp, scale, sub, type Vec2 } from '../kernel/vec'
 import { activeLevel, cornersBelow, currentUnits, useDocStore } from '../state/documentStore'
@@ -84,6 +86,8 @@ export function dragVertex(e: ThreeEvent<PointerEvent>, vertexId: string) {
   view().setActiveWalls(wallsAt(l, vertexId).map((w) => w.id))
   let mergeInto: string | undefined
   let last: Vec2 | undefined
+  // The end of a curve does not join one of the curve's own points.
+  const exclude = new Set([vertexId, ...ownPoints(l, vertexId)])
   startDrag(e, {
     onMove: (ev) => {
       const p = floorPoint(ev.clientX, ev.clientY)
@@ -91,7 +95,7 @@ export function dragVertex(e: ThreeEvent<PointerEvent>, vertexId: string) {
       const base = useDocStore.getState().txBase
       if (!base) return
       const g = activeLevel(base)
-      const r = snapPoint(g, p, { tol: pixelTolerance(p, 10), exclude: new Set([vertexId]), disabled: ev.altKey, grid: grid(), reference: cornersBelow() })
+      const r = snapPoint(g, p, { tol: pixelTolerance(p, 10), exclude, disabled: ev.altKey, grid: grid(), reference: cornersBelow() })
       mergeInto = r.vertexId
       last = r.point
       view().setGuides(r.guides)
@@ -103,7 +107,8 @@ export function dragVertex(e: ThreeEvent<PointerEvent>, vertexId: string) {
       const base = useDocStore.getState().txBase
       if (!base) return
       // Dropping onto another corner joins them.
-      const target = mergeInto ?? nearestVertex(activeLevel(base), last, 1e-6, vertexId)
+      const under = mergeInto ?? nearestVertex(activeLevel(base), last, 1e-6, vertexId)
+      const target = under && exclude.has(under) ? undefined : under
       const d = useDocStore.getState()
       d.preview(cmdMoveVertex(vertexId, last, target))
       d.commit(target ? 'Join corners' : 'Move corner')
@@ -122,18 +127,18 @@ export function dragOpening(e: ThreeEvent<PointerEvent>, openingId: string) {
   const w = o && l.walls[o.wallId]
   const start = floorPoint(e.clientX, e.clientY)
   if (!o || !w || !start) return
-  const a = l.vertices[w.a]!
-  const dir = normalize(sub(l.vertices[w.b]!, a))
-  const grab = dot(sub(start, a), dir) - o.offset
+  // Along the wall, or all the way round a curved one.
+  const grab = nearestAlong(l, w.id, start) - alongRow(l, w.id, o.offset)
   const doc = useDocStore.getState()
   doc.begin()
   startDrag(e, {
     onMove: (ev) => {
       const p = floorPoint(ev.clientX, ev.clientY)
       if (!p) return
-      let offset = dot(sub(p, a), dir) - grab
-      if (!ev.altKey) offset = Math.round(offset / grid()) * grid()
-      doc.preview(cmdMoveOpening(openingId, offset))
+      let at = nearestAlong(l, w.id, p) - grab
+      if (!ev.altKey) at = Math.round(at / grid()) * grid()
+      const spot = freeSpot(l, w.id, at, o.width, openingId)
+      if (spot) doc.preview(cmdMoveOpening(openingId, spot.offset, spot.wallId))
     },
     onEnd: (moved) => {
       if (moved) useDocStore.getState().commit(o.kind === 'door' ? 'Move door' : 'Move window')

@@ -1,0 +1,11 @@
+{"base":{"w":1.5,"d":0.7,"h":0.58},"zones":{"x":[-0.35,0.35]},"tris":5712,"bytes":48016,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"seat","box":[-0.7155,0.002,-0.342,0.7155,0.4862,-0.328],"rules":{"x":"stretch"},"slice":{"x":[-0.3,0.3]}},
+  {"name":"Bath","slot":"ceramic","box":[-0.75,0.114,-0.35,0.75,0.524,0.35],"rules":{"x":"stretch"},"slice":{"x":[-0.3,0.3]}},
+  {"name":"Front panel","slot":"seat","box":[-0.732,0.06,0.316,0.732,0.4868,0.332],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.3,0.3]}},
+  {"name":"Hot and cold taps","slot":"tap","box":[-0.7215,0.5245,-0.1285,-0.6745,0.5735,0.1285],"rules":{"x":"start"},"uv":"own"},
+  {"name":"Left panel","slot":"seat","box":[-0.732,0.06,-0.349,-0.716,0.4862,0.3155],"rules":{"x":"start"}},
+  {"name":"Plinth","slot":"seat","box":[-0.712,0,-0.3275,0.712,0.0655,0.312],"rules":{"x":"stretch"},"slice":{"x":[-0.3,0.3]}},
+  {"name":"Right panel","slot":"seat","box":[0.716,0.06,-0.349,0.732,0.4862,0.3155],"rules":{"x":"end"}},
+  {"name":"Spout","slot":"tap","box":[-0.7235,0.5245,-0.0255,-0.5417,0.6229,0.0255],"rules":{"x":"start"},"uv":"own"},
+  {"name":"Waste and overflow","slot":"tap","box":[-0.6395,0.1132,-0.036,-0.354,0.479,0.036],"rules":{"x":"start"},"uv":"own"}
+]}

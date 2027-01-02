@@ -1,5 +1,5 @@
 /**
- * What you see around furniture (PLAN.md §5.4): an outline on selected items, a ring to rotate,
+ * What you see around furniture (docs/DESIGN.md §5.4): an outline on selected items, a ring to rotate,
  * handles to resize, live distances to the nearest walls, alignment guides with gaps, and a red
  * outline on items left overlapping.
  */
@@ -8,6 +8,7 @@ import { Html } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
 import { BoxGeometry, BufferGeometry, EdgesGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments } from 'three'
 import { getAsset } from '../catalog/assets'
+import { liesFlat } from '../catalog/manifest'
 import { itemBox, itemDims, placementOf } from '../document/commands'
 import type { Item } from '../document/types'
 import { axes, distancesToWalls, wallFaces, type AlignGuide, type Measure } from '../kernel/placement'
@@ -270,7 +271,7 @@ function ItemLabels() {
     <>
       {labelled.map((i) => (
         <Html key={i.id} position={[i.position.x, i.position.y + itemDims(i).h + 0.12, i.position.z]} center zIndexRange={[18, 12]} style={{ pointerEvents: 'none' }}>
-          <div className="rounded-md bg-ink/80 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white shadow-sm">{i.label}</div>
+          <div className="rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white shadow-sm">{i.label}</div>
         </Html>
       ))}
     </>
@@ -291,7 +292,7 @@ export function ItemOverlays() {
   const derived = useDerived()
 
   const selected = selection?.kind === 'items' ? selection.ids.map((id) => level.items[id]).filter((x): x is Item => !!x) : []
-  // Rotate ring and resize handles only where furniture can be moved (PLAN.md §5.6 rule 3).
+  // Rotate ring and resize handles only where furniture can be moved (docs/DESIGN.md §5.6 rule 3).
   const editable = selected.length > 0 && selected.every((i) => movable({ target: 'item', mode, locked: !!i.locked }))
   // A soft outline on what a click would select.
   const hovered = !dragging && hoverIds ? hoverIds.filter((id) => !selected.some((s) => s.id === id)).map((id) => level.items[id]).filter((x): x is Item => !!x) : []
@@ -302,7 +303,7 @@ export function ItemOverlays() {
   const idleMeasures = useMemo(() => {
     if (dragging || !single) return []
     const a = getAsset(single.assetId)
-    if (!a || placementOf(single, a) !== 'floor' || a.category === 'rugs') return []
+    if (!a || placementOf(single, a) !== 'floor' || liesFlat(a.category)) return []
     return distancesToWalls(itemBox(single), wallFaces(derived.footprints))
   }, [dragging, single, derived.footprints])
 

@@ -1,0 +1,12 @@
+{"base":{"w":1.5,"d":0.85,"h":0.8},"also":["loveseat-charcoal"],"tris":10852,"bytes":66868,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back","slot":"body","box":[-0.6735,0.296,-0.4143,0.6735,0.798,-0.2056]},
+  {"name":"Back left leg","slot":"legs","box":[-0.692,0,-0.367,-0.638,0.169,-0.313],"uv":"own","grain":"y"},
+  {"name":"Back panel","slot":"body","box":[-0.68,0.2,-0.4217,0.68,0.73,-0.3557]},
+  {"name":"Back right leg","slot":"legs","box":[0.638,0,-0.367,0.692,0.169,-0.313],"uv":"own","grain":"y"},
+  {"name":"Base","slot":"body","box":[-0.68,0.171,-0.398,0.68,0.281,0.402]},
+  {"name":"Front left leg","slot":"legs","box":[-0.692,0,0.313,-0.638,0.169,0.367],"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"legs","box":[0.638,0,0.313,0.692,0.169,0.367],"uv":"own","grain":"y"},
+  {"name":"Left arm","slot":"body","box":[-0.75,0.17,-0.425,-0.675,0.62,0.4119]},
+  {"name":"Right arm","slot":"body","box":[0.675,0.17,-0.425,0.75,0.62,0.4119]},
+  {"name":"Seat cushion","slot":"body","box":[-0.678,0.282,-0.233,0.678,0.4372,0.429]}
+]}

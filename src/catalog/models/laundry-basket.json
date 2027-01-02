@@ -1,0 +1,6 @@
+{"base":{"w":0.42,"d":0.42,"h":0.55},"tris":9600,"bytes":81656,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Basket","slot":"body","box":[-0.198,0.002,-0.197,0.1984,0.5014,0.1986],"uv":"own"},
+  {"name":"Handles","slot":"body","box":[-0.2121,0.4328,-0.0749,0.2121,0.5537,0.0747],"uv":"own"},
+  {"name":"Liner","slot":"towel","box":[-0.2062,0.37,-0.2063,0.2076,0.5065,0.2072]},
+  {"name":"Washing","slot":"throw-light","box":[-0.1728,0.44,-0.1728,0.1728,0.5187,0.1728]}
+]}

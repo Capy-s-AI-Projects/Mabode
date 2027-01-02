@@ -6,7 +6,7 @@ Everything you can do, and the keys for it. Shortcuts use ⌘ on macOS (Ctrl on 
 
 **Camera.** 3D: left-drag turns the view, right- or middle-drag slides it over the floor, scroll
 zooms toward the cursor (and keeps going past the centre instead of stopping). Plan: any drag
-slides, scroll zooms. `Tab` switches 3D/Plan. Double-click a room or item to go to it; the notice
+slides, scroll zooms. `P` switches 3D/Plan. Double-click a room or item to go to it; the notice
 that follows has **Back**. The room name in the bottom bar is a menu for going to any room. `H` or
 `Home` shows the whole home, `F` what is selected (fitted beside any open drawer or inspector).
 The same menu saves the current view (*Save this view*) and lists saved views to go back to; they
@@ -41,8 +41,20 @@ architect's plan. *Draw it yourself* on the start screen opens here with the Wal
 - Select: click a wall, door or window, then drag it (connected walls stretch; doors and windows
   slide along the wall). Corners drag straight away (drop one on another corner to join them).
   Click a dimension to type an exact length.
+- Door and Window: choose a type by its picture, then click on a wall. Doors: panelled, plain, glazed,
+  front, double, French, sliding, folding, into the wall, barn, garage, or an opening or archway
+  without a door. Windows: casement, sash, sliding, picture, floor to ceiling, arched and round.
+  Garden doors are put in so they open outwards.
+- Select a door or window to change its type, size, which way it opens, the top (straight, glass
+  above, an arch), its glass and bars, the trim round it, and the colours of the door, frame and
+  handles. What is offered depends on the type. Changing the type keeps your colours.
+- *Curve* in a wall's panel bends it, up to a half circle; doors and windows can go anywhere along it.
+  *Height* makes a half-height wall.
 - Click a room's floor to select the whole room: drag its side handles to stretch it (only that side
   moves), the centre handle to move it, or type its width and depth. Furniture inside comes along.
+- *Ceiling and trim* in a room's panel has the skirting boards, cornice, beams and the ceiling's
+  finish. Skirting shows everywhere; the others show in Walk.
+- Columns, railings and corner kitchen units are in the catalog (Furnish).
 
 **Furnish mode** (`C`). Search the catalog (synonyms and typos are fine: "couch", "wardobe"),
 filter by room, type or "fits in" width. Click an item to pick it up: it follows the pointer, `R`
@@ -68,6 +80,26 @@ the scene:
   their wall), `⌘D` duplicates, `⌘G` groups, `⇧⌘G` ungroups, `⌘L` locks and unlocks. Overlapping
   furniture is outlined red. In Plan view every piece of furniture has a thin outline.
 
+**Garden.** Paving, decking, gravel, setts, a path, flower beds and a pool are in Furnish → *Ground*;
+fences, hedges, trees, a pergola, a shed, a barbecue and more in *Garden*. Stretch them with the white
+handles: one fence or terrace can run the whole length of the garden. What lies beyond is under Light →
+*Outside*: garden, plain, town or coast.
+
+**Your own pictures.** Select a picture frame and choose a photo from your computer. It is saved with the
+home.
+
+**Copy and paste.** `⌘C` copies the selected furniture, or a selected door or window, `⌘X` cuts it
+and `⌘V` pastes it where the pointer is: furniture on the floor, pictures on the wall, a lamp on the
+table under it, a door in the wall. If something is in the way it moves over to the nearest clear
+spot. With the pointer outside the home, or from `⌘K`, it goes next to the original. Groups stay
+together. It also works on another floor, in another home and in another window, and your own designs
+and imported models come along. (An imported model can only be pasted where its file is already
+known: on the same computer and, for the browser version, in the same browser.)
+- *Copy look* and *Paste look* (in the inspector, or `⌥⌘C` and `⌥⌘V`; Ctrl+Alt on other systems) give
+  the colours and materials of one item to others, for the parts they share: the upholstery and legs
+  of a chair to a sofa. With a room selected they copy its floor and its walls (the finish most of
+  its walls have) to another room.
+
 **Style mode** (`S`). Choose a texture from the list (Paint, a wallpaper, tiles, brick, wood…; for
 floors planks, parquet, herringbone, tiles, carpet…), then its colour, and for patterned textures
 the pattern colour too: *Dots wallpaper* with a white background and black dots. The wall side or
@@ -84,16 +116,37 @@ fabric · Oatmeal"); click it to change it. A selected room changes its floor or
 painted at once. Clicking furniture here selects it to change its materials, without moving it.
 
 **Light mode** (`L`). Slide the time of day (or pick Morning, Midday, Evening, Night) and set which way
-north points; the sun, sky and shadows follow. Lamps light up after sunset, or always, or never.
+north points; the sun, sky and shadows follow. Lamps light up after sunset, or always, or never. Select
+a lamp to give it its own switch, brightness and bulb colour.
+
+**Realistic.** The switch beside 3D, Plan and Walk works out how light really falls in your rooms: soft
+shadows, light bouncing off walls and floors, reflections and finer materials. A first version shows
+after a moment and gets cleaner while you look; the small ring on the switch shows how far it is. After a change it is
+worked out again. It looks best in Walk, and pictures you save use it too. Turn it off while you are
+rearranging a lot, or if your computer gets warm.
 
 **Walk view.** Top bar → Walk switches to a top-down plan; click where you want to stand and you
-drop in there (`Esc` cancels), facing into the room, the way with the most to see. The mouse looks around (no button held), `W` `A` `S` `D`
-or the arrow keys walk (`Shift` hurries), a click walks to the ring on the floor, finding its way
-round walls and furniture and through doorways; scroll to step. `Esc` gives the mouse back and
-returns to where the 3D view was. Nothing can be selected while walking, but clicking a door
-within reach opens or shuts it; a shut door is in the way until it is opened. A selected door's
-panel (Build) also has *Open* / *Closed*. Where the mouse cannot be
-captured, drag to look and click the floor instead.
+drop in there (`Esc` cancels), facing into the room, the way with the most to see.
+
+- *Look:* move the mouse, no button held. Two fingers on a trackpad turn the view too. Where the
+  mouse cannot be captured, drag to look.
+- *Walk:* `W` `A` `S` `D` or the up and down arrows (`Shift` hurries; the left and right arrows
+  turn). Or click: you walk to the ring on the floor, round walls and furniture and through doors.
+  A mouse wheel or a pinch takes a few steps forward or back. Stairs are walked up and down like
+  any floor.
+- *Doors* that are shut open as you reach them and shut again behind you. Click a door within
+  reach to open or shut it yourself; it then stays that way until you leave. None of this changes
+  your design. (To have a door drawn shut, select it in Build and choose *Closed*.)
+- *The bar* at the bottom names the room you are in and has the time of day, the map (`M`), a photo
+  (`P`: a picture without the bar or the ring) and options. It steps aside while you walk and
+  comes back when you stop. `Tab` takes you there from the keyboard.
+- *The map* shows where you are and which way you look. Click a spot or a room to go there, and
+  the floor names to go to another floor.
+- *Options:* eye height (child, seated, standing, tall, or any height), how much you see at once,
+  how fast the mouse turns the view, up and down swapped, and a slight head movement (off to start
+  with). They are kept on your computer, not in the home.
+- `Esc` gives the cursor back; a click on the view takes it again. A second `Esc` leaves, back to
+  where the 3D view was, on the floor you ended up on.
 
 **Measuring.** `M` (or the ruler in the bottom-right corner) turns on the measure tool: click two
 points for a distance and keep clicking for a path with a running total. Points snap to wall and
@@ -117,10 +170,11 @@ floors above are hidden, stairs stop at the top of the walls. In Walk
 view, walk up the stairs to go upstairs and into the stairwell to come back down.
 
 **Roof.** Style → *Roof*: none, flat, gable, hip or lean-to, how steep, how far it overhangs, and
-what covers it (clay tiles, slate, metal, membrane…) in any colour. The roof shows while that tab
-is open, in Walk view and with *Show the floors above and the roof*. Sloped roofs need a
-rectangular top floor for now;
-other shapes get a flat roof.
+what covers it (clay tiles, slate, metal, membrane…) in any colour. Every shape goes on any outline,
+L, T and U shapes too: a gable roof has an upright wall at the end of each wing, a hip roof slopes
+up from every side. Below that you set the colour of the boards along its edge and whether it has
+gutters and downpipes. The roof shows while that tab is open, in Walk view and with *Show the
+floors above and the roof*.
 
 **Tracing a floor plan.** On the start screen, *Trace a floor plan*; or Build → *Plan image* →
 *Add a plan image…*. Pick a PNG, JPG or WebP. Set the scale by clicking two points and typing the
@@ -139,6 +193,12 @@ the floor plan PDF and the item list follow. Whatever the setting, you can type 
 `12'6"`, `12ft 6in` or `150in`; a plain number is read in the project's units. In feet and inches
 dragging snaps to an inch. New homes start in the units of where your computer is set to.
 
+**Light or dark.** Project menu → *Appearance*: light, dark, or the same as your computer. Your home keeps its
+colours either way.
+
+**Without a mouse.** `Tab` goes from one control to the next, `Enter` or `Space` uses it and `Esc` closes
+what is open. `⌘K` does the rest.
+
 **Editing.** `⌘Z` / `⇧⌘Z` (Ctrl+Z / Ctrl+Y), `Delete` removes the selection, `Esc` puts down a
 tool or paint, then deselects. `?` shows every control. `⌘K` finds any action, room or piece of
 furniture by typing.
@@ -151,8 +211,17 @@ home*: one room of any size, a studio, one or two bedrooms, a house on two floor
 two-storey house to divide yourself, a bungalow, a showroom, the furnished sample, an empty plan,
 or a floor plan picture to trace.
 
+In the browser version your homes are kept in that browser. The `…` on a card renames, duplicates,
+downloads or deletes a home (*Undo* in the notice brings it back). *Download as a file* gives you a
+`.mabode` file, which *Open a file…* opens here, in another browser or in the desktop app. Browsers
+give a site only a few megabytes: when they are used up a message says so, and the home you are in
+stays open until its changes are saved or downloaded. The same home open in two windows stays the same in
+both; if you change it in both at once, each version is kept as a home of its own. Clearing the browser's data for the site
+clears the homes too, so download the ones you care about.
+
 **Files.** `⌘S` names a home and saves it as a file you choose (*Save as*), `⌘O` opens one. **Export** (top right) saves an
-image of the view (4K PNG), the floor plan (PDF at a standard scale, a page per floor) or the item
+image of the view (4K PNG), the floor plan (PDF at a standard scale, a page per floor, on A4 or A3, or on
+Letter or Tabloid with feet and inches) or the item
 list (CSV, with a floor column in a home with several); in Plan
 view the floor plan comes first. Recent projects
 and version history are in the project menu. `` ` `` toggles the cutaway debug overlay.

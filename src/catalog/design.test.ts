@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { anyRounded, designBounds, designModels, designParts, edgeRadius, meshToPart, mirrorEdges, naturalBounds, normalise, partBounds, partToPrimitive, primitiveToPart, rotate, withEdgeRadius, type DesignPart, type V3 } from './design'
+import { anyRounded, comesApart, designBounds, designModels, designParts, edgeRadius, holdTogether, meshToPart, mirrorEdges, naturalBounds, normalise, partBounds, partToPrimitive, primitiveToPart, rotate, withEdgeRadius, type DesignPart, type V3 } from './design'
 import { generateParts } from './generators'
-import { CATALOG } from './manifest'
+import { ALL_ASSETS, CATALOG } from './manifest'
+import { designOf } from './models'
+import type { Repeat } from './design'
 import type { Part } from './types'
 
 const box = (id: string, at: [number, number, number], size: [number, number, number], slot = 'body'): DesignPart => ({
@@ -246,5 +248,83 @@ describe('pieces of imported models', () => {
     const nb = naturalBounds(p.shape)
     nb.min[0] = 99
     expect(p.shape.shape === 'mesh' && p.shape.bounds.min[0]).toBe(0)
+  })
+})
+
+describe('a repeated part', () => {
+  const lay = (repeat: Repeat, w: number, size = 0.04) => designParts({ parts: [{ ...box('a', [0, 0.5, 0], [size, 1, 0.04]), repeat: { x: repeat } }], base: { w: 2.4, d: 0.06, h: 1 } }, { w, d: 0.06, h: 1 }).map((p) => ({ x: p.at[0], w: (p as Extract<Part, { shape: 'box' }>).size[0] }))
+  const gaps = (xs: { x: number }[]) => xs.slice(1).map((p, i) => p.x - xs[i]!.x)
+
+  it('posts: one on each end, and more of them in a longer railing', () => {
+    const posts = { from: -1.18, to: 1.18, pitch: 1.2, ends: true } as const
+    for (const [w, n] of [[0.5, 2], [2.4, 3], [8, 8]] as const) {
+      const p = lay(posts, w)
+      expect(p.length).toBe(n)
+      expect(p[0]!.x).toBeCloseTo(-w / 2 + 0.02)
+      expect(p.at(-1)!.x).toBeCloseTo(w / 2 - 0.02)
+      for (const g of gaps(p)) expect(g).toBeCloseTo((w - 0.04) / (n - 1))
+      expect(p[0]!.w).toBeCloseTo(0.04)
+    }
+  })
+
+  it('bars inside each bay, as far from the posts as from each other', () => {
+    const bars = { from: -1.18, to: 1.18, pitch: 0.1, ends: 'between', within: { pitch: 1.2, inset: 0.02 } } as const
+    for (const w of [0.5, 2.4, 3.1, 8]) {
+      const p = lay(bars, w, 0.014)
+      const step = p[1]!.x - p[0]!.x
+      expect(step).toBeGreaterThan(0.08)
+      expect(step).toBeLessThan(0.12)
+      expect(p[0]!.x - (-w / 2 + 0.04)).toBeCloseTo(step)
+    }
+  })
+
+  it('grows with the item when asked, and never below its own size', () => {
+    const squares = { from: -1.2, to: 1.2, pitch: 0.6, fit: true } as const
+    expect(lay({ ...squares, grow: 0.25 }, 1.2).length).toBe(lay(squares, 1.2).length)
+    expect(lay({ ...squares, grow: 0.25 }, 2.4).length).toBe(4)
+    expect(lay(squares, 12).length).toBe(20)
+    const p = lay({ ...squares, grow: 0.25 }, 12, 0.6)
+    // About five times the surface: the distance is 5 ** 0.25 times as long, and the row still fills the span.
+    expect(p.length).toBe(13)
+    expect(p[0]!.x - p[0]!.w / 2).toBeCloseTo(-6)
+    expect(p.at(-1)!.x + p[0]!.w / 2).toBeCloseTo(6)
+  })
+
+  it('boards that fill their share keep the gap between them', () => {
+    const boards = { from: -1.2, to: 1.2, pitch: 0.12, fit: true } as const
+    for (const w of [0.5, 2.4, 2.45, 8]) {
+      const p = lay(boards, w, 0.117)
+      for (const g of gaps(p)) expect(g - p[0]!.w).toBeCloseTo(0.003)
+      expect(p[0]!.x - p[0]!.w / 2).toBeCloseTo(-w / 2 + 0.0015)
+    }
+  })
+})
+
+describe('holding together', () => {
+  // A cabinet: two sides with a bottom between them that is too short to stretch by itself, under a long top.
+  const cabinet = normalise([box('left', [-0.39, 0.5, 0], [0.02, 1, 0.4]), box('right', [0.39, 0.5, 0], [0.02, 1, 0.4]), box('bottom', [0, 0.01, 0], [0.76, 0.02, 0.4]), box('top', [0, 1.01, 0], [1.4, 0.02, 0.4])])
+
+  it('notices when parts that touch would come apart', () => {
+    expect(comesApart(cabinet, 'w')).toBe(true)
+    expect(comesApart(cabinet, 'd')).toBe(false)
+  })
+
+  it('lets such an item grow evenly, but only in the directions its maker did not see to', () => {
+    const held = holdTogether(cabinet)
+    expect(comesApart(held, 'w')).toBe(false)
+    expect(held.parts.every((p) => p.rules?.x === 'stretch' && p.rules.z === undefined)).toBe(true)
+    expect(holdTogether(cabinet, { w: [1, 2], h: [1, 2] })).toEqual(cabinet)
+  })
+
+  it('keeps every catalog model in one piece in the designer, at any size', () => {
+    const loose = ALL_ASSETS.flatMap((a) => {
+      const own = designOf(a)
+      if (!own) return []
+      const held = holdTogether(own, a.resizable)
+      return (['w', 'd', 'h'] as const).filter((k) => !a.resizable?.[k] && comesApart(held, k)).map((k) => `${a.id} ${k}`)
+    })
+    expect(loose).toEqual([])
+    // These did, by a hinge or a side that only just touches.
+    for (const id of ['screen-4', 'barbecue-gas', 'fireplace']) expect(comesApart(designOf(ALL_ASSETS.find((a) => a.id === id)!)!, 'w'), id).toBe(true)
   })
 })

@@ -120,3 +120,28 @@ describe('whole rooms', () => {
     expect(level().items[bed.id]!.position.z).toBeCloseTo(bed.position.z)
   })
 })
+
+describe('round things', () => {
+  beforeEach(() => doc().load(emptyProject()))
+  const add = (params?: Item['params']) => doc().apply('Add', cmdAddItem({ id: 't', assetId: 'dining-round', position: { x: 0, y: 0, z: 0 }, rotationY: 0, params }))
+  const dims = () => itemDims(level().items['t']!)
+
+  it('stay round when they are resized', () => {
+    add()
+    doc().apply('Resize', cmdUpdateItem('t', { params: { w: 1.4 } }))
+    expect(dims()).toMatchObject({ w: 1.4, d: 1.4 })
+  })
+
+  it('keep the shape they have in an older home, until they are resized', () => {
+    add({ w: 1.4 })
+    expect(dims()).toMatchObject({ w: 1.4, d: 1.1 })
+    doc().apply('Resize', cmdUpdateItem('t', { params: { w: 1.2 } }))
+    expect(dims().d).toBeCloseTo(1.2)
+  })
+
+  it('other tables keep their depth', () => {
+    doc().apply('Add', cmdAddItem({ id: 't', assetId: 'dining-160', position: { x: 0, y: 0, z: 0 }, rotationY: 0 }))
+    doc().apply('Resize', cmdUpdateItem('t', { params: { w: 2 } }))
+    expect(dims()).toMatchObject({ w: 2, d: 0.9 })
+  })
+})

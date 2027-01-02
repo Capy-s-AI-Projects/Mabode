@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findHints, spreadMarkers, swingArea, type HintItem, type HintLevel, type HintOpening, type HintRoom, type ItemInfo } from './hints'
+import { findHints, spreadMarkers, swingAreas, type HintItem, type HintLevel, type HintOpening, type HintRoom, type ItemInfo } from './hints'
 import { pointInPolygon } from './polygon'
 import { detectRooms } from './rooms'
 import type { Vec2 } from './vec'
@@ -12,7 +12,7 @@ const INFO: Record<string, ItemInfo> = {
   sideboard: { w: 1, d: 0.4, h: 0.8, name: 'Sideboard', category: 'storage', placement: 'floor' },
   table: { w: 1.6, d: 0.9, h: 0.75, name: 'Dining table', category: 'tables', placement: 'floor', kneeSpace: true },
   chair: { w: 0.45, d: 0.5, h: 0.85, name: 'Chair', category: 'seating', placement: 'floor', tucksUnder: true },
-  rug: { w: 1.6, d: 1.6, h: 0.01, name: 'Rug', category: 'rugs', placement: 'floor' },
+  rug: { w: 1.6, d: 1.6, h: 0.01, name: 'Rug', category: 'rugs', placement: 'floor', open: true },
   pendant: { w: 0.4, d: 0.4, h: 0.3, name: 'Pendant', category: 'lighting', placement: 'ceiling' },
   bench: { w: 1.2, d: 0.4, h: 0.45, name: 'Garden bench', category: 'outdoor', placement: 'floor' },
   box: { w: 0.6, d: 0.6, h: 0.6, name: 'Box', category: 'decor', placement: 'free' },
@@ -107,7 +107,7 @@ const kinds = (hs: { kind: string }[]) => hs.map((h) => h.kind)
 
 describe('a door that cannot open fully', () => {
   it('draws the swing where the plan draws it', () => {
-    const area = swingArea({ o: door('d', 'CD', 2), centre: { x: 2, z: 4 }, dir: { x: -1, z: 0 }, n: { x: 0, z: -1 }, t: 0.2 })
+    const [area = []] = swingAreas({ o: door('d', 'CD', 2), centre: { x: 2, z: 4 }, dir: { x: -1, z: 0 }, n: { x: 0, z: -1 }, t: 0.2 })
     expect(area[0]!.x).toBeCloseTo(2.4)
     expect(area[0]!.z).toBeCloseTo(3.9)
     expect(area[1]!.x).toBeCloseTo(1.6)
@@ -140,6 +140,27 @@ describe('a door that cannot open fully', () => {
     pendant.position.y = 2.2
     expect(oneRoom([item('rug', 2, 3)], {})).toEqual([])
     expect(kinds(oneRoom([pendant]))).not.toContain('swing')
+  })
+})
+
+describe('other types of doors', () => {
+  const swings = (style: HintOpening['style'], items: TestItem[], extra: Partial<HintOpening> = {}) => twoRooms(items, { style, ...extra }).filter((h) => h.kind === 'swing').length
+
+  it('swing, slide along the wall or need no room at all', () => {
+    // A chair 60 cm in front of the door between the rooms, on the side it opens to.
+    const chair = () => [item('chair', 4.3, 2)]
+    expect(swings('panelled', chair())).toBe(1)
+    expect(swings('double', chair(), { width: 1.6 })).toBe(1)
+    for (const style of ['pocket', 'open', 'barn'] as const) expect(swings(style, chair())).toBe(0)
+  })
+
+  it('are called what people call them', () => {
+    expect(twoRooms([], { style: 'open', width: 0.5 }).map((h) => h.text)).toEqual(['The kitchen opening is too narrow to walk through (needs 60 cm)'])
+  })
+
+  it('count only the part of a sliding door that opens', () => {
+    expect(twoRooms([], { style: 'patio', width: 1.4 }).map((h) => h.kind)).toEqual([])
+    expect(twoRooms([], { style: 'patio', width: 1.2 })).toHaveLength(1)
   })
 })
 
@@ -326,14 +347,14 @@ describe('the sample flat', async () => {
   // The real catalog, as the app looks items up.
   const { sampleProject } = await import('../document/sampleHome')
   const { getAsset } = await import('../catalog/assets')
-  const { hasKneeSpace, tucksUnder } = await import('../catalog/manifest')
+  const { hasKneeSpace, takesFloor, tucksUnder } = await import('../catalog/manifest')
   const { itemDims, placementOf } = await import('../document/commands')
   type Item = import('../document/types').Item
   type Level = import('../document/types').Level
   const catalogInfo = (it: Item): ItemInfo | null => {
     const a = getAsset(it.assetId)
     if (!a) return null
-    return { ...itemDims(it), name: it.label ?? a.name, category: a.category, placement: placementOf(it, a), kneeSpace: hasKneeSpace(a), tucksUnder: tucksUnder(a) }
+    return { ...itemDims(it), name: it.label ?? a.name, category: a.category, placement: placementOf(it, a), kneeSpace: hasKneeSpace(a), tucksUnder: tucksUnder(a), open: !takesFloor(a) }
   }
   const check = (l: Level) =>
     findHints(

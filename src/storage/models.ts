@@ -1,5 +1,5 @@
 /**
- * Imported model files (PLAN.md §7.2), stored once by content hash so the same model used in many
+ * Imported model files (docs/DESIGN.md §7.2), stored once by content hash so the same model used in many
  * projects or saved twice takes no extra space. Desktop: `library/mine/models/<hash>.glb` in app
  * data, written by the Rust side. Browser: IndexedDB.
  */

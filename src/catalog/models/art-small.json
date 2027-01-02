@@ -1,0 +1,12 @@
+{"base":{"w":0.3,"d":0.02,"h":0.4},"also":["art-small-navy","art-small-sage"],"tris":1128,"bytes":17856,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Backing board","slot":"mat","box":[-0.1415,0.0085,-0.008,0.1415,0.3915,-0.006]},
+  {"name":"Bottom rail","slot":"frame","box":[-0.1499,0,-0.01,0.1499,0.017,0.0099]},
+  {"name":"Left side","slot":"frame","box":[-0.15,0.0001,-0.01,-0.133,0.3999,0.0099],"grain":"y"},
+  {"name":"Mat","slot":"mat","box":[-0.137,0.013,-0.0041,0.137,0.387,-0.0019]},
+  {"name":"Print","slot":"art","box":[-0.086,0.064,-0.0047,0.086,0.1749,-0.0047]},
+  {"name":"Print, dark ink","slot":"print-dark","box":[-0.0233,0.2128,-0.0047,0.0323,0.2456,-0.0047]},
+  {"name":"Print, pale ink","slot":"print-light","box":[-0.086,0.0786,-0.0047,0.086,0.336,-0.0047]},
+  {"name":"Print, sand ink","slot":"print-warm","box":[-0.0477,0.1742,-0.0047,0.0562,0.3034,-0.0047]},
+  {"name":"Right side","slot":"frame","box":[0.133,0.0001,-0.01,0.15,0.3999,0.0099],"grain":"y"},
+  {"name":"Top rail","slot":"frame","box":[-0.1499,0.383,-0.01,0.1499,0.4,0.0099]}
+]}

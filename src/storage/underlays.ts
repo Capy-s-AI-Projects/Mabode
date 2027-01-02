@@ -1,5 +1,5 @@
 /**
- * Floor plan images to trace over (PLAN.md §13.3). Like imported models they are stored once by
+ * Floor plan images to trace over (docs/DESIGN.md §13.3). Like imported models they are stored once by
  * content hash. Desktop: `library/mine/underlays/<hash>.jpg` in app data, written by the Rust side,
  * which also carries them inside the project file as `underlay/<hash>.jpg`. Browser: IndexedDB.
  */
@@ -25,8 +25,8 @@ export interface PlanImage {
   height: number
 }
 
-/** Reads a PNG, JPG or WebP and re-encodes it as a JPEG of at most 4096 px on its long side. */
-export async function preparePlanImage(file: Blob): Promise<PlanImage> {
+/** Reads a PNG, JPG or WebP and re-encodes it as a JPEG of at most `max` pixels on its long side. */
+export async function preparePlanImage(file: Blob, max = MAX_UNDERLAY_SIZE): Promise<PlanImage> {
   const url = URL.createObjectURL(file)
   try {
     const img = new Image()
@@ -36,7 +36,7 @@ export async function preparePlanImage(file: Blob): Promise<PlanImage> {
     } catch {
       throw new Error('That file could not be read as a picture. Choose a PNG, JPG or WebP image.')
     }
-    const { width, height } = fitSize(img.naturalWidth, img.naturalHeight)
+    const { width, height } = fitSize(img.naturalWidth, img.naturalHeight, max)
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
@@ -118,5 +118,7 @@ export async function putUnderlay(bytes: Uint8Array): Promise<string> {
 /** The image's bytes, or null when it cannot be found (a file that lost it opens without it). */
 export const getUnderlay = (hash: string) => (isHash(hash) ? store.get(hash) : Promise.resolve(null))
 
-/** The plan images a project uses, to carry inside its file. */
-export const underlaysOf = (levels: readonly { underlay?: { image: string } }[]) => [...new Set(levels.flatMap((l) => (l.underlay && isHash(l.underlay.image) ? [l.underlay.image] : [])))]
+/** The pictures a project uses (floor plans to trace and your own pictures in frames), to carry inside its file. */
+export const underlaysOf = (levels: readonly { underlay?: { image: string }; items?: Record<string, { picture?: string }> }[]) => [
+  ...new Set(levels.flatMap((l) => [l.underlay?.image, ...Object.values(l.items ?? {}).map((i) => i.picture)]).filter((h): h is string => typeof h === 'string' && isHash(h))),
+]

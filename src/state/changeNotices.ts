@@ -1,5 +1,5 @@
 /**
- * Every change made with the pointer or a key shows a short notice with Undo (PLAN.md §5.6
+ * Every change made with the pointer or a key shows a short notice with Undo (docs/DESIGN.md §5.6
  * rule 6): "Moved sofa · Undo". Undo and redo say what they did, with a button to change your mind.
  * Edits typed into a field or slid on a slider are left quiet: the field already shows them.
  *

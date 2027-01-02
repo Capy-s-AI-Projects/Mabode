@@ -1,5 +1,5 @@
 /**
- * Building blocks for the parametric generators (PLAN.md §7.1): primitives, rods, leaves, legs.
+ * Building blocks for the parametric generators (docs/DESIGN.md §7.1): primitives, rods, leaves, legs.
  * Frame: origin at the bottom centre, x across, y up, front facing +z.
  */
 import type { Part } from './types'

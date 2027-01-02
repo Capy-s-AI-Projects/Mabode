@@ -1,4 +1,4 @@
-//! The library index (PLAN.md §3.1, §7.3): a SQLite database in the app-data `library/` folder
+//! The library index (docs/DESIGN.md §3.1, §7.3): a SQLite database in the app-data `library/` folder
 //! with the catalog manifest, full-text search, favourites and recently used items. Search runs
 //! locally, so it is instant and works offline even with tens of thousands of entries.
 

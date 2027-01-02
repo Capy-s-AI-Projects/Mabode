@@ -1,5 +1,5 @@
 /**
- * Hints in the scene (PLAN.md §13.3): small amber markers where something looks wrong. The checks
+ * Hints in the scene (docs/DESIGN.md §13.3): small amber markers where something looks wrong. The checks
  * themselves are in `src/kernel/hints.ts`; this runs them a moment after the active level changes,
  * keeps the result in a store for the view bar's list, and draws a marker for each hint that has
  * not been set aside. Hovering a marker says what it is; clicking it goes there.
@@ -15,7 +15,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Sphere, Vector3 } from 'three'
 import { create } from 'zustand'
 import { assetsVersion, getAsset, onAssetsChanged } from '../catalog/assets'
-import { hasKneeSpace, tucksUnder } from '../catalog/manifest'
+import { hasKneeSpace, takesFloor, tucksUnder } from '../catalog/manifest'
 import { cmdSetHintsAside, itemDims, placementOf } from '../document/commands'
 import type { Item, Project } from '../document/types'
 import { findHints, spreadMarkers, type Hint, type ItemInfo, type ScreenBox, type ScreenPoint } from '../kernel/hints'
@@ -60,7 +60,7 @@ export function useShownHints(): Hint[] {
 export function hintInfo(item: Item): ItemInfo | null {
   const a = getAsset(item.assetId)
   if (!a) return null
-  return { ...itemDims(item), name: item.label ?? a.name, category: a.category, placement: placementOf(item, a), kneeSpace: hasKneeSpace(a), tucksUnder: tucksUnder(a) }
+  return { ...itemDims(item), name: item.label ?? a.name, category: a.category, placement: placementOf(item, a), kneeSpace: hasKneeSpace(a), tucksUnder: tucksUnder(a), open: !takesFloor(a) }
 }
 
 /** Floors above the one being edited, or a roof: drawn over it while the whole house shows. */

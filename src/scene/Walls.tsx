@@ -12,9 +12,12 @@ import { dragWall, handleUnderPointer, wallsLocked } from './interactions'
 import { canPickUp, dragAction, releaseAction, selectable } from '../kernel/gestures'
 import { holdToPickUp, pressFor, wasClick } from './pressing'
 import { shadowsChanged } from './sceneAccess'
+import { wallKey } from './light/charts'
+import { useChart } from './light/useChart'
 import { buildCapGeometry, buildWallGeometry, WALL_GROUP } from './wallGeometry'
 import { materialFor } from './materials'
 import { DEFAULT_WALL_FINISH, textureOf } from '../catalog/finishes'
+import { wallAndCurve } from '../kernel/curve'
 import { cmdSetWallFinish } from '../document/commands'
 import type { Wall } from '../document/types'
 import { levelIn, useDocStore, useLevelScope } from '../state/documentStore'
@@ -24,7 +27,7 @@ const CAP_COLOR = '#5f5a55'
 
 /**
  * A selected wall is outlined rather than tinted, so its paint or wallpaper shows as it is
- * (PLAN.md §13.4). Drawn over everything, a few pixels wide, and cut with the wall.
+ * (docs/DESIGN.md §13.4). Drawn over everything, a few pixels wide, and cut with the wall.
  */
 function WallOutline({ geometry, plane }: { geometry: BufferGeometry; plane: Plane }) {
   const line = useMemo(() => {
@@ -52,7 +55,7 @@ function visibleOnlyRaycast(this: Mesh, raycaster: Raycaster, intersects: Inters
   if (this.visible) Mesh.prototype.raycast.call(this, raycaster, intersects)
 }
 
-const WallMesh = memo(function WallMesh({ id, solid, runtime, selected, finish }: { id: string; solid: WallSolid; runtime: CutRuntime; selected: boolean; finish: Wall['finish'] }) {
+const WallMesh = memo(function WallMesh({ id, level, solid, runtime, selected, finish }: { id: string; level: string; solid: WallSolid; runtime: CutRuntime; selected: boolean; finish: Wall['finish'] }) {
   const capRef = useRef<Mesh>(null)
   const invalidate = useThree((s) => s.invalidate)
   useLayoutEffect(shadowsChanged)
@@ -76,9 +79,11 @@ const WallMesh = memo(function WallMesh({ id, solid, runtime, selected, finish }
   const left = (previewSide === 'left' && brushFinish) || (finish?.left ?? DEFAULT_WALL_FINISH)
   const right = (previewSide === 'right' && brushFinish) || (finish?.right ?? DEFAULT_WALL_FINISH)
   const materials = useMemo(
-    () => [materialFor(left, [plane], { tag: id }), materialFor(right, [plane], { tag: id }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: id })],
+    () => [materialFor(left, [plane], { tag: `${id}/left`, wall: true }), materialFor(right, [plane], { tag: `${id}/right`, wall: true }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: id, wall: true }), materialFor(DEFAULT_WALL_FINISH, [plane], { tag: `${id}/joins`, wall: true })],
     [left, right, plane, id],
   )
+  useChart(materials[0]!, wallKey(level, id, 'left'))
+  useChart(materials[1]!, wallKey(level, id, 'right'))
   useEffect(invalidate, [selected, invalidate])
   const raycast = useMemo(() => CutRuntime.clippedRaycast(plane), [plane])
 
@@ -86,13 +91,15 @@ const WallMesh = memo(function WallMesh({ id, solid, runtime, selected, finish }
     const w = runtime.walls.get(id)
     if (!w) return
     w.cap = capRef.current
+    w.joins = materials[WALL_GROUP.joins]!
+    w.joins.visible = false
     runtime.apply(w, w.height)
     return () => {
       if (w.cap === capRef.current) w.cap = null
     }
-  }, [id, runtime, cap])
+  }, [id, runtime, cap, materials])
 
-  // Select first, then move (PLAN.md §5.6). A paint brush applies on a clean click, never on a
+  // Select first, then move (docs/DESIGN.md §5.6). A paint brush applies on a clean click, never on a
   // press, so a drag that starts on a wall only turns the camera.
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0 || handleUnderPointer(e) || useViewStore.getState().tool !== 'select') return
@@ -171,10 +178,14 @@ export function Walls({ runtime, derived }: { runtime: CutRuntime; derived: Deri
   const selection = useViewStore((s) => s.selection)
   const scope = useLevelScope()
   const walls = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).walls)
+  const plan = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId))
+  const level = plan.id
+  // A curved wall is selected as one.
+  const picked = useMemo(() => (selection?.kind === 'wall' ? wallAndCurve(plan, selection.id) : []), [selection, plan])
   return (
     <group>
       {[...derived.solids.entries()].map(([id, solid]) => (
-        <WallMesh key={id} id={id} solid={solid} runtime={runtime} selected={selection?.kind === 'wall' && selection.id === id} finish={walls[id]?.finish} />
+        <WallMesh key={id} id={id} level={level} solid={solid} runtime={runtime} selected={picked.includes(id)} finish={walls[id]?.finish} />
       ))}
     </group>
   )

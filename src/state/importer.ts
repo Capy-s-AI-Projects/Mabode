@@ -1,5 +1,5 @@
 /**
- * Importing a model (PLAN.md §7.2): read the files, let the user check size, orientation and
+ * Importing a model (docs/DESIGN.md §7.2): read the files, let the user check size, orientation and
  * placement in the import dialog, then optimise and store it in My items.
  */
 import { create } from 'zustand'

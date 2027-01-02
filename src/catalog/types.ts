@@ -1,8 +1,8 @@
 import type { Design } from './design'
 
 /**
- * Catalog data (PLAN.md §7.4). Every item has a manifest entry: real-world size, how it is placed,
- * material slots, licence. The starter pack's models are generated from parameters (PLAN.md §7.1
+ * Catalog data (docs/DESIGN.md §7.4). Every item has a manifest entry: real-world size, how it is placed,
+ * material slots, licence. The starter pack's models are generated from parameters (docs/DESIGN.md §7.1
  * layer 2), so they are tiny, always consistent and resizable; downloaded and imported GLB models
  * use the same entries with a different `model`.
  */
@@ -24,7 +24,9 @@ export type Category =
   | 'bathroom'
   | 'kitchen'
   | 'outdoor'
+  | 'ground'
   | 'leisure'
+  | 'building'
   | 'stairs'
 
 export type RoomTag = 'living' | 'dining' | 'kitchen' | 'bedroom' | 'bathroom' | 'office' | 'kids' | 'hallway' | 'outdoor'
@@ -33,38 +35,11 @@ export type Style = 'modern' | 'scandinavian' | 'mid-century' | 'industrial' | '
 
 export type FinishKind = 'paint' | 'lacquer' | 'wood' | 'fabric' | 'leather' | 'metal' | 'stone' | 'tile' | 'glass' | 'ceramic' | 'plastic' | 'plant' | 'screen' | 'carpet' | 'mirror'
 
-/** Procedural surface patterns; the renderer turns them into textures. */
-export type Pattern =
-  | 'woodGrain'
-  | 'planks'
-  | 'parquet'
-  | 'herringbone'
-  | 'weave'
-  | 'boucle'
-  | 'marble'
-  | 'concrete'
-  | 'tiles'
-  | 'subway'
-  | 'brick'
-  | 'carpet'
-  | 'terrazzo'
-  | 'stripes'
-  | 'lattice'
-  | 'leaves'
-  | 'pegholes'
-  | 'keys'
-  | 'checks'
-  | 'diamonds'
-  | 'roofTiles'
-  | 'slate'
-  | 'seams'
-  | TwoTonePattern
-
 /**
- * Patterns in two colours: the figure (second colour) on a ground (main colour). Drawn as a mask
- * and coloured at runtime, so any pair of colours costs nothing to make.
+ * Patterns in two colours: the figure (second colour) on a ground (main colour). Worked out at runtime
+ * (scene/patterns.ts), so any pair of colours costs nothing to make.
  */
-export type TwoTonePattern =
+export type Pattern =
   | 'dots'
   | 'polka'
   | 'pinstripe'
@@ -80,14 +55,28 @@ export type TwoTonePattern =
   | 'tweed'
   | 'rugStripes'
   | 'rugBorder'
+  | 'stripes'
+  | 'lattice'
+  | 'checks'
+  | 'diamonds'
 
 export interface Finish {
   id: string
   name: string
   kind: FinishKind
+  /** The scanned surface it is made of (a set in catalog/textures/): colour variation, relief, sheen. */
+  texture?: string
+  /** Colour of the joints between tiles, bricks or keys, where the set marks them. */
+  joint?: string
+  /** Times the surface's true size (1 when absent). */
+  textureScale?: number
+  /** How strongly the relief shows (1 when absent). */
+  relief?: number
+  /** Soft light along edges, as velvet has: its strength, 0 to 1. */
+  sheen?: number
   /** Two-colour patterns: the figure's colour (the ground is `color`). */
   secondary?: string
-  /** The pattern is drawn in `color` and `secondary` rather than tinting a detail map. */
+  /** Has a pattern in `color` and `secondary` that people can recolour. */
   twoTone?: boolean
   color: string
   roughness: number
@@ -135,7 +124,11 @@ export interface AssetDef {
   model: { generator: string; params?: Record<string, number | string | boolean> }
   source: 'generated' | 'catalog' | 'user'
   /** Not listed in the catalog (e.g. placeholder blocks, created through "Create"). */
+  /** Things stand under or inside it and people walk through (a pergola, a tree, a parasol). */
+  open?: boolean
   hidden?: boolean
+  /** The modelled furniture this catalog item is drawn with (a file in public/models/); replaces `model.generator`. */
+  built?: string
   /** The user's own design (built in the designer); replaces `model.generator`. */
   design?: Design
   /** An imported model: its file in the library, by content hash (milestone 3). */
@@ -157,6 +150,8 @@ interface PartBase {
   rot?: [number, number, number]
   scale?: [number, number, number]
   slot: string
+  /** The axis wood grain and boards run along, in the part's own frame. The longest side when absent. */
+  grain?: 'x' | 'y' | 'z'
 }
 
 export type Part = PartBase &

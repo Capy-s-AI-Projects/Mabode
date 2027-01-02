@@ -7,6 +7,7 @@ import { X } from 'lucide-react'
 import { create } from 'zustand'
 import type { ScrollSetting } from '../kernel/wheel'
 import { useNavStore, type Quality } from '../state/navStore'
+import { useDialogFocus } from './dialogFocus'
 import { isMac, mod } from './platform'
 
 export const useShortcutsSheet = create<{ open: boolean; toggle: () => void; close: () => void }>((set) => ({
@@ -41,9 +42,22 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
   {
     title: 'Views',
     rows: [
-      ['Tab', 'Switch between 3D and Plan'],
+      ['P', 'Switch between 3D and Plan'],
       ['Arrows (Plan)', 'Slide the plan'],
       ['Walk, then click', 'Stand somewhere and walk with W\u00a0A\u00a0S\u00a0D'],
+    ],
+  },
+  {
+    title: 'Walking',
+    rows: [
+      ['Mouse or two fingers', 'Look around (drag if the cursor shows)'],
+      ['W\u00a0A\u00a0S\u00a0D or ↑ ↓', 'Walk (with Shift, faster)'],
+      ['← →', 'Turn'],
+      ['Click or Space', 'Go to the ring · open or shut a door'],
+      ['Mouse wheel or pinch', 'Step forward and back'],
+      ['M · P', 'Map · save a photo'],
+      ['Tab', 'To the bar at the bottom'],
+      ['Esc', 'Get the cursor back; again to leave'],
     ],
   },
   {
@@ -59,6 +73,8 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
       ['P (while carrying)', 'Floor, on top, wall, ceiling or free'],
       ['Page Up / Page Down', 'Raise or lower a free or wall item'],
       ['Arrows', 'Nudge 5 cm (with Shift, 1 cm)'],
+      [`${mod}C · ${mod}X · ${mod}V`, 'Copy · cut · paste at the pointer'],
+      [isMac ? '⌥⌘C · ⌥⌘V' : 'Ctrl+Alt+C · Ctrl+Alt+V', 'Copy look · paste look'],
       [`${mod}D · ${mod}G · ${mod}L`, 'Duplicate · group · lock'],
       ['Esc or right-click', 'Cancel a move'],
     ],
@@ -78,6 +94,7 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
       ['Delete', 'Delete what is selected'],
       [`${mod}S · ${mod}O · ${mod}N`, 'Save · open · new home'],
       [`${mod}K`, 'Find any action, room or piece of furniture'],
+      ['Tab · Enter', 'Move between buttons · press one'],
       ['?', 'This sheet'],
     ],
   },
@@ -96,6 +113,7 @@ const SCROLL_OPTIONS: { value: ScrollSetting; label: string; hint: string }[] = 
 ]
 
 export function ShortcutsSheet() {
+  const focus = useDialogFocus()
   const open = useShortcutsSheet((s) => s.open)
   const close = useShortcutsSheet((s) => s.close)
   const scroll = useNavStore((s) => s.scroll)
@@ -116,7 +134,7 @@ export function ShortcutsSheet() {
   }, [open, close])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-6" role="dialog" aria-modal="true" aria-label="Mouse, trackpad and keys" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-6 outline-none" {...focus} aria-label="Mouse, trackpad and keys" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div className="panel flex max-h-full w-[min(760px,100%)] flex-col overflow-hidden">
         <header className="flex items-center justify-between px-5 pt-4 pb-2">
           <h2 className="text-base font-medium text-ink">Mouse, trackpad and keys</h2>
@@ -136,7 +154,7 @@ export function ShortcutsSheet() {
                   aria-checked={scroll === o.value}
                   onClick={() => setScroll(o.value)}
                   title={o.hint}
-                  className={`rounded-lg px-3 py-1.5 text-sm ${scroll === o.value ? 'bg-surface text-ink shadow-sm ring-1 ring-accent' : 'text-muted hover:text-ink'}`}
+                  className={`rounded-lg px-3 py-1.5 text-sm ${scroll === o.value ? 'bg-raised text-ink shadow-sm ring-1 ring-accent' : 'text-muted hover:text-ink'}`}
                 >
                   {o.label}
                 </button>
@@ -155,7 +173,7 @@ export function ShortcutsSheet() {
                   aria-checked={quality === o.value}
                   onClick={() => setQuality(o.value)}
                   title={o.hint}
-                  className={`rounded-lg px-3 py-1.5 text-sm ${quality === o.value ? 'bg-surface text-ink shadow-sm ring-1 ring-accent' : 'text-muted hover:text-ink'}`}
+                  className={`rounded-lg px-3 py-1.5 text-sm ${quality === o.value ? 'bg-raised text-ink shadow-sm ring-1 ring-accent' : 'text-muted hover:text-ink'}`}
                 >
                   {o.label}
                 </button>

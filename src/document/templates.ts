@@ -1,5 +1,5 @@
 /**
- * Starting points for a new home (PLAN.md §6 step 1): an empty room of any size and a few common
+ * Starting points for a new home (docs/DESIGN.md §6 step 1): an empty room of any size and a few common
  * flat layouts, with doors, windows, named rooms and sensible floors, but no furniture.
  *
  * Coordinates are metres, x to the right and z towards the viewer (the front of the plan).
@@ -33,7 +33,7 @@ function build(l: Layout): Project {
   const wall = (id: string, thickness: number) => ({ id, a: id[0]!, b: id.slice(1), thickness })
   const openings: Opening[] = l.openings.map((o) => {
     const base = { id: newId(o.kind === 'door' ? 'door' : 'window'), wallId: o.wall, offset: o.at, width: o.width, flipSide: false, flipHinge: false }
-    if (o.kind === 'door') return { ...base, kind: 'door', height: 2.1, sill: 0 }
+    if (o.kind === 'door') return { ...base, kind: 'door', height: 2.1, sill: 0, ...(l.exterior.includes(o.wall) ? { style: 'front', closed: true } : { style: 'panelled' }) }
     if (o.kind === 'small-window') return { ...base, kind: 'window', height: 0.6, sill: 1.5 }
     return { ...base, kind: 'window', height: 1.3, sill: 0.85 }
   })
@@ -179,7 +179,7 @@ function prefixed(level: Level, p: string): Level {
 }
 
 /**
- * A small two-storey house (PLAN.md §13.5): a hall with the stairs and a living and kitchen space
+ * A small two-storey house (docs/DESIGN.md §13.5): a hall with the stairs and a living and kitchen space
  * downstairs; a landing, two bedrooms and a bathroom upstairs; a tiled gable roof.
  *
  *   Ground                     First

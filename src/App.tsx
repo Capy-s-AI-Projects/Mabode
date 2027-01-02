@@ -7,6 +7,7 @@ import { useSession } from './state/session'
 import { useViewStore, type Mode, type Tool } from './state/viewStore'
 import { deleteSelection, Inspector } from './ui/Inspector'
 import { duplicate, group, nudge, nudgeHeight, rotateQuarter, selectedItemIds, toggleLock, ungroup } from './ui/itemActions'
+import { keysTaken, useClipboardKeys } from './ui/clipboardKeys'
 import { NavControls } from './ui/NavControls'
 import { ShortcutsSheet, useShortcutsSheet } from './ui/Shortcuts'
 import { CommandPalette, usePalette } from './ui/CommandPalette'
@@ -21,13 +22,13 @@ import './state/assetSync'
 import './state/changeNotices'
 import { useMine } from './state/mine'
 import { useDesigner } from './state/designer'
-import { mouseBound, useWalkLook } from './scene/walkLook'
 import { StartScreen, useStartScreen } from './ui/StartScreen'
 import { Onboarding } from './ui/Onboarding'
+import { WalkScreen } from './ui/walk/WalkScreen'
 import { beginImport, useImporter } from './state/importer'
 import { formatOf } from './import/normalise'
 
-/** The furniture designer and the import dialog load the first time they are needed (PLAN.md §13.2). */
+/** The furniture designer and the import dialog load the first time they are needed (docs/DESIGN.md §13.2). */
 const Designer = lazy(() => import('./designer/Designer').then((m) => ({ default: m.Designer })))
 const ImportDialog = lazy(() => import('./import/ImportDialog').then((m) => ({ default: m.ImportDialog })))
 
@@ -41,13 +42,8 @@ function useShortcuts() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target
       if (e.defaultPrevented) return
-      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLElement && t.isContentEditable)) return
-      // Menus handle their own arrows, Enter and Esc.
-      if (t instanceof HTMLElement && t.closest('[role=menu],[role=listbox]')) return
-      // The designer, the import dialog and the sheets have their own keys while open.
-      if (useDesigner.getState().open || useImporter.getState().open || useStartScreen.getState().open || useShortcutsSheet.getState().open || usePalette.getState().open) return
-      // Walk view has its own keys (WASD, arrows, Esc).
-      if (useViewStore.getState().view === 'walk') return
+      // The help sheet opens in Walk view too.
+      if (keysTaken(t, e.key !== '?')) return
       const view = useViewStore.getState()
       const doc = useDocStore.getState()
       const session = useSession.getState()
@@ -78,7 +74,8 @@ function useShortcuts() {
       if (e.altKey) return
       const items = selectedItemIds().length > 0
       const plan = view.view === 'plan'
-      if (e.key === 'Tab') view.setView(view.view === '3d' ? 'plan' : '3d')
+      // (While something is being carried, P is how it stands.)
+      if (k === 'p' && !view.placing && !view.draggingItems) view.setView(view.view === '3d' ? 'plan' : '3d')
       else if (e.key === '?') useShortcutsSheet.getState().toggle()
       else if (e.key === 'Home' || k === 'h') view.requestFrame('home')
       else if (k === 'f' && view.selection) view.requestFrame('selection')
@@ -123,7 +120,7 @@ function useShortcuts() {
   }, [])
 }
 
-/** While a tool is armed, say so and how to stop (PLAN.md §5.6 rule 2): a forgotten tool is its own misclick. */
+/** While a tool is armed, say so and how to stop (docs/DESIGN.md §5.6 rule 2): a forgotten tool is its own misclick. */
 function ArmedPill() {
   const tool = useViewStore((s) => s.tool)
   const brush = useViewStore((s) => s.brush)
@@ -161,7 +158,7 @@ function ArmedPill() {
   )
 }
 
-/** Build mode suggests Plan view the first time (PLAN.md §5.5). */
+/** Build mode suggests Plan view the first time (docs/DESIGN.md §5.5). */
 function PlanHint() {
   const mode = useViewStore((s) => s.mode)
   const view = useViewStore((s) => s.view)
@@ -175,7 +172,7 @@ function PlanHint() {
     <div className="panel pointer-events-auto flex items-center gap-3 px-3 py-2 text-sm">
       <MapIcon size={16} className="text-accent" />
       <span className="whitespace-nowrap text-ink">Drawing walls is easiest from above.</span>
-      <button type="button" className="rounded-md bg-accent px-2.5 py-1 whitespace-nowrap text-white hover:brightness-110" title="Switch to Plan (Tab)" onClick={() => useViewStore.getState().setView('plan')}>
+      <button type="button" className="rounded-md bg-accent px-2.5 py-1 whitespace-nowrap text-white hover:brightness-110" title="Switch to Plan (P)" onClick={() => useViewStore.getState().setView('plan')}>
         Switch to Plan
       </button>
       <button type="button" aria-label="Dismiss" className="rounded-md p-1 text-muted hover:text-ink" onClick={dismiss}>
@@ -218,7 +215,7 @@ function Notice() {
 
 const isModelDrag = (e: DragEvent) => [...(e.dataTransfer?.items ?? [])].some((i) => i.kind === 'file')
 
-/** Dropping model files anywhere on the window imports them (PLAN.md §7.2). */
+/** Dropping model files anywhere on the window imports them (docs/DESIGN.md §7.2). */
 function DropZone() {
   const [over, setOver] = useState(false)
   useEffect(() => {
@@ -272,7 +269,7 @@ function ErrorBanner() {
   if (!error) return null
   return (
     <div role="alert" className="panel pointer-events-auto absolute top-16 left-1/2 flex max-w-xl -translate-x-1/2 items-center gap-2 px-3 py-2 text-sm">
-      <AlertTriangle size={16} className="shrink-0 text-rose-600" />
+      <AlertTriangle size={16} className="shrink-0 text-rose-500" />
       <span className="text-ink">{error}</span>
       <button type="button" aria-label="Dismiss" className="rounded-md p-1 text-muted hover:text-ink" onClick={clear}>
         <X size={15} />
@@ -300,12 +297,13 @@ function useBlurFieldsOnPress() {
 
 export function App() {
   useShortcuts()
+  useClipboardKeys()
   useBlurFieldsOnPress()
   const ready = useDocStore((s) => !!s.project)
   const designing = useDesigner((s) => s.open)
   const importing = useImporter((s) => s.open)
+  const homePage = useStartScreen((s) => s.open)
   const walking = useViewStore((s) => s.view === 'walk')
-  const bound = useWalkLook((s) => mouseBound(s.mode))
   useEffect(() => {
     void useSession.getState().init().then(() => useMine.getState().load())
     // Bring the library index up to date with this version's catalog in the background.
@@ -319,21 +317,20 @@ export function App() {
       <Viewport />
       {/* Above the scene's own labels (dimensions, distances: z-index up to 45), so panels cover them. */}
       <div className="pointer-events-none absolute inset-0 z-[46]">
-        <TopBar />
+        {/* On a walk the editor makes way for the home (the rest hides itself). */}
+        {walking && <WalkScreen />}
+        {!walking && <TopBar />}
         {!walking && <LeftRail />}
         {!walking && <Inspector />}
-        <div className="absolute bottom-[4.25rem] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+        <div className="absolute bottom-[4.25rem] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 max-[1320px]:left-[calc(50%-9.5rem)]">
           <PlanHint />
           <ArmedPill />
         </div>
-        <ErrorBanner />
-        <Notice />
         <Onboarding />
-        <ViewBar />
+        {!walking && <ViewBar />}
         <NavControls />
       </div>
       <MarqueeBox />
-      {walking && bound && <div className="pointer-events-none fixed top-1/2 left-1/2 z-30 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-1 ring-black/50" aria-hidden />}
       {designing && (
         <Suspense fallback={<div className="fixed inset-0 z-40 bg-canvas" />}>
           <Designer />
@@ -345,6 +342,11 @@ export function App() {
         </Suspense>
       )}
       <StartScreen />
+      {/* Messages show over the home page too: that is where a deleted home's Undo is. */}
+      <div className={`pointer-events-none absolute inset-0 ${homePage ? 'z-[60]' : 'z-[46]'}`}>
+        <ErrorBanner />
+        <Notice />
+      </div>
       <ShortcutsSheet />
       <CommandPalette />
       <DropZone />

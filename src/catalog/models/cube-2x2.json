@@ -1,0 +1,23 @@
+{"base":{"w":0.78,"d":0.39,"h":0.78},"tris":11928,"bytes":117804,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.355,0.035,-0.19,0.355,0.745,-0.186],"rules":{"x":"stretch","y":"stretch"}},
+  {"name":"Basket 1","slot":"baskets","box":[-0.3451,0.0366,-0.1661,-0.0189,0.3338,0.1741],"rules":{"x":"centre","y":"centre"},"uv":"own"},
+  {"name":"Basket 2","slot":"baskets","box":[0.0189,0.0366,-0.1661,0.3451,0.3338,0.1741],"rules":{"x":"centre","y":"centre"},"uv":"own"},
+  {"name":"Basket pull 1","slot":"pulls","box":[-0.2199,0.2252,0.172,-0.1441,0.2552,0.1892],"rules":{"x":"centre","y":"centre"},"uv":"own"},
+  {"name":"Basket pull 2","slot":"pulls","box":[0.1441,0.2252,0.172,0.2199,0.2552,0.1892],"rules":{"x":"centre","y":"centre"},"uv":"own"},
+  {"name":"Black books, in the cubes","slot":"book-black","box":[-0.1503,0.3986,-0.0715,-0.1276,0.6322,0.1623],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
+  {"name":"Book lettering, in the cubes","slot":"print","box":[-0.3511,0.4181,0.1564,-0.0627,0.6422,0.1654],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
+  {"name":"Book pages, in the cubes","slot":"pages","box":[-0.3502,0.399,-0.0817,-0.0478,0.6664,0.1623],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.39,0,-0.195,0.39,0.034,0.195],"rules":{"x":"stretch","y":"start"}},
+  {"name":"Cream books, in the cubes","slot":"book-cream","box":[-0.2561,0.3986,-0.0847,-0.1025,0.6668,0.1649],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
+  {"name":"Green books, in the cubes","slot":"book-green","box":[-0.1011,0.3986,-0.055,-0.0455,0.589,0.161],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
+  {"name":"Grey books, in the cubes","slot":"book-grey","box":[-0.3044,0.3986,-0.0727,-0.2567,0.5934,0.1624],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
+  {"name":"Ivy, in the cubes","slot":"stems","box":[0.0948,0.2693,-0.0359,0.2752,0.5397,0.223],"rules":{"x":"centre","y":"centre","z":"end"},"uv":"own"},
+  {"name":"Left side","slot":"body","box":[-0.3894,0.0345,-0.1944,-0.3554,0.7455,0.1944],"rules":{"x":"start","y":"stretch"},"grain":"y"},
+  {"name":"Navy books, in the cubes","slot":"cover","box":[-0.352,0.3986,-0.0587,-0.305,0.6535,0.1636],"rules":{"x":"centre","y":"centre","z":"end"},"grain":"y"},
+  {"name":"Plant pot, in the cubes","slot":"ceramic","box":[0.132,0.3986,-0.02,0.232,0.4904,0.08],"rules":{"x":"centre","y":"centre","z":"end"},"uv":"own"},
+  {"name":"Right side","slot":"body","box":[0.3554,0.0345,-0.1944,0.3894,0.7455,0.1944],"rules":{"x":"end","y":"stretch"},"grain":"y"},
+  {"name":"Shelf 1","slot":"body","box":[-0.3555,0.382,-0.1915,0.3555,0.398,0.1905],"rules":{"x":"stretch","y":"centre"}},
+  {"name":"Soil, in the cubes","slot":"soil","box":[0.138,0.4746,-0.014,0.226,0.4796,0.074],"rules":{"x":"centre","y":"centre","z":"end"},"uv":"own"},
+  {"name":"Top","slot":"body","box":[-0.39,0.746,-0.195,0.39,0.78,0.195],"rules":{"x":"stretch","y":"end"}},
+  {"name":"Upright 1","slot":"body","box":[-0.008,0.0344,-0.1875,0.008,0.7456,0.1875],"rules":{"x":"centre","y":"stretch"},"grain":"y"}
+]}

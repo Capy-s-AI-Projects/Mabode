@@ -1,0 +1,10 @@
+{"base":{"w":1.23,"d":0.06,"h":0.72},"zones":{"x":[-0.515,0.515],"y":[0.16,0.56]},"also":["tv-43","tv-65","tv-75"],"tris":1720,"bytes":17196,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Frame","slot":"body","box":[-0.615,0.0045,0.0167,0.615,0.72,0.0292],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.585,0.585],"y":[0.0345,0.69]}},
+  {"name":"Housing","slot":"body","box":[-0.492,0.0395,-0.0163,0.492,0.4402,0.0172],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.452,0.452],"y":[0.0795,0.4002]}},
+  {"name":"Ports","slot":"interior","box":[0.2648,0.0885,-0.0168,0.3748,0.1205,-0.0156],"rules":{"x":"end","y":"start","z":"end"}},
+  {"name":"Screen","slot":"screen","box":[-0.6115,0.0155,0.028,0.6115,0.7165,0.03],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.585,0.585],"y":[0.0445,0.69]}},
+  {"name":"Sensor","slot":"interior","box":[-0.025,0,0.0215,0.025,0.0103,0.0301],"rules":{"x":"centre","y":"start","z":"end"}},
+  {"name":"Sockets","slot":"handles","box":[0.2761,0.1014,-0.0177,0.3575,0.1076,-0.0161],"rules":{"x":"end","y":"start","z":"end"}},
+  {"name":"Vents","slot":"interior","box":[-0.3936,0.3641,-0.0167,0.3936,0.4035,-0.0155],"rules":{"x":"stretch","y":"end","z":"end"}},
+  {"name":"Wall bracket","slot":"cord","box":[-0.22,0.0898,-0.0298,0.22,0.3898,-0.0162],"rules":{"x":"centre","y":"centre","z":"start"}}
+]}

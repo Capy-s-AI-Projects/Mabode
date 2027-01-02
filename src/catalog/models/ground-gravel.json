@@ -1,0 +1,8 @@
+{"base":{"w":4,"d":3,"h":0.006},"tris":2116,"bytes":31272,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back edging","slot":"edge","box":[-2,-0.03,-1.5,2,0.007,-1.495],"rules":{"x":"stretch","y":"start","z":"start"}},
+  {"name":"Front edging","slot":"edge","box":[-2,-0.03,1.495,2,0.007,1.5],"rules":{"x":"stretch","y":"start","z":"end"}},
+  {"name":"Gravel","slot":"ground","box":[-1.995,0.002,-1.495,1.995,0.0047,1.495],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Left edging","slot":"edge","box":[-1.9996,-0.03,-1.495,-1.995,0.0066,1.495],"rules":{"x":"start","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Loose stones","slot":"ground","box":[-0.6283,0.0004,-0.4637,0.6148,0.01,0.4567],"rules":{"y":"start"},"repeat":{"x":{"from":-1.97,"to":1.97,"pitch":1.35,"fit":true},"z":{"from":-1.47,"to":1.47,"pitch":1,"fit":true}},"uv":"own"},
+  {"name":"Right edging","slot":"edge","box":[1.995,-0.03,-1.495,1.9996,0.0066,1.495],"rules":{"x":"end","y":"start","z":"stretch"},"grain":"z"}
+]}

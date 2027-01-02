@@ -1,5 +1,5 @@
 /**
- * The designer's workspace (PLAN.md §7.5): one item on a 1 cm grid, TinkerCAD style. Drag a part to
+ * The designer's workspace (docs/DESIGN.md §7.5): one item on a 1 cm grid, TinkerCAD style. Drag a part to
  * move it (snaps to the grid and to other parts' faces), drag the white side handles to resize,
  * the top handle to change height, the cone to lift it.
  */
@@ -9,7 +9,7 @@ import { currentUnits } from '../state/documentStore'
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl, Grid, Line } from '@react-three/drei'
 import { TextSprite } from '../scene/TextSprite'
-import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, Plane, PMREMGenerator, Raycaster, Vector2, Vector3, type Object3D } from 'three'
+import { BoxGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, NeutralToneMapping, Plane, PMREMGenerator, Raycaster, Vector2, Vector3, type Object3D } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { designBounds, edgeRadius, ORIGINAL, partBounds, partToPrimitive, rotate, type DesignPart, type EdgeId, type V3 } from '../catalog/design'
 import { EDGE_IDS, edgeEnds, edgeLimit, parseEdge } from '../kernel/filletBox'
@@ -24,20 +24,21 @@ const FACE_SNAP = 0.015
 
 export type ViewPreset = '3d' | 'front' | 'side' | 'top'
 
-export function Environment() {
+/** A plain studio's light from all round. */
+export function Environment({ strength = 0.75 }: { strength?: number }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   useEffect(() => {
     const pmrem = new PMREMGenerator(gl)
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     scene.environment = env
-    scene.environmentIntensity = 0.75
+    scene.environmentIntensity = strength
     return () => {
       scene.environment = null
       env.dispose()
       pmrem.dispose()
     }
-  }, [gl, scene])
+  }, [gl, scene, strength])
   return null
 }
 
@@ -564,20 +565,22 @@ export function DesignerScene({ preset, nonce }: { preset: ViewPreset; nonce: nu
     <Canvas
       shadows
       dpr={[1, 2]}
+      gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: 1 }}
       camera={{ position: [1.4, 1.1, 1.7], fov: 35, near: 0.01, far: 100 }}
       onPointerMissed={(e) => {
         if (e.button === 0 && !e.shiftKey && !useDesigner.getState().rounding) useDesigner.getState().select([])
       }}
     >
-      <color attach="background" args={['#eeece8']} />
-      <Environment />
-      <directionalLight position={[-1.5, 3, 2]} intensity={1.8} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004}>
+      {/* Darker than white paint, so white furniture stands out from it. */}
+      <color attach="background" args={['#cbc7c0']} />
+      <Environment strength={0.58} />
+      <directionalLight position={[-2.2, 3, 1.6]} intensity={1.9} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.012}>
         <orthographicCamera attach="shadow-camera" args={[-3, 3, 3, -3, 0.1, 10]} />
       </directionalLight>
-      <Grid infiniteGrid cellSize={0.05} cellThickness={0.6} sectionSize={0.5} sectionThickness={1} cellColor="#d5d1ca" sectionColor="#b9b3aa" fadeDistance={10} position={[0, -0.0005, 0]} />
+      <Grid infiniteGrid cellSize={0.05} cellThickness={0.6} sectionSize={0.5} sectionThickness={1} cellColor="#b9b4ac" sectionColor="#a19b92" fadeDistance={10} position={[0, -0.0005, 0]} />
       <mesh rotation-x={-Math.PI / 2} position-y={-0.001} receiveShadow raycast={() => null}>
         <planeGeometry args={[40, 40]} />
-        <shadowMaterial opacity={0.18} />
+        <shadowMaterial opacity={0.28} />
       </mesh>
       {parts.map((p) => (
         <PartMesh key={p.id} part={p} selected={selected.includes(p.id)} />

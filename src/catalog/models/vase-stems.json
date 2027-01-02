@@ -1,0 +1,4 @@
+{"base":{"w":0.15,"d":0.15,"h":0.25},"tris":5808,"bytes":48096,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Eucalyptus","slot":"stems","box":[-0.0577,0.0198,-0.0665,0.0552,0.2471,0.0631],"uv":"own"},
+  {"name":"Vase","slot":"body","box":[-0.0451,0,-0.0451,0.0451,0.1283,0.0451],"uv":"own"}
+]}

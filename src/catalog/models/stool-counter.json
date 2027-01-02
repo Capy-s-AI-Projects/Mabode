@@ -1,0 +1,9 @@
+{"base":{"w":0.38,"d":0.38,"h":0.65},"also":["stool-counter-oak"],"tris":2816,"bytes":26908,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"frame","box":[-0.176,0,-0.176,-0.128,0.6174,-0.128],"rules":{"x":"start","y":"stretch","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back right leg","slot":"frame","box":[0.128,0,-0.176,0.176,0.6174,-0.128],"rules":{"x":"end","y":"stretch","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Foot rails","slot":"frame","box":[-0.1627,0.18,-0.1654,0.1627,0.26,0.1654],"rules":{"x":"stretch","y":"centre","z":"stretch"},"uv":"own"},
+  {"name":"Front left leg","slot":"frame","box":[-0.176,0,0.128,-0.128,0.6174,0.176],"rules":{"x":"start","y":"stretch","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"frame","box":[0.128,0,0.128,0.176,0.6174,0.176],"rules":{"x":"end","y":"stretch","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Seat","slot":"seat","box":[-0.188,0.618,-0.188,0.188,0.65,0.188],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Seat frame","slot":"frame","box":[-0.1465,0.5964,-0.1465,0.1465,0.6164,0.1465],"rules":{"x":"stretch","y":"end","z":"stretch"},"uv":"own"}
+]}

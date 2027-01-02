@@ -1,5 +1,5 @@
 /**
- * Moving furniture (PLAN.md §5.4): drag to move (snaps against walls and to other furniture),
+ * Moving furniture (docs/DESIGN.md §5.4): drag to move (snaps against walls and to other furniture),
  * Alt-drag to copy, drag the ring to rotate (15° steps, Shift for free), drag a side handle to
  * resize. Each gesture is one undoable transaction.
  */

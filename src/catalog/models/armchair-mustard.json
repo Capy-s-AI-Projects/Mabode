@@ -1,0 +1,12 @@
+{"base":{"w":0.85,"d":0.88,"h":0.8},"tris":9630,"bytes":62056,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back","slot":"body","box":[-0.353,0.304,-0.3842,0.353,0.804,-0.1513]},
+  {"name":"Back left leg","slot":"legs","box":[-0.3805,0,-0.3303,-0.3161,0.1855,-0.2511],"uv":"own","grain":"y"},
+  {"name":"Back right leg","slot":"legs","box":[0.3161,0,-0.3303,0.3805,0.1855,-0.2511],"uv":"own","grain":"y"},
+  {"name":"Base","slot":"body","box":[-0.36,0.212,-0.33,0.36,0.288,0.38]},
+  {"name":"Frame","slot":"legs","box":[-0.375,0.18,-0.2925,0.375,0.208,0.3325]},
+  {"name":"Front left leg","slot":"legs","box":[-0.3805,0,0.2911,-0.3161,0.1855,0.3703],"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"legs","box":[0.3161,0,0.2911,0.3805,0.1855,0.3703],"uv":"own","grain":"y"},
+  {"name":"Left arm","slot":"body","box":[-0.425,0.212,-0.4027,-0.355,0.6,0.4253]},
+  {"name":"Right arm","slot":"body","box":[0.355,0.212,-0.4027,0.425,0.6,0.4253]},
+  {"name":"Seat cushion","slot":"body","box":[-0.3475,0.291,-0.2333,0.3475,0.4507,0.4371]}
+]}

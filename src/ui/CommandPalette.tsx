@@ -1,6 +1,6 @@
 /**
- * The command palette (⌘K, PLAN.md §13.2): every action by name, the rooms to go to, and the
- * catalog to pick items up from. New actions are added here first (PLAN.md §14 rule 4), so the
+ * The command palette (⌘K, docs/DESIGN.md §13.2): every action by name, the rooms to go to, and the
+ * catalog to pick items up from. New actions are added here first (docs/DESIGN.md §14 rule 4), so the
  * rest of the interface does not have to grow a button for each.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -14,15 +14,19 @@ import { deriveLevel } from '../scene/derived'
 import { flyTo, zoomBy } from '../scene/navigation'
 import { activeLevel, useDocStore } from '../state/documentStore'
 import { useNavStore, type Quality } from '../state/navStore'
+import { useTheme, type Theme } from '../state/theme'
 import { useSession } from '../state/session'
 import { useViewStore, type Mode, type Tool } from '../state/viewStore'
 import { library } from '../storage/library'
+import { projectStore } from '../storage/projectStore'
 import { deleteSelection } from './Inspector'
 import { cmdSetUnits } from '../document/commands'
 import { duplicate, group, rotateQuarter, selectedItemIds, setPlacement, toggleLock, ungroup } from './itemActions'
+import { canCopy, canCopyLook, canPasteLook, copyLook, copySelection, cutSelection, pasteFromMenu, pasteLook } from './clipboardActions'
 import { useShortcutsSheet } from './Shortcuts'
 import { useStartScreen } from './StartScreen'
 import { useTips } from './Onboarding'
+import { useDialogFocus } from './dialogFocus'
 import { isMac, mod } from './platform'
 import { openHintList } from './HintsList'
 import { addFloor, deleteFloor, switchFloor } from './FloorSwitcher'
@@ -56,6 +60,11 @@ function actions(): Command[] {
 
   add({ id: 'undo', label: `Undo ${doc.past.at(-1)?.label.toLowerCase() ?? ''}`.trim(), section: 'Edit', keys: `${mod}Z`, run: () => useDocStore.getState().undo() }, doc.past.length > 0)
   add({ id: 'redo', label: `Redo ${doc.future[0]?.label.toLowerCase() ?? ''}`.trim(), section: 'Edit', keys: isMac ? '⇧⌘Z' : 'Ctrl+Y', run: () => useDocStore.getState().redo() }, doc.future.length > 0)
+  add({ id: 'copy', label: 'Copy', section: 'Edit', keys: `${mod}C`, also: 'clipboard', run: () => copySelection() }, canCopy())
+  add({ id: 'cut', label: 'Cut', section: 'Edit', keys: `${mod}X`, also: 'clipboard move', run: () => cutSelection() }, canCopy())
+  add({ id: 'paste', label: 'Paste', section: 'Edit', keys: `${mod}V`, also: 'clipboard', run: () => void pasteFromMenu() })
+  add({ id: 'copy-look', label: 'Copy look', section: 'Edit', keys: isMac ? '⌥⌘C' : 'Ctrl+Alt+C', also: 'style colours materials finish paint format', run: () => copyLook() }, canCopyLook())
+  add({ id: 'paste-look', label: 'Paste look', section: 'Edit', keys: isMac ? '⌥⌘V' : 'Ctrl+Alt+V', also: 'style colours materials finish paint format', run: () => pasteLook() }, canPasteLook())
   add({ id: 'dup', label: 'Duplicate', section: 'Edit', keys: `${mod}D`, also: 'copy', run: () => duplicate() }, hasItems())
   add({ id: 'rot', label: 'Turn 90°', section: 'Edit', keys: 'R', also: 'rotate', run: () => rotateQuarter() }, hasItems())
   add({ id: 'lock', label: 'Lock or unlock', section: 'Edit', keys: `${mod}L`, run: () => toggleLock() }, hasItems())
@@ -71,8 +80,9 @@ function actions(): Command[] {
   ]
   for (const [p, words] of places) add({ id: `place-${p}`, label: `Place ${words}`, section: 'Edit', also: 'placement snap', run: () => setPlacement(p) }, hasItems())
 
-  add({ id: '3d', label: 'Show in 3D', section: 'View', keys: 'Tab', run: () => view().setView('3d') }, v.view !== '3d')
-  add({ id: 'plan', label: 'Show the plan', section: 'View', keys: 'Tab', also: 'top down blueprint', run: () => view().setView('plan') }, v.view !== 'plan')
+  add({ id: 'realistic', label: useNavStore.getState().realistic ? 'Turn Realistic off' : 'Turn Realistic on', section: 'View', run: () => useNavStore.getState().setRealistic(!useNavStore.getState().realistic) })
+  add({ id: '3d', label: 'Show in 3D', section: 'View', keys: 'P', run: () => view().setView('3d') }, v.view !== '3d')
+  add({ id: 'plan', label: 'Show the plan', section: 'View', keys: 'P', also: 'top down blueprint', run: () => view().setView('plan') }, v.view !== 'plan')
   add({ id: 'walk', label: 'Walk through', section: 'View', also: 'first person', run: () => view().startWalkPick() })
   add({ id: 'home', label: 'Show the whole home', section: 'View', keys: 'H', also: 'frame fit', run: () => view().requestFrame('home') })
   add({ id: 'check', label: 'Check the home', section: 'View', also: 'hints problems blocked doors walkways overlapping', run: () => openHintList() })
@@ -80,8 +90,9 @@ function actions(): Command[] {
   add({ id: 'zin', label: 'Zoom in', section: 'View', keys: '+', run: () => zoomBy(1.35) })
   add({ id: 'zout', label: 'Zoom out', section: 'View', keys: '−', run: () => zoomBy(1 / 1.35) })
   for (const m of ['auto', 'up', 'down'] as const) add({ id: `walls-${m}`, label: `Walls: ${m === 'auto' ? 'lower the ones in the way' : m === 'up' ? 'all up' : 'all down'}`, section: 'View', also: 'cutaway', run: () => view().setWallMode(m) }, v.wallMode !== m)
+  for (const t of ['light', 'dark', 'auto'] as Theme[]) add({ id: `t-${t}`, label: t === 'auto' ? 'Light or dark: same as the system' : `Use ${t} panels`, section: 'View', also: 'theme appearance dark mode light mode night', run: () => useTheme.getState().setTheme(t) }, useTheme.getState().theme !== t)
   for (const q of ['sharp', 'balanced', 'smooth'] as Quality[]) add({ id: `q-${q}`, label: `View quality: ${q}`, section: 'View', also: 'performance resolution', run: () => useNavStore.getState().setQuality(q) }, useNavStore.getState().quality !== q)
-  // Floors (PLAN.md §13.5): go to each, add, delete; the roof.
+  // Floors (docs/DESIGN.md §13.5): go to each, add, delete; the roof.
   const levels = doc.project.levels
   const here = activeLevel(doc.project)
   for (const l of [...levels].reverse()) add({ id: `floor-${l.id}`, label: `Go to the ${l.name.toLowerCase()}`, section: 'Floors', also: 'floor level storey upstairs downstairs', run: () => switchFloor(l.id) }, l.id !== here.id && levels.length > 1)
@@ -110,8 +121,8 @@ function actions(): Command[] {
   add({ id: 'exp-plan', label: 'Export the floor plan (PDF)', section: 'Files', also: 'blueprint', run: () => void exportFloorPlan() })
   add({ id: 'exp-csv', label: 'Export the item list (CSV)', section: 'Files', also: 'spreadsheet shopping', run: () => void exportItemList() })
   add({ id: 'new', label: 'Home: your homes, or a new one', section: 'Files', keys: `${mod}N`, also: 'new home start open', run: () => useStartScreen.getState().show() })
-  add({ id: 'open', label: 'Open…', section: 'Files', keys: `${mod}O`, run: () => void useSession.getState().openWithDialog() })
-  add({ id: 'saveas', label: 'Save as…', section: 'Files', run: () => void useSession.getState().saveAs() })
+  add({ id: 'open', label: projectStore.kind === 'desktop' ? 'Open…' : 'Open a file…', section: 'Files', keys: `${mod}O`, run: () => void useSession.getState().openWithDialog() })
+  add({ id: 'saveas', label: projectStore.kind === 'desktop' ? 'Save as…' : 'Download as a file', section: 'Files', also: 'save export mabode', run: () => void useSession.getState().saveAs() })
   add({ id: 'units-ft', label: 'Use feet and inches', section: 'Files', also: 'imperial units', run: () => useDocStore.getState().apply('Switch to feet and inches', cmdSetUnits('imperial')) }, doc.project.units !== 'imperial')
   add({ id: 'units-m', label: 'Use metres and centimetres', section: 'Files', also: 'metric units', run: () => useDocStore.getState().apply('Switch to metres', cmdSetUnits('metric')) }, doc.project.units !== 'metric')
   add({ id: 'keys', label: 'Mouse, trackpad and keys', section: 'Help', keys: '?', also: 'shortcuts controls help', run: () => useShortcutsSheet.getState().toggle() })
@@ -135,6 +146,7 @@ function score(c: Command, words: string[]): number {
 }
 
 export function CommandPalette() {
+  const focus = useDialogFocus()
   const open = usePalette((s) => s.open)
   const close = usePalette((s) => s.close)
   const [query, setQuery] = useState('')
@@ -195,7 +207,21 @@ export function CommandPalette() {
 
   let lastSection = ''
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 p-6 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Command palette" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/20 p-6 pt-[12vh] outline-none"
+      {...focus}
+      aria-label="Command palette"
+      onPointerDown={(e) => e.target === e.currentTarget && close()}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowDown') setIndex((i) => Math.min(results.length - 1, i + 1))
+        else if (e.key === 'ArrowUp') setIndex((i) => Math.max(0, i - 1))
+        else if (e.key === 'Enter') runAt(index)
+        else if (e.key === 'Escape') close()
+        else return
+        e.preventDefault()
+        e.stopPropagation()
+      }}
+    >
       <div className="panel flex max-h-[70vh] w-[min(560px,100%)] flex-col overflow-hidden">
         <label className="flex items-center gap-2 border-b border-line px-3 py-2.5">
           <Search size={16} className="text-muted" />
@@ -203,21 +229,17 @@ export function CommandPalette() {
             ref={input}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown') setIndex((i) => Math.min(results.length - 1, i + 1))
-              else if (e.key === 'ArrowUp') setIndex((i) => Math.max(0, i - 1))
-              else if (e.key === 'Enter') runAt(index)
-              else if (e.key === 'Escape') close()
-              else return
-              e.preventDefault()
-              e.stopPropagation()
-            }}
+            role="combobox"
+            aria-label="Find an action, a room or a piece of furniture"
+            aria-expanded="true"
+            aria-controls="palette-results"
+            aria-activedescendant={results[index] ? `palette-${index}` : undefined}
             placeholder="Type an action, a room or a piece of furniture…"
-            className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 bg-transparent text-sm text-ink !outline-none placeholder:text-muted"
           />
           <kbd>esc</kbd>
         </label>
-        <div ref={listRef} className="overflow-y-auto p-1.5" role="listbox" aria-label="Results">
+        <div ref={listRef} id="palette-results" className="overflow-y-auto p-1.5" role="listbox" aria-label="Results">
           {results.length === 0 && <p className="px-3 py-6 text-center text-sm text-muted">Nothing matches.</p>}
           {results.map((c, i) => {
             const header = c.section !== lastSection ? c.section : null
@@ -228,11 +250,13 @@ export function CommandPalette() {
                 <button
                   type="button"
                   role="option"
+                  id={`palette-${i}`}
+                  tabIndex={-1}
                   aria-selected={i === index}
                   data-index={i}
                   onPointerMove={() => setIndex(i)}
                   onClick={() => runAt(i)}
-                  className={`flex w-full items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-left text-sm text-ink ${i === index ? 'bg-sunken' : ''}`}
+                  className={`flex w-full items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-left text-sm text-ink ${i === index ? 'bg-accent/15' : ''}`}
                 >
                   <span className="truncate">{c.label}</span>
                   {c.keys && <kbd className="shrink-0">{c.keys}</kbd>}

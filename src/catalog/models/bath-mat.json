@@ -1,0 +1,3 @@
+{"base":{"w":0.8,"d":0.5,"h":0.01},"tris":4918,"bytes":25276,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Mat","slot":"rug","box":[-0.4003,0,-0.2507,0.4003,0.0099,0.2507],"rules":{"x":"stretch","y":"stretch","z":"stretch"}}
+]}

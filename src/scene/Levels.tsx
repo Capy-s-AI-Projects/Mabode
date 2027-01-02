@@ -1,5 +1,5 @@
 /**
- * Floors and the roof in the scene (PLAN.md §13.5).
+ * Floors and the roof in the scene (docs/DESIGN.md §13.5).
  *
  * The floor being edited always stands at the scene's origin, so every tool, the cutaway and the
  * cameras work on it unchanged. The other floors are drawn higher or lower by the difference in
@@ -11,11 +11,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2, type Group } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { DEFAULT_ROOF_FINISH } from '../catalog/finishes'
 import type { Level, Project } from '../document/types'
 import { outlinesOf, slabOf } from '../kernel/levels'
 import { distanceToPolygonEdge, insetPolygon, pointInPolygon } from '../kernel/polygon'
-import { buildRoof } from '../kernel/roof'
 import type { Vec2 } from '../kernel/vec'
 import { activeLevel, LevelScope, useDocStore } from '../state/documentStore'
 import { useViewStore, wholeHouse } from '../state/viewStore'
@@ -25,8 +23,12 @@ import { Ceilings, Floors } from './Floors'
 import { Items } from './Items'
 import { materialFor } from './materials'
 import { Openings } from './Openings'
+import { outsideFinish, Roof } from './Roof'
 import { shadowsChanged } from './sceneAccess'
 import { stairWells, type Well } from './stairs'
+import { Trims } from './Trims'
+import { Overhead } from './walk/Overhead'
+import { LIP } from './wallGeometry'
 import { Walls } from './Walls'
 
 /** Layer for things drawn but never picked: the camera shows it, the pointer's raycaster does not. */
@@ -47,6 +49,26 @@ function useWholeHouse() {
 }
 
 const slabMaterial = new MeshStandardMaterial({ color: '#e8e5df', roughness: 0.95 })
+/** Its top and underside; the sides are drawn in the walls' finish instead (`edgeGeometry`). */
+const slabMaterials = [slabMaterial, new MeshStandardMaterial({ visible: false })]
+
+/** One side of a slab, from p to q along the outside, with the pattern in step with the wall below. */
+function edgeGeometry(p: Vec2, q: Vec2, thickness: number, reach: number): BufferGeometry {
+  const acrossX = Math.abs(q.x - p.x) >= Math.abs(q.z - p.z)
+  // Its edges and ends turn in a little, like the walls' own (`seams` in wallGeometry.ts).
+  const len = Math.hypot(q.x - p.x, q.z - p.z) || 1
+  const inside = (v: Vec2): Vec2 => ({ x: v.x - ((q.z - p.z) / len) * LIP, z: v.z + ((q.x - p.x) / len) * LIP })
+  const at = [p, q, q, p, inside(p), inside(q), inside(q), inside(p)]
+  const ys = [-thickness, -thickness, 0, 0, -thickness, -thickness, 0, 0]
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(at.flatMap((v, i) => [v.x, ys[i]!, v.z]), 3))
+  g.setAttribute('uv', new Float32BufferAttribute(at.flatMap((v, i) => [acrossX ? v.x : v.z, ys[i]! + reach]), 2))
+  // Outlines run counter-clockwise as seen from below, so this way round faces out.
+  g.setIndex([0, 2, 1, 0, 3, 2, 4, 1, 5, 4, 0, 1, 3, 6, 2, 3, 7, 6, 0, 4, 7, 0, 7, 3, 0, 7, 4, 0, 3, 7, 1, 5, 6, 1, 6, 2, 1, 6, 5, 1, 2, 6])
+  const n = [(q.z - p.z) / len, 0, -(q.x - p.x) / len]
+  g.setAttribute('normal', new Float32BufferAttribute(at.flatMap(() => n), 3))
+  return g
+}
 
 /**
  * The floor under a storey above the ground: its outline (to the outside of the walls) `slab`
@@ -75,11 +97,22 @@ function Slab({ level, below }: { level: Level; below: Level | undefined }) {
     [level.vertices, level.walls, holes, thickness],
   )
   useEffect(() => () => geometries.forEach((g) => g.dispose()), [geometries])
+  // Outside, its edge is part of the wall: the same finish runs on from the walls below to those above.
+  const reach = below ? below.wallHeight + thickness : 0
+  const edges = useMemo(
+    () => outlinesOf(level).flatMap((o) => o.outer.map((p, i) => ({ geometry: edgeGeometry(p, o.outer[(i + 1) % o.outer.length]!, thickness, reach), finish: outsideFinish(level, o, i) }))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [level.vertices, level.walls, thickness, reach],
+  )
+  useEffect(() => () => edges.forEach((e) => e.geometry.dispose()), [edges])
   useLayoutEffect(shadowsChanged)
   return (
     <group>
       {geometries.map((g, i) => (
-        <mesh key={i} geometry={g} material={slabMaterial} castShadow receiveShadow raycast={() => null} />
+        <mesh key={i} geometry={g} material={slabMaterials} castShadow receiveShadow raycast={() => null} />
+      ))}
+      {edges.map((e, i) => (
+        <mesh key={i} geometry={e.geometry} material={materialFor(e.finish)} castShadow receiveShadow raycast={() => null} />
       ))}
       {wells.map((w, i) => (
         <Railing key={i} well={w} walls={walls} />
@@ -184,6 +217,7 @@ function OtherFloor({ level, below, dy, walking }: { level: Level; below: Level 
     <LevelScope.Provider value={level.id}>
       <group ref={group} position-y={dy}>
         <Floors rooms={derived.rooms} />
+        <Trims derived={derived} low ceilings={walking} />
         <Walls runtime={runtime} derived={derived} />
         <Openings runtime={runtime} />
         <Items runtime={runtime} />
@@ -212,13 +246,30 @@ export function OtherLevels() {
   return (
     <>
       {k > 0 && <Slab level={active} below={levels[k - 1]} />}
-      {levels.map((l, i) =>
-        i === k || (i > k && !whole) ? null : <OtherFloor key={l.id} level={l} below={levels[i - 1]} dy={l.elevation - active.elevation} walking={walking} />,
-      )}
+      {levels.map((l, i) => {
+        if (i === k || (i > k && !whole)) return null
+        const floor = <OtherFloor key={l.id} level={l} below={levels[i - 1]} dy={l.elevation - active.elevation} walking={walking} />
+        return i > k ? <Overhead key={l.id}>{floor}</Overhead> : floor
+      })}
       {plan && k > 0 && <PlanDim />}
       {k > 0 && (plan || build) && <FloorBelow level={levels[k - 1]!} />}
-      {whole && <Roof project={project} lift={-active.elevation} />}
+      {whole && (
+        <Overhead>
+          <OnTop project={project} lift={-active.elevation} />
+        </Overhead>
+      )}
     </>
+  )
+}
+
+/** The roof, for looking at only like the floors around the edited one. */
+function OnTop({ project, lift }: { project: Project; lift: number }) {
+  const group = useRef<Group>(null)
+  useLookOnly(group)
+  return (
+    <group ref={group}>
+      <Roof project={project} lift={lift} />
+    </group>
   )
 }
 
@@ -274,48 +325,6 @@ function FloorBelow({ level }: { level: Level }) {
       <lineSegments geometry={lines} raycast={() => null} renderOrder={2}>
         <lineBasicMaterial color={GHOST} transparent opacity={0.55} depthWrite={false} />
       </lineSegments>
-    </group>
-  )
-}
-
-function bufferOf(b: { positions: number[]; uvs: number[]; indices: number[] }): BufferGeometry {
-  const g = new BufferGeometry()
-  g.setAttribute('position', new Float32BufferAttribute(b.positions, 3))
-  g.setAttribute('uv', new Float32BufferAttribute(b.uvs, 2))
-  g.setIndex(b.indices)
-  g.computeVertexNormals()
-  return g
-}
-
-const ROOF_ENDS = '#f1eee8'
-
-/** The roof over the top floor's outline (PLAN.md §13.5), `lift` above the scene's origin. */
-function Roof({ project, lift }: { project: Project; lift: number }) {
-  const spec = project.roof
-  const top = project.levels.at(-1)!
-  const group = useRef<Group>(null)
-  useLookOnly(group)
-  const parts = useMemo(() => {
-    if (!spec || spec.type === 'none') return []
-    return outlinesOf(top).map((o) => {
-      const r = buildRoof(o.outer, spec)
-      return { roof: bufferOf(r.roof), ends: bufferOf(r.ends) }
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spec, top.vertices, top.walls])
-  useEffect(() => () => parts.forEach((p) => (p.roof.dispose(), p.ends.dispose())), [parts])
-  const material = useMemo(() => materialFor(spec?.finish ?? DEFAULT_ROOF_FINISH, [], { doubleSide: true }), [spec?.finish])
-  const ends = useMemo(() => materialFor(ROOF_ENDS, [], { doubleSide: true }), [])
-  useLayoutEffect(shadowsChanged)
-  if (!parts.length) return null
-  return (
-    <group ref={group} position-y={lift + top.elevation + top.wallHeight}>
-      {parts.map((p, i) => (
-        <group key={i}>
-          <mesh geometry={p.roof} material={material} castShadow receiveShadow />
-          <mesh geometry={p.ends} material={ends} castShadow receiveShadow />
-        </group>
-      ))}
     </group>
   )
 }

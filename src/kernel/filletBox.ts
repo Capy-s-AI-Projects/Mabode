@@ -1,6 +1,6 @@
 /**
  * A box whose 12 edges each have their own rounding ("Round edges" in the furniture designer,
- * PLAN.md §7.5). Pure geometry, no three.js: positions, normals, UVs in metres and triangle
+ * docs/DESIGN.md §7.5). Pure geometry, no three.js: positions, normals, UVs in metres and triangle
  * indices, centred on the origin like three.js's BoxGeometry.
  *
  * Edges are named in the box's own frame by the axis they run along, then the signs of the other

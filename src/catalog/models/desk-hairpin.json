@@ -1,0 +1,12 @@
+{"base":{"w":1.1,"d":0.55,"h":0.75},"tris":2312,"bytes":28860,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"legs","box":[-0.5045,0,-0.2345,-0.361,0.6439,-0.091],"rules":{"x":"start","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back panel","slot":"top","box":[-0.53,0.6616,-0.269,0.53,0.7314,-0.257],"rules":{"x":"stretch","y":"end","z":"start"}},
+  {"name":"Back right leg","slot":"legs","box":[0.361,0,-0.2345,0.5045,0.6439,-0.091],"rules":{"x":"end","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Case bottom","slot":"top","box":[-0.548,0.645,-0.273,0.548,0.661,0.273],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Desk top","slot":"top","box":[-0.55,0.732,-0.275,0.55,0.75,0.275],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Divider","slot":"top","box":[0.153,0.6616,-0.26,0.167,0.7314,0.26],"rules":{"x":"centre","y":"end","z":"stretch"},"grain":"z"},
+  {"name":"Front left leg","slot":"legs","box":[-0.5045,0,0.091,-0.361,0.6439,0.2345],"rules":{"x":"start","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"legs","box":[0.361,0,0.091,0.5045,0.6439,0.2345],"rules":{"x":"end","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Left side","slot":"top","box":[-0.548,0.6616,-0.273,-0.532,0.7314,0.273],"rules":{"x":"start","y":"end","z":"stretch"},"grain":"z"},
+  {"name":"Right side","slot":"top","box":[0.532,0.6616,-0.273,0.548,0.7314,0.273],"rules":{"x":"end","y":"end","z":"stretch"},"grain":"z"}
+]}

@@ -1,5 +1,5 @@
 /**
- * The furniture library (PLAN.md §3.1): search, favourites and recently used items. Desktop: the
+ * The furniture library (docs/DESIGN.md §3.1): search, favourites and recently used items. Desktop: the
  * SQLite index in app data. Browser: the same rules in memory, favourites in localStorage.
  */
 import { invoke, isTauri } from '@tauri-apps/api/core'

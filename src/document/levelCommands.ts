@@ -1,5 +1,5 @@
 /**
- * Floors and the roof (PLAN.md §13.5): adding, naming and removing floors, and the roof over the
+ * Floors and the roof (docs/DESIGN.md §13.5): adding, naming and removing floors, and the roof over the
  * top one. Each is one undo step. Which floor is being edited is view state in the document store
  * (`setActiveLevel`), not part of these.
  */

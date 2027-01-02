@@ -1,0 +1,6 @@
+{"base":{"w":0.4,"d":0.3,"h":0.3},"tris":8590,"bytes":67384,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Basket","slot":"body","box":[-0.1903,0.002,-0.1443,0.1903,0.2562,0.1443],"uv":"own"},
+  {"name":"Handles","slot":"body","box":[-0.202,0.19,-0.0639,0.202,0.301,0.0637],"uv":"own"},
+  {"name":"Rolled blankets","slot":"throw-light","box":[-0.1567,0.012,-0.1037,0.1599,0.262,0.0908],"grain":"y"},
+  {"name":"Rolled towels","slot":"towel","box":[-0.0985,0.012,-0.1007,0.0406,0.262,0.1009],"grain":"y"}
+]}

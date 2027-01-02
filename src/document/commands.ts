@@ -11,6 +11,7 @@ import {
   deleteWall,
   mergeVertex,
   moveVertex,
+  moveVertices,
   moveWall,
   nearestWall,
   setWallLength,
@@ -18,6 +19,9 @@ import {
   stretchCorners,
   wallLength,
 } from '../kernel/graph'
+import { bendWall, curveAt, ownPoints, syncCurves, wallAndCurve } from '../kernel/curve'
+import { rowLength } from '../kernel/openingSpots'
+import { DOOR_PRESETS, outdoorSide, sizeOf, STYLES, WINDOW_PRESETS, type OpeningLook, type Preset } from '../kernel/openings'
 import { fromWallFrame, toWallFrame, wallAngle, type PlanBox } from '../kernel/placement'
 import { pointInPolygon } from '../kernel/polygon'
 import { add, normalize, perp, scale, sub, type Vec2 } from '../kernel/vec'
@@ -26,17 +30,12 @@ import type { AssetDef, Dims } from '../catalog/types'
 import { detectRooms, reconcileRoomMeta } from '../kernel/rooms'
 import { floorToFloor, restack } from '../kernel/levels'
 import { activeLevel, useDocStore, type Recipe } from '../state/documentStore'
-import { DEFAULT_FLOOR, DEFAULT_LIGHT, type Item, type ItemPlacement, type LightSettings, type Level, type Opening, type OpeningKind, type Project, type RoomMeta, type SavedView, type Wall, type WallSide } from './types'
+import { DEFAULT_FLOOR, DEFAULT_LIGHT, type Item, type ItemPlacement, type LampSettings, type LightSettings, type Level, type Opening, type OpeningKind, type Project, type RoomMeta, type SavedView, type Surroundings, type Wall, type WallSide } from './types'
 import { newId } from '../kernel/ids'
 
 export const EXTERIOR_THICKNESS = 0.2
 export const INTERIOR_THICKNESS = 0.1
 const SNAP_TOL = 0.02
-
-export const OPENING_DEFAULTS: Record<OpeningKind, Pick<Opening, 'width' | 'height' | 'sill'>> = {
-  door: { width: 0.9, height: 2.1, sill: 0 },
-  window: { width: 1.2, height: 1.2, sill: 0.9 },
-}
 
 const plain = <T,>(x: T): T => (isDraft(x) ? (current(x as Draft<T>) as T) : x)
 const currentProject = () => useDocStore.getState().project as Project | null
@@ -61,10 +60,11 @@ const onLevel =
     const hosted = graph ? captureHosted(level) : null
     edit(level)
     if (graph) {
+      syncCurves(level)
       restoreHosted(level, hosted!)
       syncRooms(level)
     }
-    // A taller or lower ceiling moves the floors above (PLAN.md §13.5).
+    // A taller or lower ceiling moves the floors above (docs/DESIGN.md §13.5).
     restack(p.levels)
   }
 
@@ -130,26 +130,74 @@ export const cmdAddRectangle = (a: Vec2, b: Vec2, thickness: number) =>
     addRectangle(l, a, b, thickness, { tol: SNAP_TOL })
   })
 
-export const cmdMoveWall = (wallId: string, delta: Vec2) => onLevel((l) => moveWall(l, wallId, delta))
+export const cmdMoveWall = (wallId: string, delta: Vec2) =>
+  onLevel((l) => {
+    const c = l.curves?.[curveAt(l, wallId) ?? '']
+    if (!c) return moveWall(l, wallId, delta)
+    moveVertices(l, [c.a, c.b, ...c.via.map((p) => p.id)], delta)
+  })
+
+/** Bends a wall, or the curve it is part of; what hangs on it goes along. */
+function bend(l: Draft<Level>, wallId: string, amount: number) {
+  bendWall(l, wallId, amount, (spans) =>
+    spans.flatMap(({ wall, t }) => {
+      const a = l.vertices[wall.a]!
+      const b = l.vertices[wall.b]!
+      return Object.values(l.items)
+        .filter((i) => i.hostId === wall.id)
+        .map((item) => {
+          const f = toWallFrame({ x: item.position.x, z: item.position.z }, a, b)
+          const turn = item.rotationY - wallAngle(a, b)
+          return {
+            t: Math.min(1, Math.max(0, t(f.u))),
+            place: (id: string, u: number) => {
+              const w = l.walls[id]!
+              const [x, y] = [l.vertices[w.a]!, l.vertices[w.b]!]
+              const at = fromWallFrame({ u, s: f.s }, x, y)
+              item.hostId = id
+              item.position.x = at.x
+              item.position.z = at.z
+              item.rotationY = wallAngle(x, y) + turn
+            },
+          }
+        })
+    }),
+  )
+}
+
+/** Bends a wall into a curve, or a curve straight again (kernel/curve.ts). */
+export const cmdBendWall =
+  (wallId: string, amount: number): Recipe =>
+  (p) => {
+    const l = activeLevel(p) as Draft<Level>
+    if (!l.walls[wallId]) return
+    bend(l, wallId, amount)
+    syncRooms(l)
+  }
 
 export const cmdMoveVertex = (vertexId: string, to: Vec2, mergeInto?: string) =>
   onLevel((l) => {
     moveVertex(l, vertexId, to)
-    if (mergeInto) mergeVertex(l, vertexId, mergeInto)
+    if (mergeInto && !ownPoints(l, vertexId).includes(mergeInto)) mergeVertex(l, vertexId, mergeInto)
   })
 
-export const cmdDeleteWall = (wallId: string) => onLevel((l) => deleteWall(l, wallId))
+export const cmdDeleteWall = (wallId: string) =>
+  onLevel((l) => {
+    for (const id of wallAndCurve(l, wallId)) deleteWall(l, id)
+  })
 export const cmdDeleteVertex = (vertexId: string) => onLevel((l) => deleteVertex(l, vertexId))
 export const cmdSplitWall = (wallId: string, at: Vec2) => onLevel((l) => void splitWall(l, wallId, at))
 export const cmdSetWallLength = (wallId: string, length: number) => onLevel((l) => setWallLength(l, wallId, length))
 
 export const cmdUpdateWall = (wallId: string, patch: Partial<Pick<Wall, 'thickness' | 'height'>>) =>
   onLevel((l) => {
-    const w = l.walls[wallId]
-    if (!w) return
-    if (patch.thickness !== undefined) w.thickness = Math.min(1, Math.max(0.02, patch.thickness))
-    if (patch.height !== undefined) w.height = Math.min(10, Math.max(0.3, patch.height))
-    for (const o of Object.values(l.openings)) if (o.wallId === wallId) fitOpeningHeight(l, o)
+    for (const id of wallAndCurve(l, wallId)) {
+      const w = l.walls[id]
+      if (!w) continue
+      if (patch.thickness !== undefined) w.thickness = Math.min(1, Math.max(0.02, patch.thickness))
+      if (patch.height !== undefined) w.height = Math.min(10, Math.max(0.3, patch.height))
+      for (const o of Object.values(l.openings)) if (o.wallId === id) fitOpeningHeight(l, o)
+    }
   })
 
 export const cmdLockWalls = (locked: boolean) =>
@@ -173,46 +221,98 @@ function fitOpeningHeight(l: Draft<Level>, o: Draft<Opening>) {
   o.height = Math.max(0.2, Math.min(o.height, h - o.sill))
 }
 
-export const cmdAddOpening = (kind: OpeningKind, wallId: string, offset: number, id = newId(kind)) =>
+/**
+ * After a door or window was put in, moved, resized or taken out: keeps it on its wall. A curve is laid
+ * out again, with a flat piece where each opening is.
+ */
+function settleOpenings(l: Draft<Level>, wallId: string) {
+  const curve = curveAt(l, wallId)
+  if (curve) {
+    bend(l, wallId, l.curves![curve]!.bend)
+    syncRooms(l)
+  } else clampOpenings(l, wallId)
+}
+
+/** Which way a new door opens: French and folding doors to the garden, others into the home. */
+function opensToOther(l: Draft<Level>, wallId: string, offset: number, outward: boolean): boolean {
+  const w = l.walls[wallId]!
+  const a = l.vertices[w.a]!
+  const dir = normalize(sub(l.vertices[w.b]!, a))
+  const rooms = detectRooms(plain(l.vertices), Object.values(plain(l.walls))).map((r) => r.polygon)
+  const out = outdoorSide(rooms, add(a, scale(dir, offset)), { x: -dir.z, z: dir.x }, w.thickness)
+  return out !== 0 && (out < 0) === outward
+}
+
+/** Puts in a door or window: the plain one of its kind, or a type from the picker. */
+export const cmdAddOpening = (kind: OpeningKind, wallId: string, offset: number, id = newId(kind), preset?: Preset) =>
   onLevel((l) => {
     if (!l.walls[wallId]) return
-    l.openings[id] = { id, wallId, kind, offset, ...OPENING_DEFAULTS[kind], flipSide: false, flipHinge: false }
-    clampOpenings(l, wallId)
+    const p = preset ?? (kind === 'door' ? DOOR_PRESETS : WINDOW_PRESETS)[0]!
+    const s = STYLES[p.style]
+    const size = sizeOf(p, rowLength(l, wallId))
+    l.openings[id] = {
+      id,
+      wallId,
+      kind,
+      offset,
+      ...size,
+      flipSide: kind === 'door' && opensToOther(l, wallId, offset, !!s.outward),
+      flipHinge: false,
+      style: p.style,
+      ...(p.head ? { head: p.head } : {}),
+      ...(p.trim === undefined ? {} : { trim: p.trim }),
+      // Doors to the outside are put in shut; those between rooms stand open.
+      ...(['front', 'french', 'patio', 'folding', 'garage'].includes(p.style) ? { closed: true } : {}),
+    }
+    settleOpenings(l, wallId)
     fitOpeningHeight(l, l.openings[id]!)
   }, false)
 
-export const cmdMoveOpening = (id: string, offset: number) =>
+/** Slides an opening along its wall, or to another wall (further round a curve). */
+export const cmdMoveOpening = (id: string, offset: number, wallId?: string) =>
   onLevel((l) => {
     const o = l.openings[id]
     if (!o) return
+    if (wallId && l.walls[wallId]) o.wallId = wallId
     o.offset = offset
-    clampOpenings(l, o.wallId)
+    settleOpenings(l, o.wallId)
   }, false)
 
-export const cmdUpdateOpening = (id: string, patch: Partial<Pick<Opening, 'width' | 'height' | 'sill' | 'flipSide' | 'flipHinge' | 'closed'>>) =>
+export const cmdUpdateOpening = (id: string, patch: Partial<Pick<Opening, 'width' | 'height' | 'sill' | 'flipSide' | 'flipHinge' | 'closed'> & OpeningLook>) =>
   onLevel((l) => {
     const o = l.openings[id]
     if (!o) return
     Object.assign(o, patch)
+    // Back to what its type comes with.
+    for (const k of Object.keys(patch) as (keyof typeof patch)[]) if (patch[k] === undefined) delete o[k]
     if (o.kind === 'door') o.sill = 0
     o.width = Math.max(0.3, o.width)
-    clampOpenings(l, o.wallId)
+    if (patch.width !== undefined) settleOpenings(l, o.wallId)
     fitOpeningHeight(l, o)
   }, false)
 
 export const cmdDeleteOpening = (id: string) =>
   onLevel((l) => {
+    const wallId = l.openings[id]?.wallId
     delete l.openings[id]
+    // The flat piece it had becomes part of the curve again.
+    if (wallId && curveAt(l, wallId)) settleOpenings(l, wallId)
   }, false)
 
 // Rooms, items, project -------------------------------------------------------------------------
 
-export const cmdUpdateRoom = (key: string, patch: Partial<Pick<RoomMeta, 'name' | 'floor'>>) =>
+export const cmdUpdateRoom = (key: string, patch: Partial<Pick<RoomMeta, 'name' | 'floor' | 'ceiling' | 'trim'>>) =>
   onLevel((l) => {
     const m = l.roomMeta[key]
     if (m) Object.assign(m, patch)
   }, false)
 
+
+/** Gives every room of the floor the same ceiling, skirting and cornice. */
+export const cmdTrimAllRooms = (patch: Pick<RoomMeta, 'ceiling' | 'trim'>) =>
+  onLevel((l) => {
+    for (const m of Object.values(l.roomMeta)) Object.assign(m, patch)
+  }, false)
 
 /** Metric or feet and inches; the document keeps metres either way. */
 export const cmdSetUnits =
@@ -297,7 +397,7 @@ export function moveItemsDraft(l: Draft<Level>, poses: readonly ItemPose[]) {
 
 export const cmdAddItem = (item: Item) =>
   onLevel((l) => {
-    // Stairs climb to the floor above (PLAN.md §13.5): their height follows it unless set.
+    // Stairs climb to the floor above (docs/DESIGN.md §13.5): their height follows it unless set.
     const asset = getAsset(item.assetId)
     if (asset?.category === 'stairs' && item.params?.h === undefined) {
       const p = currentProject()
@@ -350,6 +450,9 @@ export const cmdUpdateItem = (id: string, patch: { params?: Item['params']; lock
         if (v === undefined || !range) continue
         params[k] = Math.min(range[1], Math.max(range[0], v))
       }
+      // Round things stay round: their depth goes with their width. It is saved with the item, so ones
+      // widened before this rule keep the shape they were given until they are resized again.
+      if (a && patch.params.w !== undefined && params.w !== undefined && a.model.params?.shape === 'round' && a.placement === 'floor' && !a.resizable?.d) params.d = (a.dims.d * params.w) / a.dims.w
       item.params = params
     }
     if (patch.locked !== undefined) item.locked = patch.locked || undefined
@@ -359,6 +462,29 @@ export const cmdUpdateItem = (id: string, patch: { params?: Item['params']; lock
       else delete item.label
     }
     if (patch.y !== undefined) moveItemsDraft(l, [{ id, x: item.position.x, z: item.position.z, y: Math.max(0, patch.y) }])
+  }, false)
+
+/** Puts your own picture in frames, by its hash; null takes it out. */
+export const cmdSetPicture = (ids: readonly string[], picture: string | null) =>
+  onLevel((l) => {
+    for (const id of ids) {
+      const item = l.items[id]
+      if (!item) continue
+      if (picture) item.picture = picture
+      else delete item.picture
+    }
+  }, false)
+
+/** Changes lamps' own settings; `undefined` puts one back to usual. */
+export const cmdSetLamp = (ids: readonly string[], patch: LampSettings) =>
+  onLevel((l) => {
+    for (const id of ids) {
+      const item = l.items[id]
+      if (!item) continue
+      const lamp = Object.fromEntries(Object.entries({ ...item.lamp, ...patch }).filter(([, v]) => v !== undefined)) as LampSettings
+      if (Object.keys(lamp).length) item.lamp = lamp
+      else delete item.lamp
+    }
   }, false)
 
 /** How an item is placed: its own choice, or its catalog entry's. */
@@ -400,8 +526,10 @@ export const cmdGroupItems = (ids: readonly string[], groupId: string | null) =>
 
 export const cmdSetWallFinish = (wallId: string, side: WallSide, finishId: string) =>
   onLevel((l) => {
-    const w = l.walls[wallId]
-    if (w) w.finish = { ...w.finish, [side]: finishId }
+    for (const id of wallAndCurve(l, wallId)) {
+      const w = l.walls[id]
+      if (w) w.finish = { ...w.finish, [side]: finishId }
+    }
   }, false)
 
 /** The side of each wall around a room that faces into it. */
@@ -412,7 +540,8 @@ export function roomWallSides(l: Level, polygon: Vec2[]): { wallId: string; side
     const b = l.vertices[w.b]!
     const mid = scale(add(a, b), 0.5)
     const n = perp(normalize(sub(b, a)))
-    const off = w.thickness / 2 + 0.05
+    // Outlines run along the middle of the walls. Just beside it: the ends of a curve lie close to the next wall.
+    const off = 0.005
     const leftIn = pointInPolygon(add(mid, scale(n, off)), polygon)
     const rightIn = pointInPolygon(sub(mid, scale(n, off)), polygon)
     // Only walls on the room's boundary: exactly one side is inside.
@@ -465,11 +594,7 @@ export function roomParts(l: Level, room: { polygon: Vec2[]; vertexIds: string[]
 export const cmdTransformRoom = (vertexIds: readonly string[], itemIds: readonly string[], t: RoomTransform) =>
   onLevel((l) => {
     if (t.kind === 'stretch') stretchCorners(l, vertexIds, t.axis, t.from, t.to, { tol: EDGE_TOLERANCE })
-    else
-      for (const id of vertexIds) {
-        const v = l.vertices[id]
-        if (v) moveVertex(l, id, { x: v.x + t.dx, z: v.z + t.dz })
-      }
+    else moveVertices(l, vertexIds, { x: t.dx, z: t.dz })
     moveItemsDraft(
       l,
       itemIds.flatMap((id) => {
@@ -501,6 +626,39 @@ export const cmdSetItemAsset = (itemId: string, assetId: string, keepLabel = fal
     if (!keepLabel) delete item.label
   }, false)
 
+// Copy and paste --------------------------------------------------------------------------------
+
+/**
+ * Pastes items: adds them as they were copied (with new ids already), then moves each to its pose,
+ * taking along what stands on it. The user's own items among them join the project's; one the
+ * project already has stays as it is here.
+ */
+export const cmdPasteItems =
+  (items: readonly Item[], poses: readonly ItemPose[], assets: readonly AssetDef[] = []): Recipe =>
+  (p) => {
+    for (const a of assets) if (!p.assets?.[a.id]) cmdPutAsset(a)(p)
+    for (const item of items) cmdAddItem(item)(p)
+    cmdMoveItems(poses)(p)
+  }
+
+/** Puts a copied door or window in a wall, fitted to it. */
+export const cmdPasteOpening = (opening: Opening) =>
+  onLevel((l) => {
+    if (!l.walls[opening.wallId]) return
+    l.openings[opening.id] = { ...opening }
+    settleOpenings(l, opening.wallId)
+    fitOpeningHeight(l, l.openings[opening.id]!)
+  }, false)
+
+/** Gives items the finishes worked out for each ("Paste look"). */
+export const cmdSetItemLooks = (looks: ReadonlyMap<string, Record<string, string>>) =>
+  onLevel((l) => {
+    for (const [id, slots] of looks) {
+      const item = l.items[id]
+      if (item) item.materialOverrides = { ...item.materialOverrides, ...slots }
+    }
+  }, false)
+
 /** Changes the time of day, north or lamps (Light mode). */
 export const cmdSetLight =
   (patch: Partial<LightSettings>): Recipe =>
@@ -508,7 +666,11 @@ export const cmdSetLight =
     p.light = { ...DEFAULT_LIGHT, ...p.light, ...patch }
   }
 
-/** Saved viewpoints (PLAN.md §13.2): added at the end, removed or renamed by id. */
+export const cmdSetSurroundings = (surroundings: Surroundings): Recipe => (p) => {
+  p.surroundings = surroundings
+}
+
+/** Saved viewpoints (docs/DESIGN.md §13.2): added at the end, removed or renamed by id. */
 export const cmdSaveView = (view: SavedView): Recipe => (p) => {
   p.views = [...(p.views ?? []), view]
 }
@@ -517,7 +679,7 @@ export const cmdDeleteView = (id: string): Recipe => (p) => {
   if (!p.views.length) delete p.views
 }
 
-// A plan image to trace over (PLAN.md §13.3) ----------------------------------------------------
+// A plan image to trace over (docs/DESIGN.md §13.3) ----------------------------------------------------
 
 type Underlay = NonNullable<Level['underlay']>
 type UnderlayPlacement = Pick<Underlay, 'metresPerPixel' | 'origin' | 'rotation'>
@@ -606,7 +768,7 @@ export const cmdStraightenUnderlay = (a: Vec2, b: Vec2) =>
 
 // Hints ------------------------------------------------------------------------------------------
 
-/** "That's fine" on hints (PLAN.md §13.3): sets them aside for good, or brings them back. */
+/** "That's fine" on hints (docs/DESIGN.md §13.3): sets them aside for good, or brings them back. */
 export const cmdSetHintsAside =
   (keys: readonly string[], aside = true): Recipe =>
   (p) => {

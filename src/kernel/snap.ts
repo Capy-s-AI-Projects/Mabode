@@ -1,5 +1,5 @@
 /**
- * Snapping for drawing and dragging walls (PLAN.md §5.5): to existing corners, to walls, to
+ * Snapping for drawing and dragging walls (docs/DESIGN.md §5.5): to existing corners, to walls, to
  * 0/45/90° from the previous corner, to alignments with other corners, then to a grid.
  */
 import { nearestVertex, nearestWall, type PlanGraph } from './graph'

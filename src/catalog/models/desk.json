@@ -1,0 +1,11 @@
+{"base":{"w":1.4,"d":0.7,"h":0.75},"zones":{"x":[-0.45,0.45],"z":[-0.12,0.12]},"also":["desk-120","desk-160"],"tris":1228,"bytes":20568,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"legs","box":[-0.6668,0,-0.3149,-0.583,0.7254,-0.242],"rules":{"x":"start","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back rail","slot":"legs","box":[-0.588,0.6264,-0.276,0.588,0.7244,-0.256],"rules":{"x":"stretch","y":"end","z":"start"},"uv":"own"},
+  {"name":"Back right leg","slot":"legs","box":[0.583,0,-0.3149,0.6668,0.7254,-0.242],"rules":{"x":"end","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Desk top","slot":"top","box":[-0.7,0.726,-0.35,0.7,0.75,0.35],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.45,0.45],"z":[-0.12,0.12]}},
+  {"name":"Front left leg","slot":"legs","box":[-0.6668,0,0.242,-0.583,0.7254,0.3149],"rules":{"x":"start","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front rail","slot":"legs","box":[-0.588,0.6824,0.215,0.588,0.7244,0.235],"rules":{"x":"stretch","y":"end","z":"end"},"uv":"own"},
+  {"name":"Front right leg","slot":"legs","box":[0.583,0,0.242,0.6668,0.7254,0.3149],"rules":{"x":"end","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Left rail","slot":"legs","box":[-0.612,0.6664,-0.25,-0.59,0.7244,0.25],"rules":{"x":"start","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right rail","slot":"legs","box":[0.59,0.6664,-0.25,0.612,0.7244,0.25],"rules":{"x":"end","y":"end","z":"stretch"},"uv":"own","grain":"z"}
+]}

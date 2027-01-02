@@ -5,7 +5,6 @@ import type { WallMode } from '../kernel/cutaway'
 import type { Room } from '../document/types'
 import { useViewStore } from '../state/viewStore'
 import { useDerived } from '../scene/derived'
-import { mouseBound, useWalkLook } from '../scene/walkLook'
 import { roomSphere } from '../scene/CameraRig'
 import { flyTo, goToView, saveView } from '../scene/navigation'
 import { useDocStore } from '../state/documentStore'
@@ -17,7 +16,7 @@ import { FloorSwitcher } from './FloorSwitcher'
 const menuItem =
   'flex cursor-default items-center justify-between gap-6 rounded-md px-2.5 py-1.5 text-sm text-ink outline-none select-none data-[highlighted]:bg-sunken'
 
-/** The room the camera is centred on; click to go to another room (PLAN.md §4.2). */
+/** The room the camera is centred on; click to go to another room (docs/DESIGN.md §4.2). */
 function RoomMenu({ rooms, focused }: { rooms: Room[]; focused: string | null }) {
   const views = useDocStore((s) => s.project.views) ?? []
   const name = rooms.find((r) => r.key === focused)?.name ?? 'Outside'
@@ -85,7 +84,7 @@ const MODES: { value: WallMode; label: string; hint: string }[] = [
   { value: 'down', label: 'Down', hint: 'All walls lowered' },
 ]
 
-/** Bottom-centre view bar (PLAN.md §5.2): wall mode, and the room in view with a way to go to others. */
+/** Bottom-centre view bar (docs/DESIGN.md §5.2): wall mode, and the room in view with a way to go to others. */
 export function ViewBar() {
   const rooms = useDerived().rooms
   const wallMode = useViewStore((s) => s.wallMode)
@@ -93,31 +92,6 @@ export function ViewBar() {
   const focusedRoomKey = useViewStore((s) => s.focusedRoomKey)
   const view = useViewStore((s) => s.view)
   const picking = useViewStore((s) => s.walkPick)
-  const look = useWalkLook((s) => s.mode)
-
-  if (view === 'walk') {
-    const bound = mouseBound(look)
-    return (
-      <div className="panel pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5 text-sm">
-        <span className="min-w-24 font-medium text-ink">{rooms.find((r) => r.key === focusedRoomKey)?.name ?? 'Outside'}</span>
-        <span className="text-xs whitespace-nowrap text-muted">
-          <kbd>W</kbd>
-          <kbd>A</kbd>
-          <kbd>S</kbd>
-          <kbd>D</kbd> or arrows to walk · {bound ? 'move the mouse to look · click to go to the ring, or on a door to open or shut it' : 'drag to look · click the floor to go there, or a door to open or shut it'}
-        </span>
-        {bound ? (
-          <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-ink">
-            <kbd>Esc</kbd> to leave
-          </span>
-        ) : (
-          <button type="button" onClick={() => useViewStore.getState().setView('3d')} className="flex items-center gap-1.5 rounded-lg bg-sunken px-2.5 py-1 whitespace-nowrap text-ink hover:bg-line">
-            Leave <kbd>Esc</kbd>
-          </button>
-        )}
-      </div>
-    )
-  }
 
   if (picking)
     return (
@@ -131,7 +105,8 @@ export function ViewBar() {
     )
 
   return (
-    <div className="panel pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 px-2 py-1.5 text-sm">
+    // In the middle, or in a narrower window in the middle of what the buttons in the corner leave.
+    <div className="panel pointer-events-auto absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 px-2 py-1.5 text-sm max-[1320px]:left-[calc(50%-9.5rem)]">
       <span className="hidden pl-2 text-muted lg:inline">Walls</span>
       <ToggleGroup.Root
         type="single"
@@ -146,7 +121,7 @@ export function ViewBar() {
             key={m.value}
             value={m.value}
             title={m.hint}
-            className="rounded-md px-3 py-1 text-muted transition-colors duration-150 hover:text-ink data-[disabled]:opacity-50 data-[state=on]:bg-surface data-[state=on]:text-ink data-[state=on]:shadow-sm"
+            className="rounded-md px-3 py-1 text-muted transition-colors duration-150 hover:text-ink data-[disabled]:opacity-50 data-[state=on]:bg-raised data-[state=on]:text-ink data-[state=on]:shadow-sm"
           >
             {m.label}
           </ToggleGroup.Item>

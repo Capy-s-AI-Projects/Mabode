@@ -1,5 +1,5 @@
 /**
- * Getting around (PLAN.md §4.2): how the camera controls are set up for each view, trackpad and
+ * Getting around (docs/DESIGN.md §4.2): how the camera controls are set up for each view, trackpad and
  * pinch input, keyboard moves, the on-screen buttons, and jumping to a room or a piece of furniture
  * with a way back.
  *
@@ -11,7 +11,8 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { CameraControlsImpl } from '@react-three/drei'
-import { OrthographicCamera, PerspectiveCamera, Vector3, type Sphere } from 'three'
+import { Box3, OrthographicCamera, PerspectiveCamera, Sphere, Vector3 } from 'three'
+import { viewFit } from '../kernel/fit'
 import { gestureToDeltaY, PINCH_GAIN, wheelIntent, type WheelStreak } from '../kernel/wheel'
 import { useNavStore } from '../state/navStore'
 import { useSession } from '../state/session'
@@ -24,6 +25,9 @@ import { controls, scene } from './sceneAccess'
 
 const ACTION = CameraControlsImpl.ACTION
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
+
+/** How much of the world the view from above shows, top to bottom, in degrees. */
+export const FOV = 38
 
 /** Sets up the controls for the orbit (perspective) or plan (orthographic) camera. */
 export function configureControls(c: CameraControlsImpl, plan: boolean) {
@@ -118,6 +122,9 @@ export function faceNorth(northDeg: number) {
   void c.rotate(turn, 0, true)
 }
 
+/** What the bars at the top and bottom of the window cover, in pixels. */
+const BARS = { top: 60, bottom: 76 }
+
 /**
  * The part of the canvas that no drawer, rail or inspector covers (they mark themselves with
  * `data-covers="left"` or `"right"`), in canvas pixels. With too little left, panels are ignored.
@@ -132,38 +139,53 @@ function freeArea(canvas: HTMLElement) {
     if (el.dataset.covers === 'left') left = Math.max(left, b.right - r.left + 12)
     else right = Math.min(right, b.left - r.left - 12)
   }
-  if (right - left < r.width * 0.4) return { left: 0, right: r.width, width: r.width, height: r.height }
-  return { left, right, width: r.width, height: r.height }
+  if (right - left < r.width * 0.4) [left, right] = [0, r.width]
+  // Above and below, the bars take the same strip in every mode; a very low window gives it back.
+  const [top, bottom] = r.height > 420 ? [BARS.top, r.height - BARS.bottom] : [0, r.height]
+  return { left, right, top, bottom, width: r.width, height: r.height }
 }
 
 /**
- * Glides so `sphere` fills the part of the view the panels leave free, keeping the current angle.
- * (The orbit pivot then sits a little beside the sphere's centre, so it shows in the free part.)
+ * Glides so `shape` fills the part of the view the panels leave free, keeping the current angle.
+ * (The orbit pivot then sits a little beside its centre, so it shows in the free part.) Points are
+ * fitted one by one, so a low, wide home fills the view; a sphere leaves air round it.
  */
-export function fitSphere(c: CameraControlsImpl, sphere: Sphere, smooth = true) {
+export function fitShape(c: CameraControlsImpl, shape: Sphere | Vector3[], smooth = true) {
+  const box = shape instanceof Sphere ? null : new Box3().setFromPoints(shape)
+  const sphere = shape instanceof Sphere ? shape : box!.getBoundingSphere(new Sphere())
   const s = scene()
   if (!s) return void c.fitToSphere(sphere, smooth)
   const area = freeArea(s.gl.domElement)
   const free = area.right - area.left
   // Positive when the free part's middle is right of the canvas's middle.
   const shiftPx = (area.left + area.right) / 2 - area.width / 2
+  // The same up and down: positive when it is below.
+  const tall = area.bottom - area.top
+  const dropPx = (area.top + area.bottom) / 2 - area.height / 2
   const cam = s.camera
   if (cam instanceof OrthographicCamera) {
-    const zoom = Math.min(c.maxZoom, Math.max(c.minZoom, Math.min(free, area.height) / (2 * sphere.radius)))
+    const zoom = Math.min(c.maxZoom, Math.max(c.minZoom, box ? Math.min(free / (box.max.x - box.min.x), tall / (box.max.z - box.min.z)) * 0.92 : Math.min(free, tall) / (2 * sphere.radius)))
     // Plan view looks down with north up: screen right is +x.
-    void c.moveTo(sphere.center.x - shiftPx / zoom, sphere.center.y, sphere.center.z, smooth)
+    void c.moveTo(sphere.center.x - shiftPx / zoom, sphere.center.y, sphere.center.z - dropPx / zoom, smooth)
     void c.zoomTo(zoom, smooth)
     return
   }
   if (!(cam instanceof PerspectiveCamera)) return void c.fitToSphere(sphere, smooth)
   // Fit the free part's own shape: its width limits only when it is narrower than it is tall.
-  const vfov = (cam.fov * Math.PI) / 180
-  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (free / area.height))
-  const distance = Math.min(c.maxDistance, sphere.radius / Math.sin(Math.min(vfov, hfov) / 2))
+  // The angle it will have: just back from a walk, it still has that one's.
+  const vfov = (FOV * Math.PI) / 180
+  const across = 2 * Math.atan(Math.tan(vfov / 2) * (Math.min(free, tall) / area.height))
   const away = c.getPosition(new Vector3()).sub(c.getTarget(new Vector3())).normalize()
   const right = new Vector3().crossVectors(away.clone().negate(), new Vector3(0, 1, 0)).normalize()
-  const metresPerPx = (2 * distance * Math.tan((cam.fov * Math.PI) / 360)) / area.height
-  const target = sphere.center.clone().addScaledVector(right, -shiftPx * metresPerPx)
+  const up = new Vector3().crossVectors(right, away.clone().negate())
+  const tan = Math.tan(vfov / 2) / area.height
+  const fit = !(shape instanceof Sphere) ? viewFit(shape, sphere.center, right, up, away.clone().negate(), tan * free, tan * tall, 1.08) : null
+  const distance = Math.min(c.maxDistance, fit ? fit.distance : sphere.radius / Math.sin(across / 2))
+  const metresPerPx = (2 * distance * Math.tan(vfov / 2)) / area.height
+  const target = sphere.center
+    .clone()
+    .addScaledVector(right, (fit?.x ?? 0) - shiftPx * metresPerPx)
+    .addScaledVector(up, (fit?.y ?? 0) + dropPx * metresPerPx)
   const position = target.clone().addScaledVector(away, distance)
   void c.setLookAt(position.x, position.y, position.z, target.x, target.y, target.z, smooth)
   void c.setFocalOffset(0, 0, 0, smooth)
@@ -176,7 +198,7 @@ export function flyTo(sphere: Sphere, label?: string) {
   const position = c.getPosition(new Vector3())
   const target = c.getTarget(new Vector3())
   useNavStore.getState().setBack({ position: { x: position.x, y: position.y, z: position.z }, target: { x: target.x, y: target.y, z: target.z } })
-  fitSphere(c, sphere)
+  fitShape(c, sphere)
   if (label) useSession.getState().notify(`Showing ${label}`, { label: 'Back', run: goBack })
 }
 
@@ -224,7 +246,7 @@ export function goBack() {
 }
 
 /**
- * Automatic quality (PLAN.md §13.2): while the camera moves, frames should come at least 30 times
+ * Automatic quality (docs/DESIGN.md §13.2): while the camera moves, frames should come at least 30 times
  * a second. If on Balanced they don't (a fanless laptop getting warm, a big home), switch to
  * Smooth for this session and say so once. A quality picked by hand is never changed.
  */
@@ -232,28 +254,33 @@ export function QualityWatch() {
   const ctl = useThree((s) => s.controls)
   useEffect(() => {
     if (!(ctl instanceof CameraControlsImpl)) return
-    let last = 0
-    const gaps: number[] = []
-    const onUpdate = () => {
-      const now = performance.now()
-      const gap = now - last
-      last = now
-      const nav = useNavStore.getState()
-      if (nav.qualityChosen || nav.quality !== 'balanced') return
-      // Only frames that follow one another while moving count (not the first after a pause).
-      if (gap > 250) return
-      gaps.push(gap)
-      if (gaps.length < 90) return
-      const sorted = [...gaps].sort((a, b) => a - b)
-      gaps.length = 0
-      if (sorted[Math.floor(sorted.length / 2)]! < 34) return
-      nav.setQuality('smooth', true)
-      useSession.getState().notify('The view switched to Smooth to keep up. Change it in the ? sheet.', { label: 'Keep it sharp', run: () => useNavStore.getState().setQuality('balanced') })
-    }
+    const watch = frameWatch()
+    const onUpdate = () => watch(performance.now())
     ctl.addEventListener('update', onUpdate)
     return () => ctl.removeEventListener('update', onUpdate)
   }, [ctl])
   return null
+}
+
+/** Call for each frame drawn while the camera moves (walking too); see `QualityWatch`. */
+export function frameWatch() {
+  let last = 0
+  const gaps: number[] = []
+  return (now: number) => {
+    const gap = now - last
+    last = now
+    const nav = useNavStore.getState()
+    if (nav.qualityChosen || nav.quality !== 'balanced') return
+    // Only frames that follow one another while moving count (not the first after a pause).
+    if (gap > 250) return
+    gaps.push(gap)
+    if (gaps.length < 90) return
+    const sorted = [...gaps].sort((a, b) => a - b)
+    gaps.length = 0
+    if (sorted[Math.floor(sorted.length / 2)]! < 34) return
+    nav.setQuality('smooth', true)
+    useSession.getState().notify('The view switched to Smooth to keep up. Change it in the ? sheet.', { label: 'Keep it sharp', run: () => useNavStore.getState().setQuality('balanced') })
+  }
 }
 
 /** WebKit's trackpad gesture events (Safari and the macOS app); not in the DOM typings. */

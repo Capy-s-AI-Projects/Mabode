@@ -4,7 +4,8 @@
  * (clamping, door notches) testable without three.js.
  */
 import type { WallFootprint } from './wallFootprint'
-import { dot, normalize, perp, sub, type Vec2 } from './vec'
+import { holeShape, outline, type OpeningShape, type Pt } from './openings'
+import { dot, length, normalize, perp, sub, type Vec2 } from './vec'
 
 export interface WallFace {
   /** Corner at the wall's `a` end and at its `b` end, in plan. */
@@ -23,6 +24,11 @@ export interface WallHole {
   /** Reaches the floor: cut as a notch in the outline rather than a hole. */
   door: boolean
   openingId: string
+  /**
+   * Arched tops and round windows: the whole outline (distance along the wall, height), from the
+   * bottom left up, over and down. Straight ones have none.
+   */
+  outline?: Pt[]
 }
 
 export interface WallSolid {
@@ -34,9 +40,36 @@ export interface WallSolid {
   left: WallFace
   right: WallFace
   holes: WallHole[]
+  bow?: Bow
 }
 
-export interface OpeningSpan {
+/** What a piece of a curved wall needs to look like part of one curve. */
+export interface Bow {
+  /** Which way the curve faces (towards `left`) at the piece's two ends. */
+  start: Vec2
+  end: Vec2
+  /** How far along the curve each face starts, so patterns and light run on from piece to piece. */
+  left: number
+  right: number
+  /** Whether each end meets the next piece edge to edge. */
+  joins: [boolean, boolean]
+}
+
+/** Makes a row of pieces, each going on from the one before, look like one curved wall. */
+export function bowPieces(row: readonly WallSolid[]) {
+  const meets = (p: WallSolid | undefined, q: WallSolid | undefined) =>
+    !!p && !!q && p.height === q.height && [length(sub(p.left.end, q.left.start)), length(sub(p.right.end, q.right.start))].every((d) => d < 1e-6)
+  let [left, right] = [0, 0]
+  row.forEach((s, i) => {
+    const [before, after] = [row[i - 1], row[i + 1]]
+    const facing = (o: WallSolid | undefined) => (o ? normalize({ x: s.n.x + o.n.x, z: s.n.z + o.n.z }) : s.n)
+    s.bow = { start: facing(before), end: facing(after), left, right, joins: [meets(before, s), meets(s, after)] }
+    left += s.left.u1 - s.left.u0
+    right += s.right.u1 - s.right.u0
+  })
+}
+
+export interface OpeningSpan extends Omit<OpeningShape, 'sill'> {
   id: string
   offset: number
   width: number
@@ -63,13 +96,20 @@ export function wallSolid(fp: WallFootprint, a: Vec2, b: Vec2, height: number, o
     const y0 = Math.max(0, o.sill)
     const y1 = Math.min(height - EDGE, o.sill + o.height)
     if (u1 - u0 < 0.05 || y1 - y0 < 0.05) continue
-    holes.push({ u0, u1, y0: y0 < 0.005 ? 0 : y0, y1, door: y0 < 0.005, openingId: o.id })
+    const hole: WallHole = { u0, u1, y0: y0 < 0.005 ? 0 : y0, y1, door: y0 < 0.005, openingId: o.id }
+    const shape = holeShape({ ...o, width: u1 - u0, height: y1 - y0 })
+    if (shape.round || shape.rise) hole.outline = outline(shape).map(([u, y]): Pt => [(u0 + u1) / 2 + u, hole.y0 + y])
+    // A round hole never opens onto the floor, however low it sits.
+    if (shape.round) hole.door = false
+    holes.push(hole)
   }
   return { a, dir, n, height, left, right, holes }
 }
 
 /** Point on a face at distance `u` along the wall. Faces are parallel to the wall's centre line. */
 export function facePoint(face: WallFace, dir: Vec2, u: number): Vec2 {
+  // The far corner exactly as given: the next wall starts there, and the smallest difference shows as a gap.
+  if (u === face.u1) return face.end
   const t = u - face.u0
   return { x: face.start.x + dir.x * t, z: face.start.z + dir.z * t }
 }

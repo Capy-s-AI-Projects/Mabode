@@ -1,5 +1,5 @@
 /**
- * Automatic wall cutaway (PLAN.md §4.3). Pure functions: no three.js, no React.
+ * Automatic wall cutaway (docs/DESIGN.md §4.3). Pure functions: no three.js, no React.
  *
  * The rule: a wall is cut when it blocks the camera's view of something the user cares about.
  * Interest points are the orbit pivot, the selection, and a few points on the floor of the
@@ -147,6 +147,15 @@ export function findOccludingWalls(
     const f = frameOf(w)
     if (allOnCameraSide(cam, points, f)) continue
     if (points.some((p) => lineHitsWall(cam, p, w, f))) cut.add(w.id)
+  }
+  return cut
+}
+
+/** Adds the pieces of a curved wall that would be left standing between two that are cut. */
+export function cutCurvesWhole(cut: Set<string>, curves: readonly (readonly string[])[]): Set<string> {
+  for (const row of curves) {
+    const at = row.flatMap((id, i) => (cut.has(id) ? [i] : []))
+    for (let i = at[0] ?? 0; i < (at.at(-1) ?? 0); i++) cut.add(row[i]!)
   }
   return cut
 }

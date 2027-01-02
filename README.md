@@ -1,44 +1,56 @@
 # Mabode
 
-**Design your home in 3D.** Draw the rooms, furnish them from more than 300 items, walk through
+**Design your home in 3D.** Draw the rooms, furnish them from almost 300 items, walk through
 them at eye height, and see them by day and by night. A desktop app for macOS, free and offline.
 
-![A furnished flat in Mabode, seen from above with the near walls lowered](docs/images/hero.jpg)
+![One house in Mabode, seen from above with its near walls lowered: the left half by night with the lamps and the fire lit, the right half on a sunny afternoon](docs/images/home.webp)
 
 > Mabode is an AI-built project: it was planned and written with Claude Code. It works, but it is
 > still being built. The plan and what is done so far are in [`PLAN.md`](PLAN.md).
 
 ## What it does
 
-**Build.** Draw walls, or drag out rooms; rooms are found and named as walls close them. Add doors
-and windows, type exact lengths, and switch between the 3D view and a plan. Walls in the way lower
+![The app: the catalog on the left, a green velvet sofa picked in the living room, and its size, materials and colours on the right](docs/images/app.webp)
+
+**Build.** Draw walls, straight or curved, or drag out rooms; rooms are found and named as walls close
+them. Add doors and windows of many kinds, from sash windows to folding garden doors, type exact lengths, and switch between the 3D view and a plan. Walls in the way lower
 themselves as you look around, so you always see into the room.
 
-**Furnish.** Search a catalog of about 260 kinds of item, each in any colour (sofas, beds, kitchens, lamps, plants, pianos, parasols
-and more) and drag them in. They back onto walls, line up with each other and sit on tables and
-shelves. Change their size and materials. Or make your own: build furniture from parts in the
-designer, or import a model (GLB, glTF, OBJ, FBX or STL).
+![A floor plan that turns into the furnished home halfway across, seen from straight above](docs/images/plan.webp)
 
-![Some of the items in the catalog](docs/images/catalog.jpg)
+**Furnish.** Search a catalog of almost 300 kinds of item, each in any colour (sofas, beds, kitchens, lamps, plants, pianos, parasols
+and more) and drag them in. They back onto walls, line up with each other and sit on tables and
+shelves.
+
+![Two rows of furniture side by side at one scale, from a velvet sofa, a bookcase and a piano to a bath, a bed and a parasol](docs/images/items.webp)
+
+Change their size, materials and colours, and the walls and floors to match. Or make your own: build
+furniture from parts in the designer, or import a model (GLB, glTF, OBJ, FBX or STL).
+
+![The same armchair, lamp and picture in four rooms: sage green, terracotta, ochre and blue](docs/images/colours.webp)
 
 **Walk through.** Pick a spot on the plan and drop in at eye height. Look around with the mouse and
 walk with W A S D; click a spot to walk there, through doorways and around the furniture.
 
-![Walking through the living room](docs/images/walk.jpg)
+![Standing at the dining table, looking into the kitchen, in Realistic](docs/images/kitchen.webp)
 
 **Light.** Set the time of day and which way is north, and the sun, sky and shadows follow. In the
-evening the lamps come on.
+evening the lamps come on. *Realistic* works out how light bounces round your rooms, for soft shadows
+and reflections.
 
-![The same flat at night, lit by its lamps](docs/images/night.jpg)
+![One living room in Realistic: morning sun on the left, a pink sunset with the lamps just on in the middle, and firelight at night on the right](docs/images/light.webp)
+
+<sub>One room in *Realistic*: 8 in the morning, sunset and 10 at night.</sub>
 
 **Share.** Save a 4K image of any view, the floor plan as a PDF at a proper scale with room names,
-areas and dimensions, or the item list as a spreadsheet.
-
-![The floor plan PDF of the sample flat](docs/images/floor-plan.png)
+areas and dimensions ([an example](docs/images/floor-plan.pdf)), or the item list as a spreadsheet.
 
 **Floors and roofs.** Add floors on top or underneath, put in straight, L-shaped, U-shaped or
 spiral stairs and walk up them, and give the house a flat, gable, hip or lean-to roof in tiles,
 slate or metal.
+
+**Garden.** Lay a terrace, paths and flower beds, put up fences and hedges, plant trees, and choose what
+lies beyond: gardens, a town or the coast.
 
 **Your own home.** Put a picture of your floor plan under the drawing, set its scale, and draw the
 walls over it (by hand: it does not read the picture for you). Measure anything, work in metres or
@@ -101,9 +113,9 @@ in the browser). `npm test` and `cd src-tauri && cargo test` run the tests.
 | [Plan](PLAN.md) | What Mabode is meant to become, and the milestones |
 
 Built with [Tauri](https://tauri.app), React, [three.js](https://threejs.org) and
-react-three-fiber. The furniture is generated from code by this project, so no 3D models are
-downloaded.
+react-three-fiber. The furniture is made by this project, with code and with Blender. Scanned materials
+come from CC0 sources, listed in [`assets/SOURCES.md`](assets/SOURCES.md).
 
 ## Licence
 
-[MIT](LICENSE). The furniture models are generated by this project and free to use (CC0).
+[MIT](LICENSE). The furniture models and materials are free to use (CC0).

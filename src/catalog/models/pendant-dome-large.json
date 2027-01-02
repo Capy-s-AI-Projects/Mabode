@@ -1,0 +1,9 @@
+{"base":{"w":0.6,"d":0.6,"h":0.9},"tris":13628,"bytes":95636,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Bulb","slot":"bulb","box":[-0.033,0.0595,-0.033,0.033,0.175,0.033],"uv":"own"},
+  {"name":"Cap","slot":"shade","box":[-0.027,0.216,-0.027,0.027,0.272,0.027],"uv":"own"},
+  {"name":"Ceiling rose","slot":"cord","box":[-0.06,0.86,-0.06,0.06,0.9,0.06],"uv":"own"},
+  {"name":"Cord","slot":"cord","box":[-0.0031,0.27,-0.0029,0.0031,0.864,0.0029],"uv":"own"},
+  {"name":"Lampholder","slot":"cord","box":[-0.0198,0.168,-0.0198,0.0198,0.218,0.0198],"uv":"own"},
+  {"name":"Shade","slot":"shade","box":[-0.2998,0.0004,-0.2998,0.2998,0.22,0.2998],"uv":"own"},
+  {"name":"White lining","slot":"bulb","box":[-0.297,0.0044,-0.297,0.297,0.2177,0.297],"uv":"own"}
+]}

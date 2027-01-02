@@ -1,15 +1,38 @@
 @import 'tailwindcss';
 
-/* Calm, neutral chrome so the user's design supplies the colour (PLAN.md §5.3). */
+/* Calm, neutral chrome so the user's design supplies the colour (docs/DESIGN.md §5.3). */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --color-canvas: #ebe8e3;
   --color-surface: #ffffff;
   --color-sunken: #f1efeb;
+  --color-raised: #ffffff;
   --color-line: #e2ded8;
   --color-ink: #1f2328;
   --color-muted: #6b6f76;
   --color-accent: #3b82f6;
+}
+
+/* Dark panels (state/theme.ts sets data-theme). The home itself keeps its own light. */
+:root {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: #17181a;
+  --color-surface: #26282b;
+  --color-sunken: #323539;
+  --color-raised: #50555b;
+  --color-line: #41454a;
+  --color-ink: #eceded;
+  --color-muted: #a5a9af;
+  --color-accent: #4a8ff7;
+}
+
+/* Where the keyboard is. */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 @layer components {
@@ -47,7 +70,17 @@ kbd {
   background: var(--color-sunken);
 }
 
-/* Walk view with a captured mouse on desktop: the hidden cursor touches nothing on its way. */
+/* The blink of white when a photo is taken in Walk view. */
+@keyframes walk-flash {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Walk view with the cursor held still on desktop: the hidden cursor touches nothing. */
 .walk-capture,
 .walk-capture * {
   cursor: none !important;

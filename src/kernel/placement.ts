@@ -1,5 +1,5 @@
 /**
- * Placing and moving furniture (PLAN.md §5.4), in plan. Pure: no three.js or React.
+ * Placing and moving furniture (docs/DESIGN.md §5.4), in plan. Pure: no three.js or React.
  *
  * - Items are oriented boxes in plan (centre, size, rotation about +y).
  * - Snapping, in priority order: against a wall (the item turns its back to it), aligned with the

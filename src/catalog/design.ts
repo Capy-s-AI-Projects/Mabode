@@ -1,5 +1,5 @@
 /**
- * Designs: furniture people build themselves in the designer (PLAN.md §7.5). A design is a list of
+ * Designs: furniture people build themselves in the designer (docs/DESIGN.md §7.5). A design is a list of
  * parts, each a catalog primitive placed by its centre, size and rotation, plus rules for how it
  * behaves when the finished item is resized in a room. Pure: no three.js or React.
  */
@@ -18,6 +18,34 @@ export type { EdgeId }
  */
 export type Rule = 'auto' | 'stretch' | 'start' | 'end' | 'centre'
 
+/**
+ * A part laid out several times along an axis, as many as fit: fence boards, railing posts, radiator
+ * columns. Lengths are in the item's frame at its base size. The ends of the span keep their distance
+ * to the item's edges (or move with the item's zones when they lie inside one).
+ * Only catalog models use it (assets/kit/repeats.py writes it); in the designer the copies are parts
+ * of their own.
+ */
+export interface Repeat {
+  from: number
+  to: number
+  /** The wanted distance from one copy to the next; it gives a little so a whole number fits. */
+  pitch: number
+  /** The fewest shares the span is cut into (1). */
+  min?: number
+  /** Each copy fills its share of the span; the gap between copies stays as modelled. */
+  fit?: boolean
+  /** One copy on each end of the span too (posts); 'between': only on the joints, none on the ends (bars). */
+  ends?: true | 'between'
+  /** The span is first cut into bays this long (one at least); the copies fill each bay, `inset` from its ends. */
+  within?: { pitch: number; inset?: number }
+  /**
+   * On an item bigger than it was made, the distance grows with its surface to this power, so a huge
+   * hedge has larger squares of leaves instead of thousands more (0: always the same distance).
+   * With `fit` the copies then scale as a whole, overlap included.
+   */
+  grow?: number
+}
+
 export interface DesignPart {
   id: string
   /** The primitive at its natural size, at the origin, unrotated. */
@@ -29,6 +57,7 @@ export interface DesignPart {
   rot: V3
   slot: string
   rules?: { x?: Rule; y?: Rule; z?: Rule }
+  repeat?: { x?: Repeat; y?: Repeat; z?: Repeat }
   group?: string
 }
 
@@ -36,6 +65,11 @@ export interface Design {
   parts: DesignPart[]
   /** The item size the parts were designed at; resizing scales from here. */
   base: Dims
+  /**
+   * The span of the item that grows when it is resized, per axis; what lies outside keeps its size
+   * (a sofa's arms). The whole item grows evenly along axes not listed.
+   */
+  zones?: { x?: [number, number]; y?: [number, number]; z?: [number, number] }
 }
 
 // Natural bounds of primitives ----------------------------------------------------------------------
@@ -220,14 +254,23 @@ export function designBounds(parts: readonly DesignPart[]): { min: V3; max: V3 }
  * Moves the parts so the item's bottom centre is at the origin (how every catalog item is built),
  * and records that size as the design's base size.
  */
-export function normalise(parts: readonly DesignPart[]): Design {
+export function normalise(parts: readonly DesignPart[], zones?: Design['zones']): Design {
   const b = designBounds(parts)
   const dx = (b.min[0] + b.max[0]) / 2
   const dz = (b.min[2] + b.max[2]) / 2
   const dy = b.min[1]
   const moved = parts.map((p) => ({ ...p, at: [p.at[0] - dx, p.at[1] - dy, p.at[2] - dz] as V3 }))
   const s = sizeOf(b)
-  return { parts: moved, base: { w: Math.max(0.01, s[0]), d: Math.max(0.01, s[2]), h: Math.max(0.01, s[1]) } }
+  const design: Design = { parts: moved, base: { w: Math.max(0.01, s[0]), d: Math.max(0.01, s[2]), h: Math.max(0.01, s[1]) } }
+  if (zones) {
+    const shifted: NonNullable<Design['zones']> = {}
+    for (const [axis, off] of [['x', dx], ['y', dy], ['z', dz]] as const) {
+      const z = zones[axis]
+      if (z) shifted[axis] = [z[0] - off, z[1] - off]
+    }
+    design.zones = shifted
+  }
+  return design
 }
 
 const AXES = ['x', 'y', 'z'] as const
@@ -240,30 +283,129 @@ export function autoRule(lo: number, hi: number, itemLo: number, itemHi: number)
   return mid < 0.34 ? 'start' : mid > 0.66 ? 'end' : 'centre'
 }
 
+/**
+ * Where a coordinate goes when the item stretches from [lo, hi] to [nlo, nhi]: evenly, or only
+ * within `zone`, with everything outside it keeping its distance to its edge. Falls back to an even
+ * stretch when the item gets too small to keep its edges.
+ */
+export function stretchMap(lo: number, hi: number, nlo: number, nhi: number, zone?: [number, number]): (v: number) => number {
+  const s = hi > lo ? (nhi - nlo) / (hi - lo) : 1
+  if (zone) {
+    const a = Math.max(lo, Math.min(hi, zone[0]))
+    const b = Math.max(a, Math.min(hi, zone[1]))
+    const room = nhi - nlo - (a - lo) - (hi - b)
+    // At least a third of the middle must be left for its details to survive.
+    if (b - a > 1e-6 && room > (b - a) / 3) {
+      const k = room / (b - a)
+      const na = nlo + (a - lo)
+      return (v) => (v <= a ? nlo + (v - lo) : v >= b ? nhi - (hi - v) : na + (v - a) * k)
+    }
+  }
+  return (v) => nlo + (v - lo) * s
+}
+
+/** The outside of an item without its underside. */
+const surface = (s: Dims) => 2 * s.h * (s.w + s.d) + s.w * s.d
+
+/** Where the copies of a repeated part go between `from` and `to`: their centres, and the share each has. */
+function copiesAlong(r: Repeat, from: number, to: number, larger = 1): { at: number[]; share: number } {
+  const count = (span: number, pitch: number, least: number) => Math.max(least, Math.round(span / pitch) || 0)
+  const bays = r.within ? count(to - from, r.within.pitch, 1) : 1
+  const bay = (to - from) / bays
+  const inset = Math.min(r.within?.inset ?? 0, bay / 2)
+  const n = count(bay - 2 * inset, r.pitch * larger ** (r.grow ?? 0), r.min ?? 1)
+  const share = (bay - 2 * inset) / n
+  const at: number[] = []
+  for (let i = 0; i < bays; i++) {
+    const start = from + i * bay + inset
+    if (r.ends === undefined) for (let k = 0; k < n; k++) at.push(start + (k + 0.5) * share)
+    else for (let k = r.ends === true ? 0 : 1; k <= (r.ends === true ? n : n - 1); k++) at.push(start + k * share)
+  }
+  return { at, share }
+}
+
+/** Parts this close belong together (a hinge stands a little off its door), and have come apart once the gap grows by the second, in metres. */
+const TOUCHING = 0.01
+const APART = 0.008
+
+/** Whether parts that touch come apart when the item is stretched or shrunk along one axis: a side from its cabinet, a hinge from its door. */
+export function comesApart(design: Design, axis: keyof Dims, sizes: readonly number[] = [0.6, 1.6].map((k) => design.base[axis] * k)): boolean {
+  const boxes = (dims: Dims) => layOut(design, dims).map((x) => partBounds(primitiveToPart(x.part, '')))
+  const gap = (a: { min: V3; max: V3 }, b: { min: V3; max: V3 }, k: number) => Math.max(a.min[k]! - b.max[k]!, b.min[k]! - a.max[k]!)
+  const k = axis === 'w' ? 0 : axis === 'h' ? 1 : 2
+  const before = boxes(design.base)
+  return sizes.some((size) => {
+    const after = boxes({ ...design.base, [axis]: size })
+    // Repeated parts come in other numbers: there is no telling which belongs where.
+    if (after.length !== before.length) return false
+    return before.some((a, i) => before.some((b, j) => j > i && [0, 1, 2].every((n) => gap(a, b, n) <= TOUCHING) && gap(after[i]!, after[j]!, k) - Math.max(0, gap(a, b, k)) > APART))
+  })
+}
+
+/**
+ * A design that holds together however it is resized. A catalog model is only made to be stretched the
+ * ways the catalog offers; along the others, one that would come apart grows evenly, as a whole.
+ */
+export function holdTogether(design: Design, offered: Partial<Record<keyof Dims, unknown>> = {}): Design {
+  let out = design
+  for (const [dim, axis] of [['w', 'x'], ['h', 'y'], ['d', 'z']] as const) {
+    if (offered[dim] || design.parts.some((p) => p.repeat?.[axis]) || !comesApart(design, dim)) continue
+    const { [axis]: _, ...zones } = out.zones ?? {}
+    out = { ...out, zones, parts: out.parts.map((p) => ({ ...p, rules: { ...p.rules, [axis]: 'stretch' as const } })) }
+  }
+  return out
+}
+
 /** The parts of a design laid out for an item of size `dims`, following each part's rules. */
-export function designParts(design: Design, dims: Dims): Part[] {
+export const designParts = (design: Design, dims: Dims): Part[] => layOut(design, dims).map((x) => x.part)
+
+/** The same, with the design's part each one comes from: a repeated part gives several. */
+export function layOut(design: Design, dims: Dims): { part: Part; from: DesignPart }[] {
   const { base } = design
   const lo: V3 = [-base.w / 2, 0, -base.d / 2]
   const hi: V3 = [base.w / 2, base.h, base.d / 2]
   const nlo: V3 = [-dims.w / 2, 0, -dims.d / 2]
   const nhi: V3 = [dims.w / 2, dims.h, dims.d / 2]
-  return design.parts.map((p) => {
+  const maps = AXES.map((axis, k) => stretchMap(lo[k]!, hi[k]!, nlo[k]!, nhi[k]!, design.zones?.[axis]))
+  const larger = Math.max(1, surface(dims) / surface(base))
+  return design.parts.flatMap((p) => {
     const b = partBounds(p)
     const at: V3 = [...p.at]
     const size: V3 = [...p.size]
     // How much the item stretches along each of its axes, for this part.
     const stretch: V3 = [1, 1, 1]
+    let copies: V3[] | null = null
     AXES.forEach((axis, k) => {
+      const again = p.repeat?.[axis]
+      if (again) {
+        const zone = design.zones?.[axis]
+        let from = zone && again.from > zone[0] ? maps[k]!(again.from) : nlo[k]! + (again.from - lo[k]!)
+        let to = zone && again.to < zone[1] ? maps[k]!(again.to) : nhi[k]! - (hi[k]! - again.to)
+        if (to - from < (again.to - again.from) * 0.02) [from, to] = [maps[k]!(again.from), maps[k]!(again.to)]
+        const { at: places, share } = copiesAlong(again, from, to, larger)
+        const own = b.max[k]! - b.min[k]!
+        if (again.fit && own > 1e-9) {
+          const made = copiesAlong(again, again.from, again.to).share
+          // Squares that grow overlap by as much as they grow, else gaps would open between them.
+          stretch[k] = again.grow ? share / made : Math.max(0.001, share - (made - own)) / own
+        }
+        // Measured from the part's own origin, as for the other rules.
+        const off = p.at[k]! - (b.min[k]! + b.max[k]!) / 2
+        copies = (copies ?? [[0, 0, 0] as V3]).flatMap((c) => places.map((x) => c.map((v, i) => (i === k ? x + off : v)) as V3))
+        return
+      }
       const rule = p.rules?.[axis] && p.rules[axis] !== 'auto' ? p.rules[axis]! : autoRule(b.min[k]!, b.max[k]!, lo[k]!, hi[k]!)
-      const span = hi[k]! - lo[k]!
-      const nspan = nhi[k]! - nlo[k]!
-      const s = span > 0 ? nspan / span : 1
+      const map = maps[k]!
       if (rule === 'stretch') {
-        at[k] = nlo[k]! + (p.at[k]! - lo[k]!) * s
-        stretch[k] = s
+        const from = b.max[k]! - b.min[k]!
+        const a = map(b.min[k]!)
+        const c = map(b.max[k]!)
+        stretch[k] = from > 1e-9 ? (c - a) / from : 1
+        // The part's centre is its bounds' centre whatever its rotation.
+        at[k] = (a + c) / 2 + (p.at[k]! - (b.min[k]! + b.max[k]!) / 2)
       } else if (rule === 'start') at[k] = nlo[k]! + (p.at[k]! - lo[k]!)
       else if (rule === 'end') at[k] = nhi[k]! - (hi[k]! - p.at[k]!)
-      else at[k] = nlo[k]! + (p.at[k]! - lo[k]!) * s
+      else at[k] = map(p.at[k]!)
     })
     // Each of the part's own axes grows by how much the item stretches along its direction: exact
     // for quarter turns (a board turned 90° stretches with the item's depth), close for others.
@@ -271,6 +413,18 @@ export function designParts(design: Design, dims: Dims): Part[] {
       const d = rotate(i === 0 ? [1, 0, 0] : i === 1 ? [0, 1, 0] : [0, 0, 1], p.rot)
       size[i] = p.size[i]! * Math.hypot(d[0] * stretch[0], d[1] * stretch[1], d[2] * stretch[2])
     }
-    return partToPrimitive({ ...p, at, size })
+    if (!copies) return [{ part: partToPrimitive({ ...p, at, size }), from: p }]
+    return (copies as V3[]).map((c, i) => {
+      const part = partToPrimitive({ ...p, at: at.map((v, k) => (p.repeat![AXES[k]!] ? c[k]! : v)) as V3, size })
+      // Each has a name of its own: "Post 1", "Post 2"…
+      return { part: part.shape === 'mesh' && part.name ? { ...part, name: copyName(part.name, i) } : part, from: p }
+    })
   })
+}
+
+export const copyName = (name: string, i: number) => `${name} ${i + 1}`
+/** The name and number of a copy; number 0 when the name has none. */
+export function copyOf(name: string): { name: string; copy: number } {
+  const m = /^(.*\S) (\d+)$/.exec(name)
+  return m ? { name: m[1]!, copy: Number(m[2]) } : { name, copy: 0 }
 }

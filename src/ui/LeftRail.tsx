@@ -6,6 +6,7 @@ import { useDocStore, useLevel, useUnits } from '../state/documentStore'
 import { addPlanImage, cancelStep, pickPlanImage, removePlanImage, startStep, useTrace } from '../state/underlay'
 import { useViewStore, type Mode, type Tool } from '../state/viewStore'
 import { NumberField } from './fields'
+import { OpeningPicker } from './OpeningPicker'
 import { FurnishDrawer } from './FurnishDrawer'
 import { StyleDrawer } from './StyleDrawer'
 import { LightDrawer } from './LightDrawer'
@@ -23,8 +24,8 @@ const TOOLS: { tool: Tool; label: string; key: string; icon: Icon; hint: string 
   { tool: 'select', label: 'Select', key: 'V', icon: MousePointer2, hint: 'Click to select. Drag walls, corners, doors and windows.' },
   { tool: 'wall', label: 'Wall', key: 'W', icon: PenLine, hint: 'Click to place corners. Type a length and press Enter. Double-click or Esc to stop.' },
   { tool: 'room', label: 'Room', key: 'R', icon: Square, hint: 'Drag out a rectangular room.' },
-  { tool: 'door', label: 'Door', key: 'D', icon: DoorOpen, hint: 'Click on a wall to add a door.' },
-  { tool: 'window', label: 'Window', key: 'N', icon: BoxSelect, hint: 'Click on a wall to add a window.' },
+  { tool: 'door', label: 'Door', key: 'D', icon: DoorOpen, hint: 'Choose a type, then click on a wall to put it in.' },
+  { tool: 'window', label: 'Window', key: 'N', icon: BoxSelect, hint: 'Choose a type, then click on a wall to put it in.' },
 ]
 
 function BuildDrawer() {
@@ -60,6 +61,7 @@ function BuildDrawer() {
         ))}
       </div>
       <p className="mt-2 min-h-10 text-xs text-muted">{hint}</p>
+      {(tool === 'door' || tool === 'window') && <NewOpening kind={tool} />}
 
       <div className="mt-2 space-y-2 border-t border-line pt-3">
         <div>
@@ -74,7 +76,7 @@ function BuildDrawer() {
                 type="button"
                 onClick={() => setThickness(o.t)}
                 title={`For ${o.title}: ${formatSize(o.t, units)} thick`}
-                className={`rounded-md px-1.5 py-1 tabular-nums ${thickness === o.t ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}
+                className={`rounded-md px-1.5 py-1 tabular-nums ${thickness === o.t ? 'bg-raised text-ink shadow-sm' : 'text-muted'}`}
               >
                 {o.label} {formatSize(o.t, units)}
               </button>
@@ -90,7 +92,17 @@ function BuildDrawer() {
           <input type="checkbox" checked={wallsLocked} onChange={(e) => useDocStore.getState().apply(e.target.checked ? 'Lock walls' : 'Unlock walls', cmdLockWalls(e.target.checked))} className="h-4 w-4 accent-[var(--color-accent)]" />
         </label>
       </div>
-      <PlanImageSection />
+      {tool !== 'door' && tool !== 'window' && <PlanImageSection />}
+    </div>
+  )
+}
+
+/** Which type of door or window the next click on a wall puts in. */
+function NewOpening({ kind }: { kind: 'door' | 'window' }) {
+  const value = useViewStore((s) => s.openingPreset[kind])
+  return (
+    <div className="mb-3 max-h-[max(11rem,calc(100vh-26rem))] overflow-y-auto p-0.5">
+      <OpeningPicker kind={kind} value={value} onPick={(p) => useViewStore.getState().setOpeningPreset(kind, p.id)} />
     </div>
   )
 }
@@ -121,7 +133,7 @@ const STEP_TEXT = {
   straighten: ['Click a point on a wall that should run straight across or straight down.', 'Now click further along the same wall.'],
 }
 
-/** Tracing a floor plan (PLAN.md §13.3): add the image, set its scale, straighten it, and so on. */
+/** Tracing a floor plan (docs/DESIGN.md §13.3): add the image, set its scale, straighten it, and so on. */
 function PlanImageSection() {
   const u = useLevel().underlay
   const step = useTrace((s) => s.step)

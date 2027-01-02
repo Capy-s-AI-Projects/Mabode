@@ -1,0 +1,12 @@
+{"base":{"w":0.45,"d":0.5,"h":0.85},"also":["chair-wood-walnut","chair-wood-black"],"tris":4852,"bytes":46340,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left post","slot":"frame","box":[-0.2014,-0.0021,-0.2551,-0.1629,0.8458,-0.1643],"rules":{"x":"start","y":"stretch","z":"start"},"slice":{"y":[0.5,0.7]},"uv":"own","grain":"y"},
+  {"name":"Back rail","slot":"frame","box":[-0.173,0.3755,-0.193,0.173,0.4205,-0.175],"rules":{"x":"stretch","y":"start","z":"start"},"slice":{"x":[-0.1,0.1]},"uv":"own"},
+  {"name":"Back rest","slot":"frame","box":[-0.1833,0.725,-0.254,0.1833,0.825,-0.2083],"rules":{"x":"stretch","y":"end","z":"start"},"slice":{"x":[-0.1,0.1]},"uv":"own"},
+  {"name":"Back right post","slot":"frame","box":[0.1629,-0.0021,-0.2551,0.2014,0.8458,-0.1643],"rules":{"x":"end","y":"stretch","z":"start"},"slice":{"y":[0.5,0.7]},"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"frame","box":[-0.199,-0.0003,0.1923,-0.163,0.4305,0.2313],"rules":{"x":"start","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front rail","slot":"frame","box":[-0.173,0.3755,0.201,0.173,0.4205,0.219],"rules":{"x":"stretch","y":"start","z":"end"},"slice":{"x":[-0.1,0.1]},"uv":"own"},
+  {"name":"Front right leg","slot":"frame","box":[0.163,-0.0003,0.1923,0.199,0.4305,0.2313],"rules":{"x":"end","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Left rails","slot":"frame","box":[-0.191,0.1635,-0.2125,-0.172,0.4205,0.2145],"rules":{"x":"start","y":"start","z":"stretch"},"slice":{"z":[-0.1,0.1]},"uv":"own","grain":"z"},
+  {"name":"Right rails","slot":"frame","box":[0.172,0.1635,-0.2125,0.191,0.4205,0.2145],"rules":{"x":"end","y":"start","z":"stretch"},"slice":{"z":[-0.1,0.1]},"uv":"own","grain":"z"},
+  {"name":"Seat","slot":"frame","box":[-0.2184,0.4213,-0.175,0.2184,0.45,0.245],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.12,0.12],"z":[-0.1,0.1]},"grain":"z"}
+]}

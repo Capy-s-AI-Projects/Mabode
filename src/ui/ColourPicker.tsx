@@ -1,5 +1,5 @@
 /**
- * Choosing a finish (PLAN.md §13.4): the texture from a list with pictures, then its colours, so a
+ * Choosing a finish (docs/DESIGN.md §13.4): the texture from a list with pictures, then its colours, so a
  * sofa, a rug, a wall or a floor can be tried in exactly the colours you have in mind. Patterns are
  * drawn at runtime in those colours (see `tinted` in src/catalog/finishes.ts).
  */
@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { canTint, colourName, COLOURS, figureWord, finish, PAINTS, suggestedColours, textureOf, tinted, withSecond, withTexture } from '../catalog/finishes'
 import { finishPreview } from '../scene/materials'
+import { useSwatches } from '../scene/textures'
 import { Swatch } from './StyleDrawer'
 
 /**
@@ -64,7 +65,7 @@ function nameOf(hex: string, suggestions: { name: string; color: string }[]): st
  * the whole palette on request, and any colour at all. `onPreview` follows the any-colour picker
  * live; null means it closed without a choice.
  */
-function ColourRow({
+export function ColourRow({
   label,
   value,
   suggestions,
@@ -102,13 +103,14 @@ function ColourRow({
 }
 
 /**
- * A list of textures, each with its picture on the left and its name beside it (PLAN.md §13.4).
+ * A list of textures, each with its picture on the left and its name beside it (docs/DESIGN.md §13.4).
  * The chosen one shows in the surface's own colours; the others in their default colours.
  */
 export function TextureList({ value, textures, onPick }: { value: string; textures: readonly string[]; onPick: (texture: string) => void }) {
   const current = textureOf(value)
+  useSwatches()
   return (
-    <div className="max-h-44 space-y-0.5 overflow-y-auto overscroll-auto pr-0.5" role="listbox" aria-label="Texture">
+    <div className="grid max-h-40 grid-cols-2 gap-0.5 overflow-y-auto overscroll-auto pr-0.5" role="listbox" aria-label="Texture">
       {textures.map((t) => {
         const active = t === current
         return (
@@ -118,10 +120,11 @@ export function TextureList({ value, textures, onPick }: { value: string; textur
             role="option"
             aria-selected={active}
             onClick={() => !active && onPick(t)}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1 text-left text-sm ${active ? 'bg-accent/10 text-ink ring-1 ring-accent/60' : 'text-ink hover:bg-sunken'}`}
+            title={finish(t).name}
+            className={`flex min-w-0 items-center gap-1.5 rounded-lg p-1 text-left text-[11px] leading-tight ${active ? 'bg-accent/10 text-ink ring-1 ring-accent/60 ring-inset' : 'text-ink hover:bg-sunken'}`}
           >
             <img src={finishPreview(active ? value : t, 56)} alt="" className="h-7 w-7 shrink-0 rounded-md ring-1 ring-black/10" draggable={false} />
-            <span className="truncate">{finish(t).name}</span>
+            <span className="line-clamp-2">{finish(t).name}</span>
           </button>
         )
       })}

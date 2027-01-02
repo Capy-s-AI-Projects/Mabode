@@ -1,5 +1,5 @@
 /**
- * The import dialog (PLAN.md §7.2), the app's one modal: a preview next to a person for scale, the
+ * The import dialog (docs/DESIGN.md §7.2), the app's one modal: a preview next to a person for scale, the
  * size (guessed from the file, linked so the model keeps its proportions), which way is up and
  * front, how it is placed, and what will happen to heavy models.
  */
@@ -7,12 +7,13 @@ import { useEffect, useMemo } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl, Grid } from '@react-three/drei'
 import { AlertTriangle, Loader2, RotateCcw, RotateCw, Upload, X } from 'lucide-react'
-import { MeshStandardMaterial, Vector3, type PerspectiveCamera } from 'three'
+import { MeshStandardMaterial, NeutralToneMapping, Vector3, type PerspectiveCamera } from 'three'
 import { CATEGORY_LABELS } from '../catalog/manifest'
 import type { Category, Placement } from '../catalog/types'
 import { Environment } from '../designer/DesignerScene'
 import { TextSprite } from '../scene/TextSprite'
 import { finishImport, pickModelFiles, useImporter } from '../state/importer'
+import { useDialogFocus } from '../ui/dialogFocus'
 import { NumberField } from '../ui/fields'
 import { MAX_TRIANGLES, UNIT_LABELS, UNIT_SCALE, unitsFor, type Units } from './normalise'
 import { poseMatrix } from './prepare'
@@ -75,16 +76,16 @@ function Preview() {
 
   if (!posed || !root) return null
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ position: [2, 1.6, 3], fov: 35, near: 0.01, far: 200 }}>
-      <color attach="background" args={['#eeece8']} />
-      <Environment />
-      <directionalLight position={[-2, 4, 3]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004}>
+    <Canvas shadows dpr={[1, 2]} gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: 1 }} camera={{ position: [2, 1.6, 3], fov: 35, near: 0.01, far: 200 }}>
+      <color attach="background" args={['#cbc7c0']} />
+      <Environment strength={0.58} />
+      <directionalLight position={[-2, 4, 3]} intensity={1.9} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.012}>
         <orthographicCamera attach="shadow-camera" args={[-largest * 1.5, largest * 1.5, largest * 1.5, -largest * 1.5, 0.1, 30]} />
       </directionalLight>
-      <Grid infiniteGrid cellSize={0.1} cellThickness={0.6} sectionSize={1} sectionThickness={1} cellColor="#d5d1ca" sectionColor="#b9b3aa" fadeDistance={30} position={[0, -0.0005, 0]} />
+      <Grid infiniteGrid cellSize={0.1} cellThickness={0.6} sectionSize={1} sectionThickness={1} cellColor="#b9b4ac" sectionColor="#a19b92" fadeDistance={30} position={[0, -0.0005, 0]} />
       <mesh rotation-x={-Math.PI / 2} position-y={-0.001} receiveShadow>
         <planeGeometry args={[60, 60]} />
-        <shadowMaterial opacity={0.18} />
+        <shadowMaterial opacity={0.28} />
       </mesh>
       <group matrix={posed.matrix} matrixAutoUpdate={false}>
         <primitive object={root} />
@@ -115,7 +116,7 @@ function Settings() {
   if (!posed) return null
   const size = posed.size
   const units = unitsFor(s.scale)
-  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`
+  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`
   // Typing one side scales the whole model, keeping its proportions.
   const setSide = (current: number) => (v: number) => current > 0 && s.set({ scale: s.scale * (v / current) })
   const heavy = s.triangles > MAX_TRIANGLES
@@ -229,6 +230,7 @@ function Settings() {
 }
 
 export function ImportDialog() {
+  const focus = useDialogFocus()
   const open = useImporter((s) => s.open)
   const stage = useImporter((s) => s.stage)
   const error = useImporter((s) => s.error)
@@ -248,7 +250,7 @@ export function ImportDialog() {
   if (!open) return null
   const busy = stage === 'saving'
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-6" role="dialog" aria-modal="true" aria-label="Import a model">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-6 outline-none" {...focus} aria-label="Import a model">
       <div className="panel flex h-[min(640px,100%)] w-[min(980px,100%)] flex-col overflow-hidden !bg-surface">
         <header className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <h2 className="text-sm font-medium text-ink">Import a model</h2>
@@ -266,7 +268,7 @@ export function ImportDialog() {
 
         {stage === 'error' && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-10 text-center text-sm">
-            <AlertTriangle size={22} className="text-rose-600" />
+            <AlertTriangle size={22} className="text-rose-500" />
             <p className="max-w-md text-ink">{error}</p>
             <button type="button" onClick={() => pickModelFiles(target)} className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-white hover:brightness-110">
               <Upload size={14} /> Choose another file
@@ -282,7 +284,7 @@ export function ImportDialog() {
             </div>
             <div className="flex min-h-0 flex-col border-l border-line">
               <Settings />
-              {error && <p className="mx-4 mb-2 rounded-md bg-rose-50 px-2 py-1.5 text-xs text-rose-700">{error}</p>}
+              {error && <p className="mx-4 mb-2 rounded-md bg-rose-500/10 px-2 py-1.5 text-xs text-rose-500">{error}</p>}
               <footer className="mt-auto flex gap-2 border-t border-line p-3">
                 {target.kind === 'new' && (
                   <button type="button" disabled={busy} onClick={() => void finishImport(false)} className="flex-1 rounded-lg bg-sunken py-1.5 text-ink hover:bg-line/60 disabled:opacity-50">

@@ -1,5 +1,5 @@
 /**
- * More parametric furniture (PLAN.md §7.5 wish list): bunk beds, display cabinets, open shelving,
+ * More parametric furniture (docs/DESIGN.md §7.5 wish list): bunk beds, display cabinets, open shelving,
  * cube storage, plant stands, room dividers, outdoor, gym and music pieces, desk accessories.
  *
  * Same rules as generators.ts: real dimensions in, primitives out; touching parts are kept a few

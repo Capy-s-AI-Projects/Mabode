@@ -1,4 +1,4 @@
-/** Item actions shared by the inspector and the keyboard (PLAN.md §5.4). */
+/** Item actions shared by the inspector and the keyboard (docs/DESIGN.md §5.4). */
 import { childrenOf, cmdDuplicateItems, cmdGroupItems, cmdMoveItems, cmdSetPlacement, cmdUpdateItem, itemBox, itemDims, placementOf, type ItemPose } from '../document/commands'
 import type { Item, ItemPlacement } from '../document/types'
 import { describeItems } from '../document/labels'

@@ -1,14 +1,18 @@
 /**
- * Walking through the home (PLAN.md §4.4): the person is a circle on the floor plan that cannot
+ * Walking through the home (docs/DESIGN.md §4.4): the person is a circle on the floor plan that cannot
  * pass through walls or furniture but fits through doorways. Pure: plain numbers in, plain out.
  */
-import { distanceToSegment, type Vec2 } from './vec'
+import { clearWay, type OpeningShape } from './openings'
+import type { Vec2 } from './vec'
 
 /** A solid stretch of wall (doorways are left out), with half its thickness. */
 export interface WallPiece {
   a: Vec2
   b: Vec2
   half: number
+  /** This end is cut square, at a doorway. Other ends are rounded, to fill the corner where walls meet. */
+  squareA?: boolean
+  squareB?: boolean
 }
 
 /** A piece of furniture's footprint: centre, half width and depth, turn about the vertical. */
@@ -30,18 +34,30 @@ export interface Obstacles {
    * the way to face at the start of a walk uses them to keep to the room you stand in.
    */
   doorways?: WallPiece[]
+  /**
+   * How high you stand at a point (stairs), measured from the floor; `from` is the height you come
+   * from, for where one stair passes over another. Left out: flat everywhere.
+   */
+  ground?: (p: Vec2, from: number) => number
 }
+
+/** The highest step up or down you take. The sides of a stair and the edge of a stairwell are higher. */
+export const MAX_STEP = 0.45
 
 /** How wide a person is, as a circle (metres). */
 export const BODY_RADIUS = 0.2
 
+/** A door, with its type and hinge side when it has them (see `clearWay`). */
+export type WalkDoor = { wallId: string; offset: number; width: number } & Omit<Partial<OpeningShape>, 'width'>
+
 /**
- * Walls as solid pieces, with a gap wherever there is a door. Windows stay solid.
+ * Walls as solid pieces, with a gap wherever there is a door. Windows stay solid, and so does the
+ * part of a sliding or folding door that never opens.
  */
 export function wallPieces(
   vertices: Readonly<Record<string, Vec2>>,
   walls: readonly { id: string; a: string; b: string; thickness: number }[],
-  doors: readonly { wallId: string; offset: number; width: number }[],
+  doors: readonly WalkDoor[],
 ): WallPiece[] {
   const out: WallPiece[] = []
   for (const w of walls) {
@@ -52,15 +68,17 @@ export function wallPieces(
     if (len < 1e-6) continue
     const gaps = doors
       .filter((d) => d.wallId === w.id)
+      .map(clearWay)
       .map((d) => [Math.max(0, d.offset - d.width / 2), Math.min(len, d.offset + d.width / 2)] as const)
       .sort((p, q) => p[0] - q[0])
     const at = (t: number): Vec2 => ({ x: a.x + ((b.x - a.x) * t) / len, z: a.z + ((b.z - a.z) * t) / len })
+    const half = w.thickness / 2
     let from = 0
     for (const [s, e] of gaps) {
-      if (s > from + 1e-6) out.push({ a: at(from), b: at(s), half: w.thickness / 2 })
+      if (s > from + 1e-6) out.push({ a: at(from), b: at(s), half, squareA: from > 0, squareB: true })
       from = Math.max(from, e)
     }
-    if (len > from + 1e-6) out.push({ a: at(from), b: at(len), half: w.thickness / 2 })
+    if (len > from + 1e-6) out.push({ a: at(from), b: at(len), half, squareA: from > 0 })
   }
   return out
 }
@@ -69,7 +87,7 @@ export function wallPieces(
 export function doorways(
   vertices: Readonly<Record<string, Vec2>>,
   walls: readonly { id: string; a: string; b: string; thickness: number }[],
-  doors: readonly { wallId: string; offset: number; width: number }[],
+  doors: readonly WalkDoor[],
 ): WallPiece[] {
   const out: WallPiece[] = []
   for (const d of doors) {
@@ -80,49 +98,149 @@ export function doorways(
     const len = Math.hypot(b.x - a.x, b.z - a.z)
     if (len < 1e-6) continue
     const at = (t: number): Vec2 => ({ x: a.x + ((b.x - a.x) * t) / len, z: a.z + ((b.z - a.z) * t) / len })
-    const s = Math.max(0, d.offset - d.width / 2)
-    const e = Math.min(len, d.offset + d.width / 2)
-    if (e > s + 1e-6) out.push({ a: at(s), b: at(e), half: w.thickness / 2 })
+    const way = clearWay(d)
+    const s = Math.max(0, way.offset - way.width / 2)
+    const e = Math.min(len, way.offset + way.width / 2)
+    if (e > s + 1e-6) out.push({ a: at(s), b: at(e), half: w.thickness / 2, squareA: true, squareB: true })
   }
   return out
 }
 
-/** Distance from a point to a footprint's edge (0 inside). */
-export function distanceToFootprint(p: Vec2, f: Footprint): number {
+/** How far a point is from something solid (negative inside), and the way straight out of it. */
+interface Gap {
+  d: number
+  nx: number
+  nz: number
+}
+
+/** The gap to a box around the origin, for a point in the box's own frame. */
+function boxGap(x: number, z: number, hw: number, hd: number): Gap {
+  const ox = Math.abs(x) - hw
+  const oz = Math.abs(z) - hd
+  const sx = x < 0 ? -1 : 1
+  const sz = z < 0 ? -1 : 1
+  if (ox <= 0 && oz <= 0) return ox > oz ? { d: ox, nx: sx, nz: 0 } : { d: oz, nx: 0, nz: sz }
+  const px = Math.max(0, ox)
+  const pz = Math.max(0, oz)
+  const d = Math.hypot(px, pz)
+  return { d, nx: (sx * px) / d, nz: (sz * pz) / d }
+}
+
+function gapToFootprint(p: Vec2, f: Footprint): Gap {
   const c = Math.cos(f.rot)
   const s = Math.sin(f.rot)
   const dx = p.x - f.x
   const dz = p.z - f.z
-  // Into the footprint's own frame (three.js turns about y: x' = x cos + z sin).
-  const lx = dx * c - dz * s
-  const lz = dx * s + dz * c
-  const ox = Math.max(0, Math.abs(lx) - f.hw)
-  const oz = Math.max(0, Math.abs(lz) - f.hd)
-  return Math.hypot(ox, oz)
+  // Into the footprint's own frame (three.js turns about y: x' = x cos + z sin), and back.
+  const g = boxGap(dx * c - dz * s, dx * s + dz * c, f.hw, f.hd)
+  return { d: g.d, nx: g.nx * c + g.nz * s, nz: -g.nx * s + g.nz * c }
 }
 
+function gapToWall(p: Vec2, w: WallPiece): Gap {
+  const len = Math.hypot(w.b.x - w.a.x, w.b.z - w.a.z) || 1e-9
+  const ux = (w.b.x - w.a.x) / len
+  const uz = (w.b.z - w.a.z) / len
+  const dx = p.x - w.a.x
+  const dz = p.z - w.a.z
+  const t = dx * ux + dz * uz
+  const n = dz * ux - dx * uz
+  // Past a rounded end: a circle about it.
+  const past = t < 0 && !w.squareA ? t : t > len && !w.squareB ? t - len : 0
+  if (past) {
+    const r = Math.hypot(past, n)
+    const gx = past / r
+    const gn = n / r
+    return { d: r - w.half, nx: gx * ux - gn * uz, nz: gx * uz + gn * ux }
+  }
+  // Beside the wall the ends don't count, unless they are cut square and nearer.
+  const g = boxGap(t - len / 2, n, w.squareA || w.squareB ? len / 2 : Infinity, w.half)
+  return { d: g.d, nx: g.nx * ux - g.nz * uz, nz: g.nx * uz + g.nz * ux }
+}
+
+/** Distance from a point to a wall's faces (0 inside). */
+export const distanceToWall = (p: Vec2, w: WallPiece): number => Math.max(0, gapToWall(p, w).d)
+
+/** Distance from a point to a footprint's edge (0 inside). */
+export const distanceToFootprint = (p: Vec2, f: Footprint): number => Math.max(0, gapToFootprint(p, f).d)
+
+/** Room for rounding, so that a person set down touching a wall does not count as inside it. */
+const TOUCH = 1e-6
+
 export function blocked(p: Vec2, o: Obstacles, r = BODY_RADIUS): boolean {
-  for (const w of o.walls) if (distanceToSegment(p, w.a, w.b) < w.half + r) return true
-  for (const f of o.furniture) if (distanceToFootprint(p, f) < r) return true
+  for (const w of o.walls) if (gapToWall(p, w).d < r - TOUCH) return true
+  for (const f of o.furniture) if (gapToFootprint(p, f).d < r - TOUCH) return true
   return false
 }
 
+/** The nearest solid thing. */
+function nearest(p: Vec2, o: Obstacles): Gap {
+  let best: Gap = { d: Infinity, nx: 0, nz: 0 }
+  for (const w of o.walls) {
+    const g = gapToWall(p, w)
+    if (g.d < best.d) best = g
+  }
+  for (const f of o.furniture) {
+    const g = gapToFootprint(p, f)
+    if (g.d < best.d) best = g
+  }
+  return best
+}
+
+/** Longest move between checks: less than the thinnest wall plus a body, so nothing is jumped over. */
+const CHECK = 0.04
+
+/** Turns tried, in order, where a stair's side or a stairwell's edge stops the way ahead. */
+const AROUND = [0.35, 0.7, 1.05, 1.4].flatMap((a) => [a, -a])
+
 /**
- * Moves from `from` by `delta`, stopping at obstacles and sliding along them, in small steps so
- * a fast move cannot jump through a thin wall.
+ * Moves from `from` by `delta`, stopping at obstacles and sliding along them: whatever you walk into
+ * pushes you straight out again, so what is left is the movement along it. Works at any angle, and
+ * round a door's edge. `height` is how high you stand where you start (stairs).
  */
-export function walk(from: Vec2, delta: Vec2, o: Obstacles, r = BODY_RADIUS): Vec2 {
+export function walk(from: Vec2, delta: Vec2, o: Obstacles, r = BODY_RADIUS, height = 0): Vec2 {
   const dist = Math.hypot(delta.x, delta.z)
-  const steps = Math.max(1, Math.ceil(dist / 0.05))
+  if (!(dist > 0)) return from
+  const steps = Math.max(1, Math.ceil(dist / CHECK))
   let p = from
+  let y = height
+  let room = nearest(p, o).d
+
+  /** Where a step ends once pushed clear of everything, or null when it cannot be taken. */
+  const step = (dx: number, dz: number): { p: Vec2; room: number; y: number } | null => {
+    let q = { x: p.x + dx, z: p.z + dz }
+    let g = nearest(q, o)
+    // Starting inside something (set down in it, or it was moved): come out no faster than you walk.
+    const inside = room < r - 1e-4
+    for (let i = 0; i < (inside ? 1 : 6) && g.d < r - TOUCH; i++) {
+      const push = inside ? Math.min(r - g.d, dist / steps) : r - g.d
+      q = { x: q.x + g.nx * push, z: q.z + g.nz * push }
+      g = nearest(q, o)
+    }
+    // Wedged between two things. Further in is no good; no worse than before is a way out.
+    if (g.d < r - 1e-4 && g.d <= room + 1e-9) return null
+    // A push may not send you back the way you came, or a corner would make you tremble.
+    if (!inside && (q.x - p.x) * dx + (q.z - p.z) * dz < 0) return null
+    const ground = o.ground ? o.ground(q, y) : 0
+    if (o.ground && Math.abs(ground - y) > MAX_STEP) return null
+    return { p: q, room: g.d, y: ground }
+  }
+
   for (let i = 0; i < steps; i++) {
     const dx = delta.x / steps
     const dz = delta.z / steps
-    const full = { x: p.x + dx, z: p.z + dz }
-    if (!blocked(full, o, r)) p = full
-    else if (dx && !blocked({ x: p.x + dx, z: p.z }, o, r)) p = { x: p.x + dx, z: p.z }
-    else if (dz && !blocked({ x: p.x, z: p.z + dz }, o, r)) p = { x: p.x, z: p.z + dz }
-    else break
+    let next = step(dx, dz)
+    if (!next && o.ground) {
+      for (const a of AROUND) {
+        const c = Math.cos(a)
+        const s = Math.sin(a)
+        next = step((dx * c - dz * s) * c, (dx * s + dz * c) * c)
+        if (next) break
+      }
+    }
+    if (!next) break
+    p = next.p
+    room = next.room
+    y = next.y
   }
   return p
 }
@@ -141,13 +259,23 @@ export function freeSpot(p: Vec2, o: Obstacles, r = BODY_RADIUS): Vec2 {
   return p
 }
 
-/** Can you walk straight from `a` to `b`? Checked every few centimetres. */
-export function clearLine(a: Vec2, b: Vec2, o: Obstacles, r = BODY_RADIUS): boolean {
+/**
+ * Can you walk straight from `a` to `b`? Checked every few centimetres. `height`: how high you stand
+ * at `a` (stairs).
+ */
+export function clearLine(a: Vec2, b: Vec2, o: Obstacles, r = BODY_RADIUS, height = 0): boolean {
   const dist = Math.hypot(b.x - a.x, b.z - a.z)
   const steps = Math.max(1, Math.ceil(dist / 0.08))
+  let y = height
   for (let i = 1; i <= steps; i++) {
     const t = i / steps
-    if (blocked({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, o, r)) return false
+    const p = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }
+    if (blocked(p, o, r)) return false
+    if (o.ground) {
+      const next = o.ground(p, y)
+      if (Math.abs(next - y) > MAX_STEP) return false
+      y = next
+    }
   }
   return true
 }
@@ -158,10 +286,10 @@ export function clearLine(a: Vec2, b: Vec2, o: Obstacles, r = BODY_RADIUS): bool
  *
  * A* over a grid of floor cells, then the zigzags are pulled straight wherever the line is clear.
  */
-export function findPath(from: Vec2, to: Vec2, o: Obstacles, r = BODY_RADIUS): Vec2[] | null {
+export function findPath(from: Vec2, to: Vec2, o: Obstacles, r = BODY_RADIUS, height = 0): Vec2[] | null {
   const goal = freeSpot(to, o, r)
   if (blocked(goal, o, r)) return null
-  if (clearLine(from, goal, o, r)) return [goal]
+  if (clearLine(from, goal, o, r, height)) return [goal]
 
   // The search area: around both ends, with room to go round things.
   const margin = 6
@@ -189,6 +317,8 @@ export function findPath(from: Vec2, to: Vec2, o: Obstacles, r = BODY_RADIUS): V
 
   const cost = new Float32Array(nx * nz).fill(Infinity)
   const came = new Int32Array(nx * nz).fill(-1)
+  /** How high you stand on reaching a cell. */
+  const high = new Float32Array(nx * nz)
   const done = new Uint8Array(nx * nz)
   const ex = end % nx
   const ez = Math.floor(end / nx)
@@ -226,6 +356,7 @@ export function findPath(from: Vec2, to: Vec2, o: Obstacles, r = BODY_RADIUS): V
   }
 
   cost[start] = 0
+  high[start] = height
   push(guess(start), start)
   let found = false
   while (heap.length) {
@@ -248,9 +379,12 @@ export function findPath(from: Vec2, to: Vec2, o: Obstacles, r = BODY_RADIUS): V
         if (done[n] || !free(n)) continue
         // No squeezing diagonally past a corner.
         if (dx && dz && (!free(cz * nx + x) || !free(z * nx + cx))) continue
+        const y = o.ground ? o.ground(centre(n), high[cur]!) : 0
+        if (Math.abs(y - high[cur]!) > MAX_STEP) continue
         const c = cost[cur]! + (dx && dz ? Math.SQRT2 : 1)
         if (c < cost[n]!) {
           cost[n] = c
+          high[n] = y
           came[n] = cur
           push(c + guess(n), n)
         }
@@ -269,20 +403,28 @@ export function findPath(from: Vec2, to: Vec2, o: Obstacles, r = BODY_RADIUS): V
   // Pull the route straight: from each point, head for the furthest later point in clear view.
   const route: Vec2[] = []
   let at = from
+  let y = height
   let i = 0
   while (i < cells.length) {
     let far = i
     for (let j = cells.length - 1; j > i; j--) {
-      if (clearLine(at, cells[j]!, o, r)) {
+      if (clearLine(at, cells[j]!, o, r, y)) {
         far = j
         break
       }
     }
     at = cells[far]!
+    if (o.ground) y = heightAlong(cells, i, far, y, o.ground)
     route.push(at)
     i = far + 1
   }
   return route
+}
+
+/** How high you stand after walking the cells `i` to `far`. */
+function heightAlong(cells: Vec2[], i: number, far: number, y: number, ground: NonNullable<Obstacles['ground']>): number {
+  for (let k = i; k <= far; k++) y = ground(cells[k]!, y)
+  return y
 }
 
 // Which way to face ---------------------------------------------------------------------------------
@@ -309,7 +451,7 @@ function reach(p: Vec2, yaw: number, seen: Obstacles, max: number): number {
   while (t < max) {
     const q = { x: p.x + dx * t, z: p.z + dz * t }
     let gap = Infinity
-    for (const w of seen.walls) gap = Math.min(gap, distanceToSegment(q, w.a, w.b) - w.half)
+    for (const w of seen.walls) gap = Math.min(gap, gapToWall(q, w).d)
     for (const f of seen.furniture) gap = Math.min(gap, distanceToFootprint(q, f))
     if (gap < 0.01) return t
     t += Math.max(gap, 0.02)

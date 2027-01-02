@@ -1,5 +1,5 @@
 /**
- * What a press in the 3D or Plan view does (PLAN.md §5.6): one rulebook that every scene handler
+ * What a press in the 3D or Plan view does (docs/DESIGN.md §5.6): one rulebook that every scene handler
  * asks, so the rules cannot drift apart. Pure: no three.js, no React, no stores.
  *
  * The rules, in short:

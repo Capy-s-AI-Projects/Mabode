@@ -1,0 +1,18 @@
+{"base":{"w":1.88,"d":2.18,"h":1.1},"tris":25462,"bytes":148568,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"legs","box":[-0.8606,0,-0.9656,-0.7991,0.0935,-0.9041],"uv":"own","grain":"y"},
+  {"name":"Back right leg","slot":"legs","box":[0.7991,0,-0.9656,0.8606,0.0935,-0.9041],"uv":"own","grain":"y"},
+  {"name":"Base","slot":"frame","box":[-0.8955,0.0887,-0.9776,0.8949,0.3107,1.0449]},
+  {"name":"Buttons","slot":"headboard","box":[-0.7977,0.5137,-1.0065,0.7977,0.9513,-0.9995]},
+  {"name":"Duvet","slot":"bedding","box":[-0.9576,0.0438,-0.5123,0.958,0.6615,1.1032]},
+  {"name":"Front left leg","slot":"legs","box":[-0.8606,0,0.9291,-0.7991,0.0935,0.9906],"uv":"own","grain":"y"},
+  {"name":"Front right leg","slot":"legs","box":[0.7991,0,0.9291,0.8606,0.0935,0.9906],"uv":"own","grain":"y"},
+  {"name":"Headboard frame","slot":"headboard","box":[-0.94,0.06,-1.09,0.94,1.1,-1.015]},
+  {"name":"Mattress","slot":"mattress","box":[-0.8781,0.2801,-0.9531,0.8781,0.5449,1.0281]},
+  {"name":"Pillow 1","slot":"bedding","box":[-0.7744,0.533,-0.953,-0.098,0.9639,-0.705]},
+  {"name":"Pillow 2","slot":"bedding","box":[0.094,0.533,-0.953,0.7802,0.9709,-0.699]},
+  {"name":"Pillow 3","slot":"pillows","box":[-0.765,0.533,-0.818,-0.1072,0.7723,-0.3846]},
+  {"name":"Pillow 4","slot":"pillows","box":[0.1033,0.533,-0.818,0.7704,0.7752,-0.3778]},
+  {"name":"Throw","slot":"throw","box":[-0.9473,0.2094,0.2295,0.9487,0.6179,0.8965]},
+  {"name":"Throw fringe","slot":"throw","box":[-0.9473,0.1414,0.2272,0.9473,0.2257,0.881],"uv":"own"},
+  {"name":"Tufted panel","slot":"headboard","box":[-0.885,0.42,-1.022,0.885,1.045,-0.98]}
+]}

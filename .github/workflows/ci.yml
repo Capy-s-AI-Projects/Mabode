@@ -1,4 +1,4 @@
-# Tests on every push (PLAN.md §13.2): typecheck, unit tests, the Rust tests, the front-end build
+# Tests on every push (docs/DESIGN.md §13.2): typecheck, unit tests, the Rust tests, the front-end build
 # and its size budget (§14).
 name: Checks
 

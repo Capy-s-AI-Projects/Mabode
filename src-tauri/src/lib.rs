@@ -1,7 +1,9 @@
 //! Mabode desktop shell. The web front end does everything visible; this side owns the file system:
-//! project files, drafts, recent projects and version history (PLAN.md §3.1).
+//! project files, drafts, recent projects and version history (docs/DESIGN.md §3.1).
 
 mod library;
+#[cfg(target_os = "macos")]
+mod pointer_lock;
 mod project;
 
 use base64::Engine;
@@ -292,6 +294,12 @@ pub fn run() {
             }
             let conn = library::open(&dir.join("index.sqlite"))?;
             app.manage(Library(Mutex::new(conn)));
+            // Looking around in Walk view. Without it the app still works, so a failure is no reason to stop.
+            #[cfg(target_os = "macos")]
+            if let Some(window) = app.get_webview_window("main") {
+                // SAFETY: `inner` is the window's WKWebView, and this runs on the main thread.
+                let _ = window.with_webview(|w| unsafe { pointer_lock::install(w.inner()) });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

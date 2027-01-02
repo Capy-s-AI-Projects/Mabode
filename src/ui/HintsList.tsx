@@ -1,5 +1,5 @@
 /**
- * *Check* in the view bar (PLAN.md §13.3): how many things in the home look wrong, and the list of
+ * *Check* in the view bar (docs/DESIGN.md §13.3): how many things in the home look wrong, and the list of
  * them. Clicking one goes there; *That's fine* sets it aside for good. Never in the way: it is only
  * a count until opened.
  */

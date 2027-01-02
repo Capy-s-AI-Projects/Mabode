@@ -1,5 +1,5 @@
 /**
- * The wall graph (PLAN.md §3): vertices joined by walls. Operations here mutate the graph they are
+ * The wall graph (docs/DESIGN.md §3): vertices joined by walls. Operations here mutate the graph they are
  * given, so they work on plain objects in tests and on Immer drafts in the document store.
  *
  * Invariants the operations keep:
@@ -235,14 +235,20 @@ export function moveVertex(g: PlanGraph, vid: string, p: Vec2) {
   for (const w of wallsAt(g, vid)) clampOpenings(g, w.id)
 }
 
+/**
+ * Moves corners together. Doors and windows are fitted to their walls only once all are there: half-way,
+ * a wall can be far too short for them.
+ */
+export function moveVertices(g: PlanGraph, vids: Iterable<string>, delta: Vec2) {
+  const moved = new Set([...vids].filter((id) => g.vertices[id]))
+  for (const id of moved) Object.assign(g.vertices[id]!, add(g.vertices[id]!, delta))
+  for (const w of Object.values(g.walls)) if (moved.has(w.a) || moved.has(w.b)) clampOpenings(g, w.id)
+}
+
 /** Moves a wall by `delta`; walls connected to its ends stretch to follow. */
 export function moveWall(g: PlanGraph, wallId: string, delta: Vec2) {
   const w = g.walls[wallId]
-  if (!w) return
-  const a = g.vertices[w.a]!
-  const b = g.vertices[w.b]!
-  moveVertex(g, w.a, add(a, delta))
-  moveVertex(g, w.b, add(b, delta))
+  if (w) moveVertices(g, [w.a, w.b], delta)
 }
 
 /** Moves every wall end at `from` onto `into`, then removes walls that collapsed or doubled up. */

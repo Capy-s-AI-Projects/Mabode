@@ -1,5 +1,5 @@
 /**
- * Stairs (PLAN.md §13.5 step 6): parametric, so they fit any floor-to-floor height. The number of
+ * Stairs (docs/DESIGN.md §13.5 step 6): parametric, so they fit any floor-to-floor height. The number of
  * steps follows from the height (a rise of about 18 cm); the front of the item (+z) is where you
  * start climbing. Treads float a few millimetres clear of each other and of the strings, so no two
  * faces share a plane (catalog.test.ts checks that).

@@ -1,5 +1,5 @@
 /**
- * Catalog search rules (PLAN.md §7.3): one box across everything, typo tolerance, synonyms
+ * Catalog search rules (docs/DESIGN.md §7.3): one box across everything, typo tolerance, synonyms
  * ("couch" finds sofas), filters for room, category, style and "fits in". The desktop app runs the
  * same rules over the SQLite index; the browser build uses this directly.
  */
@@ -172,4 +172,20 @@ export function searchCatalog<T extends Searchable>(items: readonly T[], query: 
   })
   scored.sort((a, b) => b.score - a.score || a.order - b.order)
   return scored.map((s) => s.item)
+}
+
+/** What a room is for, by the name it was given ("Guest bedroom", "Study"). */
+export function roomTagOf(name: string): RoomTag | undefined {
+  const n = name.toLowerCase()
+  const is = (re: RegExp) => re.test(n)
+  if (is(/kid|child|nursery|play|baby/)) return 'kids'
+  if (is(/bath|shower|wc|toilet|en.?suite|cloak/)) return 'bathroom'
+  if (is(/bed|guest|sleep/)) return 'bedroom'
+  if (is(/kitchen|pantry|utility|laundry/)) return 'kitchen'
+  if (is(/dining|breakfast/)) return 'dining'
+  if (is(/office|study|work|desk|library/)) return 'office'
+  if (is(/hall|entr|corridor|landing|lobby|porch|stair/)) return 'hallway'
+  if (is(/garden|terrace|patio|balcony|deck|yard|outside|outdoor|conservatory/)) return 'outdoor'
+  if (is(/living|lounge|sitting|family|studio|snug|tv/)) return 'living'
+  return undefined
 }

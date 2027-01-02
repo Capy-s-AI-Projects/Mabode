@@ -1,0 +1,6 @@
+{"base":{"w":2.4,"d":0.09,"h":1},"zones":{"y":[0.24,0.82]},"tris":980,"bytes":11572,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Bottom rail","slot":"frame","box":[-1.132,0.085,-0.0225,-0.033,0.13,0.0225],"rules":{"y":"start","z":"centre"},"repeat":{"x":{"from":-1.165,"to":1.165,"pitch":1.2,"fit":true}}},
+  {"name":"Handrail","slot":"rail","box":[-1.2,0.942,-0.045,1.2,1,0.045],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-1.18,1.18]},"uv":"own"},
+  {"name":"Post","slot":"frame","box":[-0.043,0,-0.043,0.043,0.9435,0.043],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.165,"to":1.165,"pitch":1.2,"ends":true}},"slice":{"y":[0.24,0.82]},"grain":"y"},
+  {"name":"Spindle","slot":"frame","box":[-0.017,0.128,-0.017,0.017,0.944,0.017],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.165,"to":1.165,"pitch":0.12,"ends":"between","within":{"pitch":1.2,"inset":0.035}}},"slice":{"y":[0.36,0.68]},"grain":"y"}
+]}

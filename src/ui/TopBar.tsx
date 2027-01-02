@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import * as ToggleGroup from '@radix-ui/react-toggle-group'
-import { ChevronDown, Download, Redo2, Undo2 } from 'lucide-react'
+import { ChevronDown, Download, Redo2, Sparkles, Undo2 } from 'lucide-react'
 import { cmdRenameProject, cmdSetUnits } from '../document/commands'
 import type { Units } from '../kernel/units'
 import { useDocStore, useUnits } from '../state/documentStore'
+import { useTheme, type Theme } from '../state/theme'
 import { useSession } from '../state/session'
+import { useNavStore } from '../state/navStore'
 import { useViewStore, type ViewKind } from '../state/viewStore'
+import { useLightMaps } from '../scene/light/charts'
 import { projectStore } from '../storage/projectStore'
 import { useStartScreen } from './StartScreen'
 import { isMac, mod } from './platform'
@@ -30,10 +33,10 @@ function SaveStatus() {
         ? 'Saving…'
         : status === 'loading'
           ? 'Opening…'
-          : handle?.draft
+          : handle?.draft && projectStore.kind === 'desktop'
             ? 'Draft · saved'
             : 'Saved'
-  return <span className={`text-xs ${status === 'error' ? 'text-rose-600' : 'text-muted'}`}>{text}</span>
+  return <span className={`text-xs ${status === 'error' ? 'text-rose-500' : 'text-muted'}`}>{text}</span>
 }
 
 function ProjectName() {
@@ -87,7 +90,14 @@ async function run(fn: () => Promise<void>) {
   }
 }
 
+const THEMES: [Theme, string][] = [
+  ['auto', 'Same as the system'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+]
+
 function ProjectMenu() {
+  const theme = useTheme((s) => s.theme)
   const session = useSession()
   const units = useUnits()
   const desktop = projectStore.kind === 'desktop'
@@ -103,25 +113,25 @@ function ProjectMenu() {
             Home: your homes, or a new one <kbd>{mod}N</kbd>
           </Menu.Item>
           <Menu.Separator className="my-1 h-px bg-line" />
-          <Menu.Item className={itemClass} disabled={!desktop} onSelect={() => void session.openWithDialog()}>
-            Open… <kbd>{mod}O</kbd>
+          <Menu.Item className={itemClass} onSelect={() => void session.openWithDialog()}>
+            {desktop ? 'Open…' : 'Open a file…'} <kbd>{mod}O</kbd>
           </Menu.Item>
           <Menu.Sub>
-            <Menu.SubTrigger className={itemClass} disabled={!desktop || session.recent.length === 0}>
+            <Menu.SubTrigger className={itemClass} disabled={session.recent.length === 0}>
               Open recent <ChevronDown size={14} className="-rotate-90" />
             </Menu.SubTrigger>
             <Menu.Portal>
               <Menu.SubContent sideOffset={6} className="panel z-50 max-w-80 min-w-56 p-1.5">
                 {session.recent.map((r) => (
-                  <Menu.Item key={r.path} className={itemClass} onSelect={() => void session.openPath(r.path)} title={r.path}>
+                  <Menu.Item key={r.path} className={itemClass} onSelect={() => void session.openPath(r.path)} title={desktop ? r.path : undefined}>
                     <span className="truncate">{r.name}</span>
                   </Menu.Item>
                 ))}
               </Menu.SubContent>
             </Menu.Portal>
           </Menu.Sub>
-          <Menu.Item className={itemClass} disabled={!desktop} onSelect={() => void session.saveAs()}>
-            Save as… <kbd>{session.handle?.draft ? `${mod}S` : isMac ? '⇧⌘S' : 'Ctrl+Shift+S'}</kbd>
+          <Menu.Item className={itemClass} onSelect={() => void session.saveAs()}>
+            {desktop ? 'Save as…' : 'Download as a file'} <kbd>{desktop && session.handle?.draft ? `${mod}S` : isMac ? '⇧⌘S' : 'Ctrl+Shift+S'}</kbd>
           </Menu.Item>
           <Menu.Sub>
             <Menu.SubTrigger className={itemClass}>
@@ -163,6 +173,23 @@ function ProjectMenu() {
               </Menu.SubContent>
             </Menu.Portal>
           </Menu.Sub>
+          <Menu.Sub>
+            <Menu.SubTrigger className={itemClass}>
+              Appearance <ChevronDown size={14} className="-rotate-90" />
+            </Menu.SubTrigger>
+            <Menu.Portal>
+              <Menu.SubContent sideOffset={6} className="panel z-50 min-w-48 p-1.5">
+                <Menu.RadioGroup value={theme} onValueChange={(t) => useTheme.getState().setTheme(t as Theme)}>
+                  {THEMES.map(([t, label]) => (
+                    <Menu.RadioItem key={t} value={t} className={itemClass}>
+                      {label}
+                      <Menu.ItemIndicator>✓</Menu.ItemIndicator>
+                    </Menu.RadioItem>
+                  ))}
+                </Menu.RadioGroup>
+              </Menu.SubContent>
+            </Menu.Portal>
+          </Menu.Sub>
           <Menu.Separator className="my-1 h-px bg-line" />
           <Menu.Item className={itemClass} onSelect={() => usePalette.getState().toggle()}>
             Find an action… <kbd>{mod}K</kbd>
@@ -187,7 +214,7 @@ function ProjectMenu() {
               </Menu.SubContent>
             </Menu.Portal>
           </Menu.Sub>
-          {!desktop && <p className="px-2.5 py-1.5 text-xs text-muted">Files and history are available in the desktop app.</p>}
+          {!desktop && <p className="px-2.5 py-1.5 text-xs text-muted">Homes are kept in this browser. Version history is in the desktop app.</p>}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
@@ -216,7 +243,7 @@ function ViewSwitch() {
   // While choosing where to drop in, Walk shows as the active view.
   const view = useViewStore((s) => (s.walkPick ? 'walk' : s.view))
   const setView = useViewStore((s) => s.setView)
-  const item = 'rounded-md px-3 py-1 text-sm text-muted transition-colors duration-150 hover:text-ink data-[state=on]:bg-surface data-[state=on]:text-ink data-[state=on]:shadow-sm data-[disabled]:opacity-40'
+  const item = 'rounded-md px-3 py-1 text-sm text-muted transition-colors duration-150 hover:text-ink data-[state=on]:bg-raised data-[state=on]:text-ink data-[state=on]:shadow-sm data-[disabled]:opacity-40'
   return (
     <ToggleGroup.Root
       type="single"
@@ -232,10 +259,10 @@ function ViewSwitch() {
       aria-label="View"
       className="panel pointer-events-auto flex p-1"
     >
-      <ToggleGroup.Item value="3d" className={item} title="Orbit around the home (Tab)">
+      <ToggleGroup.Item value="3d" className={item} title="Orbit around the home (P)">
         3D
       </ToggleGroup.Item>
-      <ToggleGroup.Item value="plan" className={item} title="Top-down plan (Tab)">
+      <ToggleGroup.Item value="plan" className={item} title="Top-down plan (P)">
         Plan
       </ToggleGroup.Item>
       <ToggleGroup.Item value="walk" className={item} title="Walk through the home at eye height: pick where to stand">
@@ -246,7 +273,41 @@ function ViewSwitch() {
 }
 
 /**
- * Export, where people look for it (PLAN.md §13.2): the top right. In Plan view the floor plan
+ * Realistic: soft shadows, light bouncing round the rooms and reflections. It takes a few seconds to
+ * settle after each change, so it is a switch rather than how the app always works.
+ */
+function RealisticSwitch() {
+  const on = useNavStore((s) => s.realistic)
+  const plan = useViewStore((s) => s.view === 'plan')
+  const progress = useLightMaps((s) => s.progress)
+  const working = on && !plan && progress !== null
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      disabled={plan}
+      onClick={() => useNavStore.getState().setRealistic(!on)}
+      title={plan ? 'Realistic is for 3D and Walk' : on ? 'Realistic is on: soft shadows and reflections, worked out again after each change' : 'Realistic: soft shadows, reflections and finer textures. Takes a few seconds after each change'}
+      className={`panel pointer-events-auto flex items-center gap-1.5 px-3 py-2 text-sm transition-colors duration-150 disabled:opacity-40 ${on && !plan ? 'text-accent' : 'text-muted hover:text-ink'}`}
+    >
+      {working ? (
+        <span
+          role="progressbar"
+          aria-label="Working out the light"
+          aria-valuenow={Math.round(progress * 100)}
+          className="h-4 w-4 rounded-full"
+          style={{ background: `conic-gradient(currentColor ${progress * 360}deg, color-mix(in srgb, currentColor 22%, transparent) 0)`, mask: 'radial-gradient(closest-side, transparent 62%, #000 66%)' }}
+        />
+      ) : (
+        <Sparkles size={16} />
+      )}
+      Realistic
+    </button>
+  )
+}
+
+/**
+ * Export, where people look for it (docs/DESIGN.md §13.2): the top right. In Plan view the floor plan
  * comes first, so the "blueprint" is one click away.
  */
 function ExportButton() {
@@ -298,9 +359,11 @@ export function TopBar() {
           <SaveStatus />
         </span>
       </header>
-      <div className="absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2">
+      {/* In the middle; in a narrower window beside Export, clear of a long name. */}
+      <div className="absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2 max-[1240px]:right-32 max-[1240px]:left-auto max-[1240px]:translate-x-0">
         <UndoRedo />
         <ViewSwitch />
+        <RealisticSwitch />
       </div>
       <ExportButton />
     </>

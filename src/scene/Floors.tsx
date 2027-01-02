@@ -1,10 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo } from 'react'
-import { MeshStandardMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three'
+import { ExtrudeGeometry, FrontSide, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2 } from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import type { Room } from '../document/types'
 import { useViewStore } from '../state/viewStore'
 import { focusSphere, roomSphere } from './CameraRig'
-import { useSun } from './Lighting'
 import { materialFor } from './materials'
 import { cmdUpdateRoom } from '../document/commands'
 import { levelIn, useDocStore, useLevelScope } from '../state/documentStore'
@@ -15,15 +14,21 @@ import { releaseAction } from '../kernel/gestures'
 import { isArmed, pressFor, wasClick } from './pressing'
 import { shadowsChanged } from './sceneAccess'
 import { useTrace } from '../state/underlay'
+import { ceilingKey, floorKey } from './light/charts'
+import { useChart } from './light/useChart'
 
+/** Not drawn, but stops the sun. */
+const LID = new MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+LID.shadowSide = FrontSide
+const LID_HEIGHT = 0.12
 
-const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Room; selected: boolean; holes: readonly Vec2[][] }) {
+const RoomFloor = memo(function RoomFloor({ room, level, selected, holes }: { room: Room; level: string; selected: boolean; holes: readonly Vec2[][] }) {
   const controls = useThree((s) => s.controls)
   const select = useViewStore((s) => s.select)
 
   const geometry = useMemo(() => {
     const shape = new Shape(room.polygon.map((p) => new Vector2(p.x, -p.z)))
-    // Stairwells from the floor below (PLAN.md §13.5): the part of each opening in this room, a
+    // Stairwells from the floor below (docs/DESIGN.md §13.5): the part of each opening in this room, a
     // millimetre in so it never touches the room's own edge.
     for (const piece of holes) {
       const part = clipToConvex(room.polygon, piece)
@@ -40,7 +45,7 @@ const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Roo
   // With a floor finish picked, the floor under the pointer shows it before the click.
   const preview = useViewStore((s) => (s.brush?.target === 'floor' && s.paintPreview && 'roomKey' in s.paintPreview && s.paintPreview.roomKey === room.key ? s.brush.finish : null))
   const floor = preview ?? room.floor
-  // A floor plan image being traced shows through the floors in Build mode (PLAN.md §13.3).
+  // A floor plan image being traced shows through the floors in Build mode (docs/DESIGN.md §13.3).
   const building = useViewStore((s) => s.mode === 'build')
   const overPlan = useTrace((s) => s.showing)
   // Only the floor being edited lies over the image; the floors below are just for looking at.
@@ -48,7 +53,8 @@ const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Roo
   const seeThrough = building && overPlan && !otherFloor
   const invalidate = useThree((s) => s.invalidate)
   // Floors share materials per finish; a selected floor gets its own so the highlight stays local.
-  const material = useMemo(() => materialFor(floor, [], { tag: selected ? `sel-${room.key}` : seeThrough ? 'see-through' : undefined }), [floor, selected, seeThrough, room.key])
+  const material = useMemo(() => materialFor(floor, [], { tag: `${room.key}${selected ? '/selected' : seeThrough ? '/see-through' : ''}` }), [floor, selected, seeThrough, room.key])
+  useChart(material, floorKey(level, room.key))
   useEffect(() => {
     material.emissive.set(selected ? '#3b82f6' : '#000000')
     material.emissiveIntensity = selected ? 0.18 : 0
@@ -99,29 +105,38 @@ const RoomFloor = memo(function RoomFloor({ room, selected, holes }: { room: Roo
   )
 })
 
+function Ceiling({ geometry, chart, finish }: { geometry: ShapeGeometry; chart: string; finish: string }) {
+  const material = useMemo(() => materialFor(finish, [], { tag: chart }), [finish, chart])
+  useChart(material, chart)
+  return <mesh geometry={geometry} material={material} castShadow receiveShadow raycast={() => null} />
+}
+
 /** Ceilings, shown only in Walk view (from outside they would hide the rooms). */
 export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
+  const scope = useLevelScope()
+  const level = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).id)
   const geometries = useMemo(
     () =>
       rooms.map((r) => {
         // Turned to face down; (x, z) here so the turn does not mirror it.
         const g = new ShapeGeometry(new Shape(r.polygon.map((p) => new Vector2(p.x, p.z))))
         g.rotateX(Math.PI / 2)
-        return { key: r.key, g }
+        // A lid with some thickness keeps the sun out where a thin sheet would let a line of it in.
+        const lid = new ExtrudeGeometry(new Shape(r.polygon.map((p) => new Vector2(p.x, -p.z))), { depth: LID_HEIGHT, bevelEnabled: false })
+        lid.rotateX(-Math.PI / 2)
+        return { key: r.key, g, lid, finish: r.ceiling }
       }),
     [rooms],
   )
-  useEffect(() => () => geometries.forEach((x) => x.g.dispose()), [geometries])
-  // Lit from below in reality (bounced daylight); a little glow stands in for that, fading at night.
-  const daylight = useSun().daylight
-  const material = useMemo(() => new MeshStandardMaterial({ color: '#f4f2ee', emissive: '#f4f2ee', roughness: 1 }), [])
+  useEffect(() => () => geometries.forEach((x) => (x.g.dispose(), x.lid.dispose())), [geometries])
   useLayoutEffect(shadowsChanged)
-  material.emissiveIntensity = 0.04 + 0.46 * daylight
-  useEffect(() => () => material.dispose(), [material])
   return (
     <group position-y={height}>
-      {geometries.map(({ key, g }) => (
-        <mesh key={key} geometry={g} material={material} receiveShadow raycast={() => null} />
+      {geometries.map(({ key, g, lid, finish }) => (
+        <group key={key}>
+          <Ceiling geometry={g} chart={ceilingKey(level, key)} finish={finish} />
+          <mesh geometry={lid} material={LID} castShadow raycast={() => null} userData={{ noBake: true }} />
+        </group>
       ))}
     </group>
   )
@@ -130,6 +145,7 @@ export function Ceilings({ rooms, height }: { rooms: Room[]; height: number }) {
 export function Floors({ rooms }: { rooms: Room[] }) {
   const selection = useViewStore((s) => s.selection)
   const scope = useLevelScope()
+  const level = useDocStore((s) => levelIn(s.project, scope ?? s.activeLevelId).id)
   // The furniture of the floor below, for the stairs that come up through this one.
   const below = useDocStore((s) => {
     const levels = s.project.levels
@@ -140,27 +156,8 @@ export function Floors({ rooms }: { rooms: Room[] }) {
   return (
     <group>
       {rooms.map((r) => (
-        <RoomFloor key={r.key} room={r} selected={!scope && selection?.kind === 'room' && selection.id === r.key} holes={holes} />
+        <RoomFloor key={r.key} room={r} level={level} selected={!scope && selection?.kind === 'room' && selection.id === r.key} holes={holes} />
       ))}
     </group>
-  )
-}
-
-/** A large neutral ground so the home does not float in space. */
-export function Ground({ center }: { center: { x: number; z: number } }) {
-  const select = useViewStore((s) => s.select)
-  return (
-    <mesh
-      rotation-x={-Math.PI / 2}
-      position={[center.x, -0.005, center.z]}
-      receiveShadow
-      onClick={(e) => {
-        e.stopPropagation()
-        if (wasClick(e) && !isArmed()) select(null)
-      }}
-    >
-      <circleGeometry args={[300, 64]} />
-      <meshStandardMaterial color="#e4e0d9" roughness={1} />
-    </mesh>
   )
 }

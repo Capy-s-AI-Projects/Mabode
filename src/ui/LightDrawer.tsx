@@ -1,32 +1,22 @@
 /**
- * Light mode (PLAN.md §6 step 6): time of day, which way north is, and the lamps. Dragging a
+ * Light mode (docs/DESIGN.md §6 step 6): time of day, which way north is, and the lamps. Dragging a
  * slider is one undo step.
  */
-import { Compass, Moon, Sun as SunIcon, Sunrise, Sunset, X } from 'lucide-react'
-import { cmdSetLight } from '../document/commands'
-import type { LightSettings } from '../document/types'
+import { Building2, Compass, Moon, Square, Sun as SunIcon, Sunrise, Sunset, Trees, Waves, X } from 'lucide-react'
+import { cmdSetLight, cmdSetSurroundings } from '../document/commands'
+import type { Surroundings } from '../document/types'
 import { formatTime, sunAt } from '../kernel/sun'
 import { lampsOn, useLight } from '../scene/Lighting'
 import { useDocStore } from '../state/documentStore'
 import { useViewStore } from '../state/viewStore'
+import { change, partOfDay, slide, slideKeys } from './lightControls'
 
-/** Live while dragging (one undo step when let go); a single change otherwise. */
-function change(patch: Partial<LightSettings>) {
-  const doc = useDocStore.getState()
-  if (doc.txBase) doc.preview(cmdSetLight(patch))
-  else doc.apply('Change light', cmdSetLight(patch))
-}
-/** A slider drag is one undo step. It ends wherever the pointer is let go, even outside the slider. */
-const slide = (label: string) => () => {
-  useDocStore.getState().begin()
-  const done = () => {
-    window.removeEventListener('pointerup', done)
-    window.removeEventListener('pointercancel', done)
-    if (useDocStore.getState().txBase) useDocStore.getState().commit(label)
-  }
-  window.addEventListener('pointerup', done)
-  window.addEventListener('pointercancel', done)
-}
+const OUTSIDE: { value: Surroundings; label: string; icon: typeof Trees }[] = [
+  { value: 'garden', label: 'Garden', icon: Trees },
+  { value: 'town', label: 'Town', icon: Building2 },
+  { value: 'coast', label: 'Coast', icon: Waves },
+  { value: 'plain', label: 'Plain', icon: Square },
+]
 
 const PRESETS = [
   { label: 'Morning', time: 8, icon: Sunrise },
@@ -35,19 +25,12 @@ const PRESETS = [
   { label: 'Night', time: 22, icon: Moon },
 ]
 
-function partOfDay(h: number) {
-  if (h < 5 || h >= 21.5) return 'Night'
-  if (h < 11) return 'Morning'
-  if (h < 15) return 'Midday'
-  if (h < 18) return 'Afternoon'
-  return 'Evening'
-}
-
 export function LightDrawer() {
   const light = useLight()
+  const outside = useDocStore((s) => s.project.surroundings) ?? 'garden'
   const sun = sunAt(light.time, light.north)
   const on = lampsOn(light.lamps, sun)
-  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`
+  const seg = (active: boolean) => `flex-1 rounded-md py-1 text-xs ${active ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink'}`
   return (
     <div data-covers="left" className="panel pointer-events-auto absolute top-0 left-[4.5rem] w-72 space-y-4 p-3 text-sm">
       <div className="flex items-center justify-between">
@@ -72,7 +55,7 @@ export function LightDrawer() {
           value={light.time}
           onPointerDown={slide('Change time of day')}
           onChange={(e) => change({ time: Number(e.target.value) })}
-          onKeyDown={(e) => e.stopPropagation()}
+          {...slideKeys('Change time of day')}
           aria-label="Time of day"
           className="w-full accent-accent"
         />
@@ -109,7 +92,7 @@ export function LightDrawer() {
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-muted">Floor, table, wall and ceiling lamps light up their surroundings.</p>
+        <p className="text-[11px] text-muted">Select a lamp to switch it by itself, or to change its brightness and bulb.</p>
       </section>
 
       <section className="space-y-2 border-t border-line pt-3">
@@ -128,11 +111,30 @@ export function LightDrawer() {
           value={light.north}
           onPointerDown={slide('Turn north')}
           onChange={(e) => change({ north: Number(e.target.value) })}
-          onKeyDown={(e) => e.stopPropagation()}
+          {...slideKeys('Turn north')}
           aria-label="Which way north points"
           className="w-full accent-accent"
         />
         <p className="text-[11px] text-muted">Which way north points on the plan (0° is the top of the screen), so the sun comes in through the right windows.</p>
+      </section>
+
+      <section className="space-y-2 border-t border-line pt-3">
+        <span className="text-xs font-medium text-muted">Outside</span>
+        <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label="What is outside">
+          {OUTSIDE.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={outside === o.value}
+              onClick={() => useDocStore.getState().apply('Change what is outside', cmdSetSurroundings(o.value))}
+              className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] ${outside === o.value ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-sunken hover:text-ink'}`}
+            >
+              <o.icon size={16} />
+              {o.label}
+            </button>
+          ))}
+        </div>
       </section>
     </div>
   )

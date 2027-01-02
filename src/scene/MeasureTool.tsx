@@ -1,5 +1,5 @@
 /**
- * The measure tool (PLAN.md §13.3, `M`): click two points for a distance, keep clicking for a path
+ * The measure tool (docs/DESIGN.md §13.3, `M`): click two points for a distance, keep clicking for a path
  * with a running total. Points snap to wall corners and furniture corners near the pointer (hold
  * Alt to place freely). In Plan view points lie on the floor; in 3D they land on whatever surface is
  * clicked, so heights can be measured too. A double-click ends a path (the next click starts a new
@@ -86,7 +86,7 @@ function Lines({ points, cursor }: { points: P3[]; cursor: P3 | null }) {
 function Label({ at, text, strong }: { at: P3; text: string; strong?: boolean }) {
   return (
     <Html position={[at.x, at.y + 0.02, at.z]} center zIndexRange={[40, 30]} style={{ pointerEvents: 'none' }}>
-      <div className={`rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap tabular-nums shadow ${strong ? 'bg-ink text-white' : 'bg-accent text-white'}`}>{text}</div>
+      <div className={`rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap tabular-nums shadow ${strong ? 'bg-black/85 text-white' : 'bg-accent text-white'}`}>{text}</div>
     </Html>
   )
 }

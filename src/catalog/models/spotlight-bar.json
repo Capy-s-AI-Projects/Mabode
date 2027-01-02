@@ -1,0 +1,9 @@
+{"base":{"w":0.6,"d":0.13,"h":0.175},"zones":{"x":[-0.17,0.17]},"tris":9404,"bytes":70448,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Left spot","slot":"base","box":[-0.2903,0.0037,-0.0187,-0.2051,0.1485,0.0567],"rules":{"x":"start"},"uv":"own"},
+  {"name":"Left spot lens","slot":"shade","box":[-0.2846,0.0114,0.0033,-0.2381,0.0338,0.0518],"rules":{"x":"start"},"uv":"own"},
+  {"name":"Middle spot","slot":"base","box":[-0.0285,0.0007,-0.0489,0.0285,0.1485,0.0206],"rules":{"x":"centre"},"uv":"own"},
+  {"name":"Middle spot lens","slot":"shade","box":[-0.0249,0.0082,-0.0444,0.0249,0.0176,0.0048],"rules":{"x":"centre"},"uv":"own"},
+  {"name":"Rail","slot":"base","box":[-0.3,0.147,-0.018,0.3,0.175,0.018],"rules":{"x":"stretch"},"slice":{"x":[-0.17,0.17]},"uv":"own"},
+  {"name":"Right spot","slot":"base","box":[0.2053,0.0033,-0.0197,0.2906,0.1485,0.0528],"rules":{"x":"end"},"uv":"own"},
+  {"name":"Right spot lens","slot":"shade","box":[0.2385,0.011,-0.0008,0.2849,0.0326,0.0481],"rules":{"x":"end"},"uv":"own"}
+]}

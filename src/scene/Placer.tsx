@@ -1,5 +1,5 @@
 /**
- * Bringing an item in from the catalog (PLAN.md §5.4, §5.6 rule 7): a ghost follows the cursor
+ * Bringing an item in from the catalog (docs/DESIGN.md §5.4, §5.6 rule 7): a ghost follows the cursor
  * over the scene with the same snapping as moving.
  * - Dragged from a card: letting go over the scene places it; over a panel cancels.
  * - Clicked on a card: it is picked up. The next click in the room puts it down (Shift keeps
@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
 import { type CatalogItem } from '../catalog/manifest'
 import { getAsset } from '../catalog/assets'
-import { cmdAddItem, cmdPutAsset } from '../document/commands'
+import { itemDims, cmdAddItem, cmdPutAsset } from '../document/commands'
 import type { Item, ItemPlacement } from '../document/types'
 import { newId } from '../kernel/ids'
 import { wallFaces } from '../kernel/placement'
@@ -18,19 +18,21 @@ import { activeLevel, useDocStore } from '../state/documentStore'
 import { useViewStore, type Placing } from '../state/viewStore'
 import { library } from '../storage/library'
 import { derivedFor } from './derived'
-import { modelGroup } from './modelBuilder'
-import { useGlb } from './glbModels'
+import { modelGroup, modelsOf } from './modelBuilder'
+import { useModels } from './glbModels'
 import { computePose, type Pose } from './placement'
 import { overCanvas, scene, shadowsChanged } from './sceneAccess'
 import { isClick } from '../kernel/gestures'
 import { swallowNextClick } from './pressing'
+
+const NO_MODELS: string[] = []
 
 const defaultY = (a: CatalogItem, p?: Placing) => ((p?.placement ?? a.placement) === 'wall' ? (a.mountHeight ?? 1.2) : 0)
 
 /** P while carrying: the next way to place it. */
 export const PLACEMENT_CYCLE: ItemPlacement[] = ['floor', 'surface', 'wall', 'ceiling', 'free']
 export const PLACEMENT_NAMES: Record<ItemPlacement, string> = { floor: 'on the floor', surface: 'on top of furniture', wall: 'on a wall', ceiling: 'from the ceiling', free: 'freely' }
-const dimsOf = (a: CatalogItem, p?: Placing) => ({ w: p?.params?.w ?? a.dims.w, d: p?.params?.d ?? a.dims.d, h: p?.params?.h ?? a.dims.h })
+const dimsOf = (a: CatalogItem, p?: Placing) => itemDims({ assetId: a.id, params: p?.params })
 
 function poseAt(asset: CatalogItem, clientX: number, clientY: number, noSnap: boolean, placing?: Placing): Pose | null {
   const level = activeLevel(useDocStore.getState().project)
@@ -89,12 +91,12 @@ export function Placer() {
   /** The last pointer position, so turning the ghost (R) shows at once. */
   const lastRef = useRef<PointerEvent | null>(null)
   const asset = placing ? getAsset(placing.assetId) : undefined
-  const glb = useGlb(asset?.glb?.hash)
+  const loaded = useModels(asset ? modelsOf(asset) : NO_MODELS)
   const params = placing?.params
   const overrides = placing?.materialOverrides
   const ghost = useMemo(
     () => (asset ? modelGroup(asset, dimsOf(asset, params ? { assetId: asset.id, params } : undefined), overrides) : null),
-    [asset, params, overrides, glb], // eslint-disable-line react-hooks/exhaustive-deps
+    [asset, params, overrides, loaded], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   useEffect(() => {

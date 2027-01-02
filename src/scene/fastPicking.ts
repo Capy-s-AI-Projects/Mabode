@@ -1,5 +1,5 @@
 /**
- * Faster picking (PLAN.md §13.2): every hover and click casts a ray through the scene. For meshes
+ * Faster picking (docs/DESIGN.md §13.2): every hover and click casts a ray through the scene. For meshes
  * with many triangles that ray is tested against a bounding volume tree (three-mesh-bvh), built the
  * first time the mesh is picked, instead of every triangle. Small meshes keep the plain test.
  *

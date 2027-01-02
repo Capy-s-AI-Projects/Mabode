@@ -1,5 +1,5 @@
 /**
- * Turns a read model into a stored, optimised GLB (PLAN.md §7.2): bakes the chosen orientation and
+ * Turns a read model into a stored, optimised GLB (docs/DESIGN.md §7.2): bakes the chosen orientation and
  * scale with the origin at the bottom centre, caps textures at 2048 px, optimises in a worker and
  * stores the file by content hash.
  */

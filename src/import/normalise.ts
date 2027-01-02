@@ -1,5 +1,5 @@
 /**
- * Making an imported model fit the app's conventions (PLAN.md §7.2): metres, Y up, front facing
+ * Making an imported model fit the app's conventions (docs/DESIGN.md §7.2): metres, Y up, front facing
  * +z, origin at the bottom centre. Files rarely say which units they use, so the size is guessed
  * from what furniture usually measures, and the user can correct it.
  */
