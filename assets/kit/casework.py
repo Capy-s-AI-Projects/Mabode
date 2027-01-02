@@ -11,7 +11,7 @@ import bpy  # noqa: F401  (first: it brings bmesh and mathutils)
 import bmesh
 from mathutils import Matrix
 
-from mabode_kit import _from_bm, apply, bar_handle, board, join, knob, leg, move, prism, rounded_rect, shade, sweep, tube, turned
+from mabode_kit import _from_bm, apply, bar_handle, board, join, knob, leg, move, prism, rounded_rect, shade, sweep, tube, turned, uv_box
 
 GAP = 0.003
 
@@ -275,7 +275,7 @@ def hairpin_legs(m, w, d, leg_h, r=0.0055):
         bend = [(f0[0] + (foot[0] - f0[0]) * 0.45, f0[1] + (foot[1] - f0[1]) * 0.45, 0.0095), (foot[0], foot[1], r), (f1[0] + (foot[0] - f1[0]) * 0.45, f1[1] + (foot[1] - f1[1]) * 0.45, 0.0095)]
         rod = tube([t0, f0, *bend, f1, t1], r, 12)
         plate = move(prism(rounded_rect(0.09, 0.09, 0.012, 4), 0.003, bevel=0.0008, segments=1), x, y, leg_h - 0.0036)
-        o = join(rod, plate)
+        o = join(rod, uv_box(plate))
         low = min(v.co.z for v in o.data.vertices)
         for v in o.data.vertices:
             if v.co.z < 0.03:

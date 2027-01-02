@@ -1,6 +1,6 @@
-{"base":{"w":4,"d":3,"h":0.013},"tris":1164,"bytes":18136,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":4,"d":3,"h":0.013},"tris":1164,"bytes":18116,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back kerb stones","slot":"ground","box":[-0.3971,-0.03,-1.4997,0.3954,0.014,-1.38],"rules":{"y":"start","z":"start"},"repeat":{"x":{"from":-2,"to":2,"pitch":0.8,"fit":true}},"uv":"own"},
-  {"name":"Bedding","slot":"bed","box":[-1.97,-0.03,-1.47,1.97,0.0055,1.47],"rules":{"x":"stretch","y":"stretch","z":"stretch"}},
+  {"name":"Bedding","slot":"bed","box":[-1.97,-0.03,-1.47,1.97,0.001,1.47],"rules":{"x":"stretch","y":"stretch","z":"stretch"}},
   {"name":"Front kerb stones","slot":"ground","box":[-0.3964,-0.03,1.3801,0.3986,0.0139,1.5],"rules":{"y":"start","z":"end"},"repeat":{"x":{"from":-2,"to":2,"pitch":0.8,"fit":true}},"uv":"own"},
   {"name":"Left kerb stones","slot":"ground","box":[-1.9998,-0.03,-0.4579,-1.8801,0.0137,0.4587],"rules":{"x":"start","y":"start"},"repeat":{"z":{"from":-1.38,"to":1.38,"pitch":0.8,"fit":true}},"uv":"own"},
   {"name":"Right kerb stones","slot":"ground","box":[1.8811,-0.03,-0.4584,1.999,0.014,0.457],"rules":{"x":"end","y":"start"},"repeat":{"z":{"from":-1.38,"to":1.38,"pitch":0.8,"fit":true}},"uv":"own"},
