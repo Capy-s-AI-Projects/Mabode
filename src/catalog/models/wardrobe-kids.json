@@ -1,0 +1,17 @@
+{"base":{"w":0.8,"d":0.5,"h":1.6},"zones":{"x":[-0.28,0.28],"y":[0.45,1.48]},"tris":4120,"bytes":31320,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Arched foot","slot":"body","box":[-0.3695,0,0.1975,0.3695,0.0995,0.2155],"rules":{"x":"stretch","y":"start","z":"end"},"slice":{"x":[-0.2,0.2]}},
+  {"name":"Back panel","slot":"body","box":[-0.3691,0.1188,-0.234,0.3691,1.5566,-0.228],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.3696,0.1004,-0.2434,0.3696,0.118,0.2159],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Case top","slot":"body","box":[-0.3696,1.5574,-0.2434,0.3696,1.5748,0.2159],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Door 1","slot":"front","box":[-0.3865,0.363,0.217,-0.0015,1.5724,0.236],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.3365,-0.0515],"y":[0.413,1.5224]},"grain":"y"},
+  {"name":"Door 1 rails","slot":"front","box":[-0.3862,0.363,0.2173,-0.0018,1.5724,0.2357],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.3355,-0.0525],"y":[0.414,1.5214]}},
+  {"name":"Door 2","slot":"front","box":[0.0015,0.363,0.217,0.3865,1.5724,0.236],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0515,0.3365],"y":[0.413,1.5224]},"grain":"y"},
+  {"name":"Door 2 rails","slot":"front","box":[0.0018,0.363,0.2173,0.3862,1.5724,0.2357],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0525,0.3355],"y":[0.414,1.5214]}},
+  {"name":"Door knobs","slot":"handles","box":[-0.0475,0.9095,0.236,0.0475,0.9505,0.2702],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Drawer","slot":"front","box":[-0.3865,0.102,0.217,0.3865,0.36,0.236],"rules":{"x":"stretch","y":"start","z":"end"},"slice":{"x":[-0.3765,0.3765],"y":[0.112,0.35]}},
+  {"name":"Drawer knobs","slot":"handles","box":[-0.1905,0.2115,0.236,0.1905,0.2525,0.2702],"rules":{"x":"centre","y":"start","z":"end"}},
+  {"name":"Left side","slot":"body","box":[-0.388,0,-0.244,-0.37,1.5754,0.2165],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Rail","slot":"body","box":[-0.3695,0.3525,-0.232,0.3695,0.3705,0.18],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Right side","slot":"body","box":[0.37,0,-0.244,0.388,1.5754,0.2165],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Top","slot":"body","box":[-0.4,1.576,-0.25,0.4,1.6,0.25],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.35,0.35],"z":[-0.2,0.2]}}
+]}

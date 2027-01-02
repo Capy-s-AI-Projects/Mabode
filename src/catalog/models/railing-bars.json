@@ -1,0 +1,7 @@
+{"base":{"w":2.4,"d":0.06,"h":1},"zones":{"y":[0.24,0.82]},"tris":500,"bytes":10328,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Bar","slot":"frame","box":[-0.007,0.104,-0.007,0.007,0.96,0.007],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.18,"to":1.18,"pitch":0.1,"ends":"between","within":{"pitch":1.2,"inset":0.02}}},"uv":"own","grain":"y"},
+  {"name":"Bottom bar","slot":"frame","box":[-1.162,0.094,-0.014,-0.018,0.106,0.014],"rules":{"y":"start","z":"centre"},"repeat":{"x":{"from":-1.18,"to":1.18,"pitch":1.2,"fit":true}}},
+  {"name":"Handrail","slot":"rail","box":[-1.2,0.966,-0.03,1.2,1,0.03],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-1.18,1.18]},"uv":"own"},
+  {"name":"Post","slot":"frame","box":[-0.03,0,-0.03,0.03,0.9577,0.03],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.18,"to":1.18,"pitch":1.2,"ends":true}},"slice":{"y":[0.24,0.82]}},
+  {"name":"Top bar","slot":"frame","box":[-1.194,0.9576,-0.018,1.194,0.9656,0.018],"rules":{"x":"stretch","y":"end","z":"centre"}}
+]}

@@ -1,0 +1,8 @@
+{"base":{"w":0.5,"d":0.08,"h":0.9},"also":["towel-rail-brass"],"tris":14448,"bytes":87616,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Bars","slot":"metal","box":[-0.2348,0.0845,-0.0054,0.2348,0.8515,0.0348],"uv":"own"},
+  {"name":"Left upright","slot":"metal","box":[-0.25,0.052,-0.008,-0.214,0.9,0.018],"grain":"y"},
+  {"name":"Right upright","slot":"metal","box":[0.214,0.052,-0.008,0.25,0.9,0.018],"grain":"y"},
+  {"name":"Towel","slot":"towel","box":[-0.15,0.36,0.0057,0.105,0.7453,0.0476],"grain":"y"},
+  {"name":"Valves","slot":"metal","box":[-0.251,0.003,-0.041,0.251,0.054,0.038],"uv":"own"},
+  {"name":"Wall brackets","slot":"metal","box":[-0.2485,0.3285,-0.0395,0.2485,0.7915,0.004],"uv":"own"}
+]}

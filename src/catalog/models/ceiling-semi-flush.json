@@ -1,0 +1,10 @@
+{"base":{"w":0.4,"d":0.4,"h":0.26},"tris":13216,"bytes":101084,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Bowl","slot":"shade","box":[-0.192,0.0165,-0.192,0.192,0.1297,0.192],"uv":"own"},
+  {"name":"Bulbs","slot":"bulb","box":[-0.1329,0.0757,-0.0251,0.1329,0.1269,0.0251],"uv":"own"},
+  {"name":"Ceiling rose","slot":"base","box":[-0.066,0.214,-0.066,0.066,0.26,0.066],"uv":"own"},
+  {"name":"Finial","slot":"base","box":[-0.0162,0,-0.0162,0.0162,0.0162,0.0162],"uv":"own"},
+  {"name":"Lampholders","slot":"base","box":[-0.0519,0.0926,-0.0173,0.0519,0.1274,0.0173],"uv":"own"},
+  {"name":"Rim","slot":"base","box":[-0.1965,0.12,-0.1965,0.1965,0.1324,0.1965],"uv":"own"},
+  {"name":"Rods","slot":"base","box":[-0.1722,0.1278,-0.198,0.1722,0.2401,0.1016],"uv":"own"},
+  {"name":"Stem","slot":"base","box":[-0.019,0.012,-0.019,0.019,0.215,0.019],"uv":"own"}
+]}

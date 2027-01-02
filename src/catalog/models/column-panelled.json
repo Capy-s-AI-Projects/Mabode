@@ -1,0 +1,5 @@
+{"base":{"w":0.35,"d":0.35,"h":2.6},"zones":{"x":[-0.13,0.13],"y":[0.35,2.25],"z":[-0.13,0.13]},"tris":896,"bytes":9772,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Base","slot":"body","box":[-0.175,0,-0.175,0.175,0.1523,0.175],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.07,0.07],"z":[-0.07,0.07]}},
+  {"name":"Cornice","slot":"body","box":[-0.175,2.4675,-0.175,0.175,2.6,0.175],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.07,0.07],"z":[-0.07,0.07]}},
+  {"name":"Shaft","slot":"body","box":[-0.14,0.1,-0.14,0.14,2.5,0.14],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"slice":{"x":[-0.07,0.07],"y":[0.35,2.25],"z":[-0.07,0.07]},"grain":"y"}
+]}

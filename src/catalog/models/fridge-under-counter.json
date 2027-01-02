@@ -1,0 +1,9 @@
+{"base":{"w":0.6,"d":0.6,"h":0.85},"tris":2212,"bytes":24312,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Case","slot":"body","box":[-0.298,0.1,-0.298,0.298,0.85,0.266]},
+  {"name":"Door","slot":"front","box":[-0.2975,0.1015,0.278,0.2975,0.848,0.3]},
+  {"name":"Feet","slot":"interior","box":[-0.235,0,-0.235,0.235,0.0995,0.235],"uv":"own"},
+  {"name":"Handle","slot":"handles","box":[-0.21,0.7777,0.3,0.21,0.7923,0.3435],"uv":"own"},
+  {"name":"Plinth","slot":"plinth","box":[-0.298,0.002,0.234,0.298,0.0985,0.25]},
+  {"name":"Plinth vent","slot":"interior","box":[-0.2,0.03,0.2503,0.2025,0.07,0.2512]},
+  {"name":"Seal","slot":"interior","box":[-0.288,0.112,0.2664,0.288,0.838,0.2775]}
+]}

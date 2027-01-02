@@ -1,0 +1,15 @@
+{"base":{"w":1,"d":0.6,"h":2.1},"zones":{"x":[-0.47,0.47],"y":[0.2,1.95]},"also":["wardrobe-2-oak"],"tris":2440,"bytes":22060,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.4751,0.1038,-0.288,0.4751,2.0427,-0.282],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.4756,0.0854,-0.2974,0.4756,0.103,0.2679],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Case top","slot":"body","box":[-0.4756,2.0435,-0.2974,0.4756,2.0609,0.2679],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Cornice","slot":"body","box":[-0.5,2.074,-0.3,0.5,2.1,0.3],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Cornice moulding","slot":"body","box":[-0.496,2.062,-0.299,0.496,2.0735,0.295],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Door 1","slot":"front","box":[-0.4925,0.087,0.268,-0.0015,2.0585,0.288],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.4225,-0.0715],"y":[0.157,1.9885]},"grain":"y"},
+  {"name":"Door 1 rails","slot":"front","box":[-0.4922,0.087,0.2683,-0.0018,2.0585,0.2877],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.4215,-0.0725],"y":[0.158,1.9875]}},
+  {"name":"Door 2","slot":"front","box":[0.0015,0.087,0.268,0.4925,2.0585,0.288],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0715,0.4225],"y":[0.157,1.9885]},"grain":"y"},
+  {"name":"Door 2 rails","slot":"front","box":[0.0018,0.087,0.2683,0.4922,2.0585,0.2877],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[0.0725,0.4215],"y":[0.158,1.9875]}},
+  {"name":"Door handles 1","slot":"handles","box":[-0.0415,0.96,0.288,0.0415,1.16,0.3209],"rules":{"x":"centre","y":"centre","z":"end"}},
+  {"name":"Left side","slot":"body","box":[-0.494,0,-0.298,-0.476,2.0615,0.2685],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Plinth","slot":"body","box":[-0.4755,0,0.235,0.4755,0.0845,0.253],"rules":{"x":"stretch","y":"start","z":"end"}},
+  {"name":"Right side","slot":"body","box":[0.476,0,-0.298,0.494,2.0615,0.2685],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"}
+]}

@@ -1,0 +1,19 @@
+{"base":{"w":0.22,"d":0.3,"h":0.95},"tris":10840,"bytes":69716,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Bass port","slot":"cone","box":[-0.038,0.132,0.045,0.038,0.208,0.1472]},
+  {"name":"Cabinet","slot":"body","box":[-0.11,0.032,-0.133,0.11,0.95,0.145],"grain":"y"},
+  {"name":"Lower woofer","slot":"cone","box":[-0.084,0.261,0.14,0.084,0.429,0.1505]},
+  {"name":"Lower woofer cone","slot":"cord","box":[-0.0634,0.2816,0.115,0.0634,0.4084,0.145]},
+  {"name":"Lower woofer trim","slot":"handles","box":[-0.0857,0.2593,0.1442,0.0857,0.4307,0.1462]},
+  {"name":"Midrange","slot":"cone","box":[-0.066,0.636,0.14,0.066,0.768,0.1495]},
+  {"name":"Midrange cone","slot":"cord","box":[-0.0498,0.6522,0.123,0.0498,0.7518,0.145]},
+  {"name":"Midrange trim","slot":"handles","box":[-0.0677,0.6343,0.1442,0.0677,0.7697,0.1462]},
+  {"name":"Plinth","slot":"cone","box":[-0.11,0.012,-0.118,0.11,0.0325,0.13]},
+  {"name":"Socket plate","slot":"cone","box":[-0.035,0.125,-0.136,0.035,0.175,-0.133]},
+  {"name":"Sockets","slot":"handles","box":[-0.0235,0.1426,-0.151,0.0235,0.1574,-0.1358]},
+  {"name":"Spikes","slot":"handles","box":[-0.105,0,-0.112,0.105,0.0135,0.124]},
+  {"name":"Tweeter","slot":"cone","box":[-0.05,0.792,0.136,0.05,0.892,0.1478]},
+  {"name":"Tweeter dome","slot":"handles","box":[-0.0156,0.8264,0.136,0.0156,0.8576,0.1468]},
+  {"name":"Upper woofer","slot":"cone","box":[-0.084,0.446,0.14,0.084,0.614,0.1505]},
+  {"name":"Upper woofer cone","slot":"cord","box":[-0.0634,0.4666,0.115,0.0634,0.5934,0.145]},
+  {"name":"Upper woofer trim","slot":"handles","box":[-0.0857,0.4443,0.1442,0.0857,0.6157,0.1462]}
+]}

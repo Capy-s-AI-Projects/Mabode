@@ -1,0 +1,7 @@
+{"base":{"w":0.47,"d":0.52,"h":0.8},"also":["chair-shell-black"],"tris":4944,"bytes":37008,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back legs","slot":"frame","box":[-0.2183,0.0027,-0.243,0.2183,0.4132,-0.0818],"rules":{"x":"stretch","y":"start","z":"start"},"uv":"own"},
+  {"name":"Cross bars","slot":"frame","box":[-0.082,0.3988,-0.088,0.082,0.4122,0.108],"rules":{"x":"centre","y":"start","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Front legs","slot":"frame","box":[-0.2233,0.0033,0.1017,0.2233,0.4133,0.2232],"rules":{"x":"stretch","y":"start","z":"end"},"uv":"own"},
+  {"name":"Mounts and glides","slot":"interior","box":[-0.227,0,-0.247,0.227,0.428,0.227],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Shell","slot":"seat","box":[-0.2234,0.4096,-0.2588,0.2234,0.7989,0.2458],"rules":{"x":"stretch","y":"stretch","z":"stretch"}}
+]}

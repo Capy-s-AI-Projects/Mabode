@@ -1,0 +1,6 @@
+{"base":{"w":0.8,"d":0.8,"h":0.38},"tris":3608,"bytes":26512,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Drum","slot":"legs","box":[-0.2042,0.026,-0.2042,0.2042,0.3364,0.2042],"rules":{"x":"centre","y":"stretch","z":"centre"},"uv":"own","grain":"y"},
+  {"name":"Foot ring","slot":"legs","box":[-0.211,0,-0.211,0.211,0.0255,0.211],"rules":{"x":"centre","y":"start","z":"centre"}},
+  {"name":"Head ring","slot":"legs","box":[-0.211,0.3369,-0.211,0.211,0.3569,0.211],"rules":{"x":"centre","y":"end","z":"centre"}},
+  {"name":"Table top","slot":"top","box":[-0.4,0.358,-0.4,0.4,0.38,0.4],"rules":{"x":"stretch","y":"end","z":"stretch"}}
+]}

@@ -1,0 +1,22 @@
+{"base":{"w":0.9,"d":0.9,"h":2},"zones":{"x":[-0.31,0.35],"z":[-0.35,0.35]},"tris":11700,"bytes":124292,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Corner post","slot":"metal","box":[0.4095,0.0506,0.4095,0.4385,1.9985,0.4385],"rules":{"x":"end","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Door","slot":"glass","box":[-0.414,0.0686,0.42,0.158,1.958,0.428],"rules":{"x":"stretch","y":"stretch","z":"end"}},
+  {"name":"Door handle","slot":"metal","box":[0.0865,0.8765,0.3707,0.1135,1.1635,0.4773],"rules":{"x":"centre","y":"centre","z":"end"},"uv":"own"},
+  {"name":"Fixed glass","slot":"glass","box":[0.1645,0.0626,0.42,0.412,1.968,0.428],"rules":{"x":"stretch","y":"stretch","z":"end"}},
+  {"name":"Fixed pane edge","slot":"metal","box":[0.1625,0.0611,0.4155,0.1725,1.9655,0.4325],"rules":{"x":"centre","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Front rail","slot":"metal","box":[-0.4235,1.966,0.4115,0.409,1.9972,0.4365],"rules":{"x":"stretch","y":"end","z":"end"}},
+  {"name":"Hand shower","slot":"tap","box":[-0.1105,1.3994,-0.4065,-0.0095,1.6471,-0.2676],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
+  {"name":"Hinges","slot":"metal","box":[-0.425,0.228,0.4085,-0.3675,1.772,0.4414],"rules":{"x":"start","y":"stretch","z":"end"},"slice":{"y":[0.5,1.5]}},
+  {"name":"Hose","slot":"metal","box":[-0.0662,0.6134,-0.3945,0.0669,1.4039,-0.3352],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
+  {"name":"Mixer","slot":"tap","box":[-0.222,1.029,-0.4495,0.102,1.091,-0.357],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
+  {"name":"Nozzles","slot":"interior","box":[-0.1656,1.9298,-0.1945,0.0456,1.9322,0.0145],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
+  {"name":"Overhead shower","slot":"tap","box":[-0.185,1.932,-0.215,0.065,1.965,0.035],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
+  {"name":"Riser","slot":"tap","box":[-0.082,1.075,-0.4495,-0.038,1.9755,-0.09],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
+  {"name":"Side glass","slot":"glass","box":[0.42,0.0626,-0.428,0.428,1.968,0.412],"rules":{"x":"end","y":"stretch","z":"stretch"}},
+  {"name":"Side rails","slot":"metal","box":[0.4115,0.0506,-0.4235,0.4365,1.9972,0.409],"rules":{"x":"end","y":"stretch","z":"stretch"},"slice":{"y":[0.3,1.5],"z":[-0.2,0.2]},"grain":"z"},
+  {"name":"Side wall profile","slot":"metal","box":[0.41,0.0506,-0.449,0.438,1.998,-0.424],"rules":{"x":"end","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Sill","slot":"metal","box":[-0.4235,0.0506,0.4115,0.409,0.0606,0.4365],"rules":{"x":"stretch","y":"start","z":"end"}},
+  {"name":"Tray","slot":"ceramic","box":[-0.45,0,-0.45,0.45,0.05,0.45],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.3,0.3],"z":[-0.3,0.3]}},
+  {"name":"Wall profile","slot":"metal","box":[-0.449,0.0506,0.41,-0.424,1.998,0.438],"rules":{"x":"start","y":"stretch","z":"end"},"grain":"y"},
+  {"name":"Waste","slot":"tap","box":[-0.056,0.0345,-0.056,0.056,0.0411,0.056],"rules":{"x":"centre","y":"start","z":"centre"},"uv":"own"}
+]}

@@ -1,0 +1,11 @@
+{"base":{"w":1.6,"d":0.9,"h":0.75},"zones":{"x":[-0.45,0.45],"z":[-0.2,0.2]},"also":["dining-140","dining-180-walnut","dining-200-white"],"tris":1316,"bytes":21696,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back left leg","slot":"legs","box":[-0.7656,0,-0.4156,-0.705,0.7214,-0.355],"rules":{"x":"start","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Back rail","slot":"legs","box":[-0.707,0.6459,-0.408,0.707,0.7209,-0.386],"rules":{"x":"stretch","y":"end","z":"start"},"uv":"own"},
+  {"name":"Back right leg","slot":"legs","box":[0.705,0,-0.4156,0.7656,0.7214,-0.355],"rules":{"x":"end","y":"start","z":"start"},"uv":"own","grain":"y"},
+  {"name":"Front left leg","slot":"legs","box":[-0.7656,0,0.355,-0.705,0.7214,0.4156],"rules":{"x":"start","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Front rail","slot":"legs","box":[-0.707,0.6459,0.386,0.707,0.7209,0.408],"rules":{"x":"stretch","y":"end","z":"end"},"uv":"own"},
+  {"name":"Front right leg","slot":"legs","box":[0.705,0,0.355,0.7656,0.7214,0.4156],"rules":{"x":"end","y":"start","z":"end"},"uv":"own","grain":"y"},
+  {"name":"Left rail","slot":"legs","box":[-0.758,0.6459,-0.357,-0.736,0.7209,0.357],"rules":{"x":"start","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Right rail","slot":"legs","box":[0.736,0.6459,-0.357,0.758,0.7209,0.357],"rules":{"x":"end","y":"end","z":"stretch"},"uv":"own","grain":"z"},
+  {"name":"Table top","slot":"top","box":[-0.8,0.722,-0.45,0.8,0.75,0.45],"rules":{"x":"stretch","y":"end","z":"stretch"},"slice":{"x":[-0.45,0.45],"z":[-0.2,0.2]}}
+]}

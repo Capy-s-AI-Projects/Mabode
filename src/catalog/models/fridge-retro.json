@@ -1,0 +1,11 @@
+{"base":{"w":0.6,"d":0.66,"h":1.55},"tris":7968,"bytes":58464,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Cabinet","slot":"body","box":[-0.299,0.045,-0.328,0.299,1.55,0.2405]},
+  {"name":"Feet","slot":"handles","box":[-0.251,0,-0.251,0.251,0.047,0.251],"uv":"own"},
+  {"name":"Freezer door","slot":"front","box":[-0.297,1.133,0.248,0.297,1.548,0.3276]},
+  {"name":"Freezer handle","slot":"handles","box":[-0.2615,1.1628,0.308,-0.2325,1.3172,0.3595],"uv":"own"},
+  {"name":"Fridge door","slot":"front","box":[-0.297,0.047,0.248,0.297,1.127,0.3275]},
+  {"name":"Fridge handle","slot":"handles","box":[-0.2615,0.8732,0.308,-0.2325,1.0668,0.3595],"uv":"own"},
+  {"name":"Hinges","slot":"handles","box":[0.2845,0.05,0.2385,0.3015,1.475,0.2555],"uv":"own"},
+  {"name":"Seals","slot":"interior","box":[-0.285,0.057,0.2402,0.285,1.538,0.2477]},
+  {"name":"Trim","slot":"handles","box":[-0.11,1.3955,0.3203,0.11,1.4045,0.3293],"uv":"own"}
+]}

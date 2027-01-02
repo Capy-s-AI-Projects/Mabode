@@ -1,0 +1,16 @@
+{"base":{"w":0.62,"d":0.62,"h":1},"also":["office-chair-white"],"tris":16896,"bytes":113364,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back","slot":"seat","box":[-0.2263,0.5671,-0.2734,0.2264,0.9941,-0.145],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Back shell","slot":"frame","box":[-0.2112,0.583,-0.3013,0.2112,0.978,-0.1973],"rules":{"x":"stretch","y":"stretch","z":"start"}},
+  {"name":"Castors","slot":"interior","box":[-0.2895,0,-0.3106,0.2781,0.064,0.2389],"rules":{"x":"centre","y":"start","z":"centre"}},
+  {"name":"Gas lift","slot":"metal","box":[-0.0145,0.262,-0.0145,0.0145,0.405,0.0145],"rules":{"x":"centre","y":"start","z":"centre"},"uv":"own"},
+  {"name":"Left arm pad","slot":"interior","box":[-0.309,0.6645,-0.125,-0.239,0.6905,0.125],"rules":{"x":"start","y":"start","z":"centre"},"grain":"z"},
+  {"name":"Left arm post","slot":"frame","box":[-0.2824,0.4389,-0.044,-0.1497,0.664,0.004],"rules":{"x":"start","y":"start","z":"centre"},"uv":"own"},
+  {"name":"Lift sleeve","slot":"frame","box":[-0.027,0.1245,-0.027,0.027,0.265,0.027],"rules":{"x":"centre","y":"start","z":"centre"},"uv":"own"},
+  {"name":"Right arm pad","slot":"interior","box":[0.239,0.6645,-0.125,0.309,0.6905,0.125],"rules":{"x":"end","y":"start","z":"centre"},"grain":"z"},
+  {"name":"Right arm post","slot":"frame","box":[0.1497,0.4389,-0.044,0.2824,0.664,0.004],"rules":{"x":"end","y":"start","z":"centre"},"uv":"own"},
+  {"name":"Seat","slot":"seat","box":[-0.2472,0.4485,-0.2098,0.2475,0.5444,0.2699],"rules":{"x":"stretch","y":"start","z":"stretch"},"grain":"z"},
+  {"name":"Seat shell","slot":"frame","box":[-0.225,0.4517,-0.195,0.225,0.4637,0.235],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Spine","slot":"frame","box":[-0.033,0.4099,-0.2934,0.033,0.7401,-0.1198],"rules":{"x":"centre","y":"start","z":"start"},"uv":"own"},
+  {"name":"Star base","slot":"frame","box":[-0.2712,0.061,-0.28,0.2712,0.124,0.2359],"rules":{"x":"centre","y":"start","z":"centre"}},
+  {"name":"Tilt mechanism","slot":"frame","box":[-0.18,0.401,-0.145,0.27,0.4512,0.105],"rules":{"x":"centre","y":"start","z":"centre"}}
+]}

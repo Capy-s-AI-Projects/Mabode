@@ -7,6 +7,7 @@ import { emptyRoom } from '../document/templates'
 import { cmdAddItem, cmdPaintRoomWalls, cmdSetLight, cmdUpdateRoom } from '../document/commands'
 import { getAsset } from '../catalog/assets'
 import { useHome } from '../state/home'
+import { texturesSettled } from '../scene/textures'
 import { controls } from '../scene/sceneAccess'
 import { useNavStore } from '../state/navStore'
 import { useViewStore } from '../state/viewStore'
@@ -83,5 +84,5 @@ window.mabode = {
   /** Frames drawn so far, to see that nothing is drawn while nothing changes. */
   frames: () => scene()?.gl.info.render.frame ?? 0,
   scene,
-  showRoom, lookFrom, picture, useHome,
+  showRoom, lookFrom, picture, texturesSettled, useHome,
   useDocStore, activeLevel, useNavStore, useViewStore, derivedFor, EXPOSURE, LIT, useLightMaps, stats, walkFrom, useWalk, useWalkDoors }

@@ -1,0 +1,11 @@
+{"base":{"w":0.6,"d":0.1,"h":0.6},"zones":{"x":[-0.27,0.27]},"tris":3508,"bytes":30648,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Left bracket","slot":"body","box":[-0.2187,0.5137,-0.0495,-0.1857,0.5463,0.004],"rules":{"x":"start","y":"end","z":"start"},"uv":"own"},
+  {"name":"Left plugs","slot":"valve","box":[-0.2975,0.0575,-0.0058,-0.2895,0.5925,0.0158],"rules":{"x":"start","y":"stretch","z":"centre"},"slice":{"y":[0.11,0.54]}},
+  {"name":"Left valve","slot":"valve","box":[-0.287,0.0107,-0.05,-0.252,0.058,0.0175],"rules":{"x":"start","y":"start","z":"start"},"uv":"own"},
+  {"name":"Nipples","slot":"body","box":[-0.282,0.055,-0.0098,0.282,0.595,0.0198],"rules":{"x":"stretch","y":"stretch","z":"centre"},"slice":{"x":[-0.25,0.25],"y":[0.11,0.54]}},
+  {"name":"Right bracket","slot":"body","box":[0.1857,0.5137,-0.0495,0.2187,0.5463,0.004],"rules":{"x":"end","y":"end","z":"start"},"uv":"own"},
+  {"name":"Right plugs","slot":"valve","box":[0.2895,0.0575,-0.0058,0.2975,0.5925,0.0158],"rules":{"x":"end","y":"stretch","z":"centre"},"slice":{"y":[0.11,0.54]}},
+  {"name":"Right valve","slot":"valve","box":[0.252,0.0107,-0.05,0.287,0.058,0.0175],"rules":{"x":"end","y":"start","z":"start"},"uv":"own"},
+  {"name":"Section","slot":"body","box":[-0.0205,0.05,-0.036,0.0205,0.6,0.046],"rules":{"x":"centre","y":"stretch","z":"centre"},"repeat":{"x":{"from":-0.292,"to":0.292,"pitch":0.04492307692307692}},"slice":{"y":[0.13,0.52]}},
+  {"name":"Valve wheel","slot":"valve","box":[0.251,0.0095,0.013,0.288,0.0465,0.0375],"rules":{"x":"end","y":"start","z":"start"},"uv":"own"}
+]}

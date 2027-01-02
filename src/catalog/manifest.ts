@@ -11,6 +11,15 @@ import { COLOUR_COPIES, MORE_ITEMS, VARIANTS, type Variant } from './catalogMore
 
 /** Defaults for slots a model uses but does not offer for editing. */
 export const FIXED_SLOT_DEFAULTS: Record<string, string> = {
+  // The other inks of a framed print (its main one is 'art'), a clock's figures, and a fire's glow, log ends and ash.
+  'print-light': 'lacquer~#efe6d6',
+  'print-dark': 'lacquer~#343a42',
+  'print-warm': 'lacquer~#d3a679',
+  'clock-marks': 'black',
+  embers: 'fire~#c8430f',
+  blaze: 'flame~#d8500a',
+  'log-ends': 'oak',
+  fittings: 'brass',
   legs: 'oak',
   handles: 'steel',
   interior: 'plastic-black',
@@ -50,6 +59,11 @@ export const FIXED_SLOT_DEFAULTS: Record<string, string> = {
   mirror: 'mirror',
   rope: 'fabric~#d6c6a6',
   'throw-light': 'oatmeal',
+  // Small trims: a guitar's edge binding, the felt behind piano keys, a treadmill's stop button.
+  binding: 'lacquer~#e8dfc9',
+  felt: 'fabric~#7c1f24',
+  stop: 'lacquer~#b8232a',
+  bulb: 'shade-white',
 }
 
 /** Slots that look like another slot unless set themselves. */
@@ -152,8 +166,8 @@ const BASE: CatalogItem[] = [
   def('art-wide', 'Wide print', 'decor', d(1.4, 0.03, 0.6), 'artFrame', {}, { rooms: ['living', 'bedroom'], tags: ['art', 'picture', 'print', 'frame', 'panorama'], placement: 'wall', mountHeight: 1.25, slots: [slot('art', 'Artwork', 'clay', ART), S.wood('frame', 'Frame', 'oak')] }),
   def('art-tall', 'Tall print', 'decor', d(0.5, 0.025, 0.7), 'artFrame', { mat: true }, { rooms: ['living', 'bedroom', 'hallway', 'office'], tags: ['art', 'picture', 'print', 'frame'], placement: 'wall', mountHeight: 1.3, slots: [slot('art', 'Artwork', 'navy', ART), S.wood('frame', 'Frame', 'white')] }),
   def('art-small', 'Small frame', 'decor', d(0.3, 0.02, 0.4), 'artFrame', { mat: true, border: 0.02 }, { rooms: ['living', 'bedroom', 'hallway', 'kids', 'bathroom'], tags: ['art', 'picture', 'photo', 'frame'], placement: 'wall', mountHeight: 1.4, slots: [slot('art', 'Artwork', 'mustard', ART), S.wood('frame', 'Frame', 'walnut')] }),
-  def('mirror-round', 'Round mirror', 'decor', d(0.8, 0.03, 0.8), 'mirror', { shape: 'round' }, { rooms: ['hallway', 'bathroom', 'bedroom', 'living'], tags: ['mirror', 'round'], placement: 'wall', mountHeight: 1.1, slots: [S.metal('frame', 'Frame', 'brass')] }),
-  def('mirror-tall', 'Full-length mirror', 'decor', d(0.5, 0.03, 1.6), 'mirror', { shape: 'rect' }, { rooms: ['bedroom', 'hallway'], tags: ['mirror', 'full length', 'dressing'], placement: 'wall', mountHeight: 0.25, slots: [S.wood('frame', 'Frame', 'oak')] }),
+  def('mirror-round', 'Round mirror', 'decor', d(0.8, 0.03, 0.8), 'mirror', { shape: 'round' }, { rooms: ['hallway', 'bathroom', 'bedroom', 'living'], tags: ['mirror', 'round'], placement: 'wall', mountHeight: 1.1, fixed: { mirror: 'mirror' }, slots: [S.metal('frame', 'Frame', 'brass')] }),
+  def('mirror-tall', 'Full-length mirror', 'decor', d(0.5, 0.03, 1.6), 'mirror', { shape: 'rect' }, { rooms: ['bedroom', 'hallway'], tags: ['mirror', 'full length', 'dressing'], placement: 'wall', mountHeight: 0.25, fixed: { mirror: 'mirror' }, slots: [S.wood('frame', 'Frame', 'oak')] }),
   def('clock', 'Wall clock', 'decor', d(0.35, 0.05, 0.35), 'clock', {}, { rooms: ['kitchen', 'living', 'office'], tags: ['clock', 'time'], placement: 'wall', mountHeight: 1.75, slots: [S.metal('frame', 'Frame', 'black-metal')], fixed: { face: 'white' } }),
   def('vase', 'Vase', 'decor', d(0.18, 0.18, 0.3), 'vase', {}, { rooms: ['living', 'dining', 'hallway'], tags: ['vase', 'ceramic', 'decor'], placement: 'surface', slots: [slot('body', 'Finish', 'stoneware', POTS)] }),
   def('vase-stems', 'Vase with stems', 'decor', d(0.15, 0.15, 0.25), 'vase', { stems: true }, { rooms: ['living', 'dining', 'bedroom'], tags: ['vase', 'flowers', 'stems', 'decor'], placement: 'surface', slots: [slot('body', 'Finish', 'ceramic', POTS)] }),

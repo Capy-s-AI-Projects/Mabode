@@ -1,0 +1,15 @@
+{"base":{"w":0.6,"d":0.62,"h":2.1},"zones":{"x":[-0.28,0.28]},"tris":2184,"bytes":23204,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back panel","slot":"body","box":[-0.2807,0.1188,-0.289,0.2807,2.0806,-0.283],"rules":{"x":"stretch","y":"stretch","z":"start"},"grain":"y"},
+  {"name":"Bottom","slot":"body","box":[-0.2812,0.1004,-0.3084,0.2812,0.118,0.2698],"rules":{"x":"stretch","y":"start","z":"stretch"}},
+  {"name":"Case top","slot":"body","box":[-0.2812,2.0814,-0.3084,0.2812,2.0988,0.2698],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Left side","slot":"body","box":[-0.2996,0.1,-0.309,-0.2816,2.0994,0.2704],"rules":{"x":"start","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Lower door","slot":"front","box":[-0.2985,0.1015,0.271,0.2985,0.8585,0.29],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.2435,0.2435],"y":[0.1565,0.8035]},"grain":"y"},
+  {"name":"Lower door rails","slot":"front","box":[-0.2982,0.1015,0.2713,0.2982,0.8585,0.2897],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.2425,0.2425],"y":[0.1575,0.8025]}},
+  {"name":"Lower handle","slot":"handles","box":[0.266,0.63,0.29,0.276,0.79,0.3229]},
+  {"name":"Plinth","slot":"plinth","box":[-0.2996,0,-0.29,0.2996,0.0995,0.24],"rules":{"x":"stretch","y":"start","z":"stretch"},"slice":{"x":[-0.2816,0.2816],"z":[-0.272,0.222]}},
+  {"name":"Rail","slot":"body","box":[-0.2805,0.851,-0.292,0.2805,0.869,0.22],"rules":{"x":"stretch","y":"centre","z":"stretch"}},
+  {"name":"Right side","slot":"body","box":[0.2816,0.1,-0.309,0.2996,2.0994,0.2704],"rules":{"x":"end","y":"stretch","z":"stretch"},"grain":"y"},
+  {"name":"Upper door","slot":"front","box":[-0.2985,0.8615,0.271,0.2985,2.0985,0.29],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.2435,0.2435],"y":[0.9165,2.0435]},"grain":"y"},
+  {"name":"Upper door rails","slot":"front","box":[-0.2982,0.8615,0.2713,0.2982,2.0985,0.2897],"rules":{"x":"stretch","y":"stretch","z":"end"},"slice":{"x":[-0.2425,0.2425],"y":[0.9175,2.0425]}},
+  {"name":"Upper handle","slot":"handles","box":[0.266,0.95,0.29,0.276,1.27,0.3229]}
+]}

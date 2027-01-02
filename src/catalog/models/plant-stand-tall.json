@@ -1,0 +1,10 @@
+{"base":{"w":0.3,"d":0.3,"h":0.85},"tris":4416,"bytes":46740,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Foot ring","slot":"frame","box":[-0.1447,0,-0.1447,0.1447,0.011,0.1447],"rules":{"x":"stretch","y":"start","z":"stretch"},"uv":"own"},
+  {"name":"Left back rod","slot":"frame","box":[-0.104,0.006,-0.1038,-0.0454,0.8396,-0.0456],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Left front rod","slot":"frame","box":[-0.104,0.006,0.0456,-0.0454,0.8396,0.1038],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Right back rod","slot":"frame","box":[0.0454,0.006,-0.1038,0.104,0.8396,-0.0456],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Right front rod","slot":"frame","box":[0.0454,0.006,0.0456,0.104,0.8396,0.1038],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"},
+  {"name":"Top ring","slot":"frame","box":[-0.1363,0.8345,-0.1363,0.1363,0.8435,0.1363],"rules":{"x":"stretch","y":"end","z":"stretch"},"uv":"own"},
+  {"name":"Tray","slot":"frame","box":[-0.1375,0.846,-0.1375,0.1375,0.8635,0.1375],"rules":{"x":"stretch","y":"end","z":"stretch"}},
+  {"name":"Waist ring","slot":"frame","box":[-0.0655,0.446,-0.0655,0.0655,0.454,0.0655],"rules":{"x":"stretch","y":"stretch","z":"stretch"},"uv":"own"}
+]}
