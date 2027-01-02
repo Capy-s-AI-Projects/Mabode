@@ -1,0 +1,10 @@
+{"base":{"w":3.7,"d":0.1,"h":1.8},"zones":{"y":[0.3,1.6]},"tris":568,"bytes":12044,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Board","slot":"frame","box":[-0.061,0.1385,0.0305,0.061,1.766,0.049],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.85,"to":1.85,"pitch":0.1245}},"slice":{"y":[0.1585,1.746]},"grain":"y"},
+  {"name":"Capping","slot":"frame","box":[-0.9242,1.7685,-0.05,0.9242,1.8,0.0495],"rules":{"y":"end","z":"centre"},"repeat":{"x":{"from":-1.85,"to":1.85,"pitch":1.8,"fit":true}}},
+  {"name":"Gravel board","slot":"frame","box":[-0.9238,-0.03,0.0265,0.9238,0.135,0.048],"rules":{"y":"start","z":"centre"},"repeat":{"x":{"from":-1.85,"to":1.85,"pitch":1.8,"fit":true}}},
+  {"name":"Lower rail","slot":"frame","box":[-0.9238,0.325,0.0005,0.9238,0.395,0.0295],"rules":{"y":"start","z":"centre"},"repeat":{"x":{"from":-1.85,"to":1.85,"pitch":1.8,"fit":true}}},
+  {"name":"Lower screws","slot":"metal","box":[-0.0401,0.3559,0.049,0.0401,0.3641,0.0502],"rules":{"y":"start","z":"centre"},"repeat":{"x":{"from":-1.85,"to":1.85,"pitch":0.1245}}},
+  {"name":"Post","slot":"frame","box":[-0.04,-0.03,-0.05,0.04,1.768,0],"rules":{"y":"stretch","z":"centre"},"repeat":{"x":{"from":-1.81,"to":1.81,"pitch":1.8,"ends":true}},"slice":{"y":[0.1,1.668]},"grain":"y"},
+  {"name":"Upper rail","slot":"frame","box":[-0.9238,1.465,0.0013,0.9238,1.535,0.0287],"rules":{"y":"end","z":"centre"},"repeat":{"x":{"from":-1.85,"to":1.85,"pitch":1.8,"fit":true}}},
+  {"name":"Upper screws","slot":"metal","box":[-0.0401,1.4959,0.049,0.0401,1.5041,0.0502],"rules":{"y":"end","z":"centre"},"repeat":{"x":{"from":-1.85,"to":1.85,"pitch":0.1245}}}
+]}
