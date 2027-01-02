@@ -1,0 +1,6 @@
+{"base":{"w":0.16,"d":0.16,"h":0.2},"tris":2886,"bytes":30640,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Candles","slot":"wax","box":[-0.0585,0.0064,-0.0475,0.0575,0.173,0.0625],"uv":"own"},
+  {"name":"Dish","slot":"pottery","box":[-0.0785,0,-0.0785,0.0785,0.0138,0.0785],"uv":"own"},
+  {"name":"Flames","slot":"flame","box":[-0.0356,0.0825,-0.0271,0.0378,0.1975,0.0411],"uv":"own"},
+  {"name":"Wicks","slot":"interior","box":[-0.0319,0.074,-0.0229,0.0339,0.1762,0.0369],"uv":"own"}
+]}

@@ -1,0 +1,15 @@
+{"base":{"w":1.1,"d":1.1,"h":1.6},"tris":6320,"bytes":54580,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Back","slot":"fabric","box":[-0.5313,0.0114,-0.5333,0.5313,1.1604,-0.0728],"grain":"y"},
+  {"name":"Cushion","slot":"cover2","box":[-0.0363,0.0115,-0.3971,0.3163,0.2885,-0.1229]},
+  {"name":"Door ties","slot":"rope","box":[-0.3724,0.4322,0.3207,0.3724,0.4475,0.3947],"uv":"own"},
+  {"name":"Left door","slot":"fabric","box":[-0.5315,0.0115,0.0702,0.0003,1.1606,0.5451],"grain":"y"},
+  {"name":"Left side","slot":"fabric","box":[-0.5337,0.0115,-0.5313,-0.0728,1.1605,0.5313],"grain":"y"},
+  {"name":"Mat","slot":"towel","box":[-0.45,0,-0.45,0.45,0.035,0.45]},
+  {"name":"Pole 1","slot":"poles","box":[-0.5168,0,-0.119,0.1367,1.6015,0.5345],"uv":"own","grain":"y"},
+  {"name":"Pole 2","slot":"poles","box":[-0.119,0,-0.1367,0.5345,1.6015,0.5168],"uv":"own","grain":"y"},
+  {"name":"Pole 3","slot":"poles","box":[-0.1367,0,-0.5345,0.5168,1.6015,0.119],"uv":"own","grain":"y"},
+  {"name":"Pole 4","slot":"poles","box":[-0.5345,0,-0.5168,0.119,1.6015,0.1367],"uv":"own","grain":"y"},
+  {"name":"Right door","slot":"fabric","box":[-0.0003,0.0114,0.067,0.5316,1.1605,0.5446],"grain":"y"},
+  {"name":"Right side","slot":"fabric","box":[0.073,0.0115,-0.5313,0.5341,1.1605,0.5313],"grain":"y"},
+  {"name":"Rope","slot":"rope","box":[-0.0371,1.2655,-0.0369,0.0368,1.3095,0.0371],"uv":"own"}
+]}

@@ -1,0 +1,5 @@
+{"base":{"w":0.5,"d":0.03,"h":0.5},"tris":2890,"bytes":23340,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Backing board","slot":"mat","box":[-0.244,0.006,-0.013,0.244,0.494,-0.009]},
+  {"name":"Frame","slot":"frame","box":[-0.25,0,-0.014,0.25,0.5,0.0149],"uv":"own"},
+  {"name":"Mirror glass","slot":"mirror","box":[-0.225,0.025,-0.0056,0.225,0.475,-0.0045]}
+]}

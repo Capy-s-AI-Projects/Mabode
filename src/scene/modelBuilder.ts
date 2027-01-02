@@ -7,7 +7,9 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  Color,
   CylinderGeometry,
+  DoubleSide,
   Euler,
   ExtrudeGeometry,
   Group,
@@ -27,12 +29,14 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { generateParts } from '../catalog/generators'
 import { designModels, designParts, ORIGINAL } from '../catalog/design'
-import { liesFlat, slotFinish, type CatalogItem } from '../catalog/manifest'
+import { liesFlat, SLOT_INHERITS, slotFinish, type CatalogItem } from '../catalog/manifest'
 import { catalogModelOf, designOf } from '../catalog/models'
 import type { Dims, Part } from '../catalog/types'
 import type { LampSettings } from '../document/types'
 import { EDGE_IDS, filletBox } from '../kernel/filletBox'
 import { materialFor } from './materials'
+import { baseFinish, finish } from '../catalog/finishes'
+import { isPrint } from './prints'
 import { catalogPiece, glbMaterial, glbPiece, loadGlb, peekGlb } from './glbModels'
 
 type MeshPart = Extract<Part, { shape: 'mesh' }>
@@ -339,7 +343,7 @@ function disposeSlot(s: SlotModel) {
  * a model nothing has used for a while is freed, so resizing an item or editing a design does not
  * leave every in-between size in memory.
  */
-const cache = new Map<string, { slots: SlotModel[]; users: number; idleSince: number }>()
+const cache = new Map<string, { slots: SlotModel[]; joined: Map<string, BufferGeometry | null>; users: number; idleSince: number }>()
 const IDLE_MS = 20_000
 let sweepTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -367,25 +371,25 @@ const piecesReady = (asset: CatalogItem) => modelsOf(asset).every((h) => peekGlb
 export const modelKey = (asset: CatalogItem, dims: Dims) =>
   `${asset.id}@${asset.rev ?? 0}|${dims.w.toFixed(3)}|${dims.d.toFixed(3)}|${dims.h.toFixed(3)}${piecesReady(asset) ? '' : '|loading'}`
 
-function builtModel(asset: CatalogItem, dims: Dims): SlotModel[] {
+function builtModel(asset: CatalogItem, dims: Dims) {
   const key = modelKey(asset, dims)
   let entry = cache.get(key)
   if (!entry) {
     for (const h of modelsOf(asset)) if (!peekGlb(h)) void loadGlb(h)
     const design = designOf(asset)
     const parts = design ? designParts(design, dims) : generateParts(asset.model.generator, dims, asset.model.params)
-    entry = { slots: slotModels(parts), users: 0, idleSince: performance.now() }
+    entry = { slots: slotModels(parts), joined: new Map(), users: 0, idleSince: performance.now() }
     cache.set(key, entry)
     scheduleSweep()
   }
   if (!entry.users) entry.idleSince = performance.now()
-  return entry.slots
+  return entry
 }
 
 /** One merged geometry per slot, with UVs for a finish. */
 export function modelGeometry(asset: CatalogItem, dims: Dims): Map<string, BufferGeometry> {
   const out = new Map<string, BufferGeometry>()
-  for (const s of builtModel(asset, dims)) {
+  for (const s of builtModel(asset, dims).slots) {
     const g = slotGeometry(s)
     if (g) out.set(s.slot, g)
   }
@@ -422,6 +426,7 @@ function scheduleSweep() {
       }
       // Thumbnails and drag ghosts that still show it upload it again if they need to.
       for (const s of entry.slots) disposeSlot(s)
+      for (const g of entry.joined.values()) g?.dispose()
       cache.delete(key)
     }
     if (idle) scheduleSweep()
@@ -452,6 +457,91 @@ function glbMeshes(asset: CatalogItem, dims: Dims, planes: readonly Plane[]): Mo
   return model.parts.map((p, i) => ({ slot: `glb-${i}`, geometry: p.geometry, material: glbMaterial(p.material, planes), castShadow: !p.material.transparent, scale }))
 }
 
+/** What a finish's material is made of apart from its colour, or null when a colour per corner cannot stand in for it. */
+function colourless(finishId: string): string | null {
+  const f = finish(finishId)
+  if (f.sheen || f.emissive || f.opacity !== undefined || f.twoTone || f.joint) return null
+  return [f.texture, f.textureScale, f.relief, f.roughness, f.metalness].join()
+}
+
+const areaOf = (g: BufferGeometry) => {
+  const pos = g.getAttribute('position')
+  const index = g.getIndex()
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
+  let sum = 0
+  for (let i = 0; i + 2 < (index ?? pos).count; i += 3) {
+    for (const [k, v] of [a, b, c].entries()) v.fromBufferAttribute(pos, index ? index.getX(i + k) : i + k)
+    sum += b.sub(a).cross(c.sub(a)).length() / 2
+  }
+  return sum
+}
+
+interface Look extends ModelMesh {
+  finish: string
+  /** Nobody can change this slot's finish. */
+  fixed: boolean
+}
+
+/**
+ * Every mesh is a draw call, and another one for its shadow. Slots that look the same are drawn as
+ * one, and so are the small things nobody recolours (books, prints, pots) when only their colours differ.
+ */
+function joinAlike(looks: Look[], joined: Map<string, BufferGeometry | null>, planes: readonly Plane[]): ModelMesh[] {
+  const sorted = (lists: Look[][], keyOf: (list: Look[]) => string): Look[][] => {
+    const groups = new Map<string, Look[]>()
+    for (const list of lists) {
+      const key = `${isPrint(list[0]!.slot)}|${list[0]!.castShadow}|${keyOf(list)}`
+      groups.set(key, [...(groups.get(key) ?? []), ...list])
+    }
+    return [...groups.values()]
+  }
+  const same = sorted(looks.map((l) => [l]), ([l]) => l!.material.uuid)
+  const alike = sorted(same, (list) => {
+    const { finish, material } = list[0]!
+    const plain = list.every((l) => l.fixed) ? colourless(finish) : null
+    return plain === null ? material.uuid : `${plain}|${material.side}`
+  })
+  return alike.flatMap((list) => {
+    const first = list[0]!
+    const alone = list.map(({ slot, geometry, material, castShadow }) => ({ slot, geometry, material, castShadow }))
+    if (list.length === 1) return alone
+    const coloured = list.some((l) => l.material !== first.material)
+    const key = list.map((l) => (coloured ? `${l.slot}:${l.finish}` : l.slot)).join()
+    let geometry = joined.get(key)
+    if (geometry === undefined) joined.set(key, (geometry = joinGeometries(list, coloured)))
+    if (!geometry) return alone
+    const material = coloured
+      ? materialFor(first.finish.startsWith('#') ? '#ffffff' : `${baseFinish(first.finish)}~#ffffff`, planes, { doubleSide: first.material.side === DoubleSide, tag: 'colours', corners: true })
+      : first.material
+    return [{ slot: first.slot, geometry, material, castShadow: first.castShadow }]
+  })
+}
+
+function joinGeometries(list: Look[], coloured: boolean): BufferGeometry | null {
+  const tone = new Color(0, 0, 0)
+  let area = 0
+  const copies = list.map((l) => {
+    const g = l.geometry.clone()
+    if (coloured) {
+      const c = new Color(finish(l.finish).color)
+      const count = g.getAttribute('position').count
+      const colours = new Float32Array(count * 3)
+      for (let i = 0; i < count; i++) colours.set([c.r, c.g, c.b], i * 3)
+      g.setAttribute('color', new BufferAttribute(colours, 3))
+      const a = areaOf(g)
+      area += a
+      tone.add(c.multiplyScalar(a))
+    }
+    return g
+  })
+  const names = Object.keys(copies[0]!.attributes).sort().join()
+  if (copies.some((g) => Object.keys(g.attributes).sort().join() !== names)) return null
+  const g = merge(copies)
+  // The colour light bounces off all of it together (see light/collect.ts).
+  if (g && coloured && area) g.userData.tone = tone.multiplyScalar(1 / area)
+  return g
+}
+
 /**
  * Meshes for an item: geometry per slot with the item's finishes. A design made from an imported
  * model keeps `glb` (so its file travels with projects) but is built from its design.
@@ -459,7 +549,9 @@ function glbMeshes(asset: CatalogItem, dims: Dims, planes: readonly Plane[]): Mo
 export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<string, string> | undefined, planes: readonly Plane[] = [], lamp?: LampSettings): ModelMesh[] {
   if (asset.glb && !asset.design) return glbMeshes(asset, dims, planes)
   const out: ModelMesh[] = []
-  for (const s of builtModel(asset, dims)) {
+  const looks: Look[] = []
+  const model = builtModel(asset, dims)
+  for (const s of model.slots) {
     const f = slotFinish(asset, s.slot, overrides)
     // Rugs, glass and lamp shades should not throw hard shadows.
     const shadow = !liesFlat(asset.category) && s.slot !== 'glass' && s.slot !== 'shade' && s.slot !== 'glass-top'
@@ -475,11 +567,21 @@ export function modelMeshes(asset: CatalogItem, dims: Dims, overrides: Record<st
     // Shades modelled in Blender have an inside of their own: shown from both sides, their outline sparkles
     // where a face turned away from the eye is lit as if it looked at the bulb.
     const thick = s.parts.every((p) => p.shape === 'mesh' && catalogModelOf(p.hash) !== null)
-    const material = materialFor(f, planes, { doubleSide: (s.slot === 'shade' && !thick) || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp })
-    out.push({ slot: s.slot, geometry, material, castShadow: shadow })
+    const material = materialFor(f, planes, { doubleSide: (s.slot === 'shade' && !thick) || s.slot === 'fabric' || s.slot === 'leaves' || s.pieces, lamp: FIRE.has(s.slot) ? LIT : lamp })
+    looks.push({ slot: s.slot, geometry, material, castShadow: shadow, finish: f, fixed: !canRecolour(asset, s.slot) })
   }
-  return out
+  return [...joinAlike(looks, model.joined, planes), ...out]
 }
+
+/** Whether a slot, or one it follows, is offered in the inspector. */
+function canRecolour(asset: CatalogItem, slot: string): boolean {
+  for (let s: string | undefined = slot; s; s = SLOT_INHERITS[s]) if (asset.materialSlots.some((m) => m.slot === s)) return true
+  return false
+}
+
+/** Flames and embers glow by day as well: they are not lamps to switch on. */
+const FIRE = new Set(['flame', 'blaze', 'embers'])
+const LIT: LampSettings = { on: true }
 
 /** A standalone group (used for thumbnails and drag ghosts). */
 export function modelGroup(asset: CatalogItem, dims: Dims = asset.dims, overrides?: Record<string, string>): Group {

@@ -192,7 +192,9 @@ export function collect(
     if (!(o instanceof Mesh) || !o.castShadow || hints.noBake || !visible(o, root)) return
     if ((o as { isBatchedMesh?: boolean; isInstancedMesh?: boolean }).isInstancedMesh) return
     const list = (Array.isArray(o.material) ? o.material : [o.material]) as Material[]
-    const mats = list.map((m) => toneOf(m)?.clone() ?? null)
+    // Things of several colours drawn as one carry their average (see modelBuilder.ts).
+    const own = (o.geometry as BufferGeometry).userData.tone as Color | undefined
+    const mats = own ? [own] : list.map((m) => toneOf(m)?.clone() ?? null)
     if (mats.every((m) => !m)) return
     const c = coarseOf(o.geometry as BufferGeometry)
     if (!c.material.length) return

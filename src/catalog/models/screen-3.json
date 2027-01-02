@@ -1,0 +1,16 @@
+{"base":{"w":1.5,"d":0.3,"h":1.7},"tris":3924,"bytes":30864,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+  {"name":"Hinges 1","slot":"fittings","box":[-0.2552,0.22,-0.1527,-0.2448,1.43,-0.1423],"uv":"own"},
+  {"name":"Hinges 2","slot":"fittings","box":[0.2448,0.22,0.1423,0.2552,1.43,0.1527],"uv":"own"},
+  {"name":"Panel 1 beading","slot":"frame","box":[-0.7158,0.114,-0.119,-0.2842,1.6672,0.119],"grain":"y"},
+  {"name":"Panel 1 cane","slot":"panel","box":[-0.7177,0.1,-0.1164,-0.2823,1.668,0.1164]},
+  {"name":"Panel 1 frame","slot":"frame","box":[-0.7466,0,-0.1372,-0.2534,1.7,0.1372],"grain":"y"},
+  {"name":"Panel 1 rails","slot":"frame","box":[-0.7187,0.07,-0.1218,-0.2813,0.819,0.1218]},
+  {"name":"Panel 2 beading","slot":"frame","box":[-0.2158,0.114,-0.119,0.2158,1.6672,0.119],"grain":"y"},
+  {"name":"Panel 2 cane","slot":"panel","box":[-0.2177,0.1,-0.1164,0.2177,1.668,0.1164]},
+  {"name":"Panel 2 frame","slot":"frame","box":[-0.2466,0,-0.1372,0.2466,1.7,0.1372],"grain":"y"},
+  {"name":"Panel 2 rails","slot":"frame","box":[-0.2187,0.07,-0.1218,0.2187,0.819,0.1218]},
+  {"name":"Panel 3 beading","slot":"frame","box":[0.2842,0.114,-0.119,0.7158,1.6672,0.119],"grain":"y"},
+  {"name":"Panel 3 cane","slot":"panel","box":[0.2823,0.1,-0.1164,0.7177,1.668,0.1164]},
+  {"name":"Panel 3 frame","slot":"frame","box":[0.2534,0,-0.1372,0.7466,1.7,0.1372],"grain":"y"},
+  {"name":"Panel 3 rails","slot":"frame","box":[0.2813,0.07,-0.1218,0.7187,0.819,0.1218]}
+]}
