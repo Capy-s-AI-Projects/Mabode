@@ -2,13 +2,14 @@ import { memo, useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from 
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Plane, Vector3 } from 'three'
 import { assetsVersion, getAsset, onAssetsChanged } from '../catalog/assets'
-import type { CatalogItem } from '../catalog/manifest'
-import { itemDims } from '../document/commands'
+import { liesFlat, type CatalogItem } from '../catalog/manifest'
+import { itemBox, itemDims } from '../document/commands'
 import type { Item } from '../document/types'
 import { activeLevel, useDocStore, useLevel, useLevelScope } from '../state/documentStore'
 import { useViewStore, wholeHouse } from '../state/viewStore'
 import { CutRuntime } from './cutRuntime'
 import { dragItems, withGroup } from './itemInteractions'
+import { layers } from '../kernel/layers'
 import { canPickUp, dragAction, passesThrough, releaseAction } from '../kernel/gestures'
 import { holdToPickUp, isArmed, pressFor, wasClick } from './pressing'
 import { shadowsChanged } from './sceneAccess'
@@ -46,7 +47,17 @@ function pressedItems(itemId: string) {
 
 const NO_MODELS: string[] = []
 
-const ItemModel = memo(function ItemModel({ item, asset, runtime, onWall, clip }: { item: Item; asset: CatalogItem | undefined; runtime: CutRuntime; onWall: boolean; clip?: Plane }) {
+/** The lift of each rug, mat or paving that overlaps another (kernel/layers.ts). */
+function liftsOf(items: Item[]) {
+  return layers(
+    items.flatMap((it) => {
+      const category = getAsset(it.assetId)?.category
+      return liesFlat(category) && it.position.y < 0.001 ? [{ id: it.id, box: itemBox(it), h: itemDims(it).h, rug: category === 'rugs' }] : []
+    }),
+  )
+}
+
+const ItemModel = memo(function ItemModel({ item, asset, runtime, onWall, clip, lift = 0 }: { item: Item; asset: CatalogItem | undefined; runtime: CutRuntime; onWall: boolean; clip?: Plane; lift?: number }) {
   const dims = itemDims(item)
   // Wall items clip with their wall's cutaway; stairs at the ceiling while the floor above is hidden.
   const planes = useMemo(() => (onWall && item.hostId ? runtime.planesFor(item.hostId) : clip ? [clip] : []), [onWall, item.hostId, runtime, clip])
@@ -136,7 +147,7 @@ const ItemModel = memo(function ItemModel({ item, asset, runtime, onWall, clip }
 
   return (
     <group
-      position={[item.position.x, item.position.y, item.position.z]}
+      position={[item.position.x, item.position.y + lift, item.position.z]}
       rotation-y={item.rotationY}
       onPointerDown={onPointerDown}
       onClick={onClick}
@@ -157,6 +168,7 @@ export function Items({ runtime }: { runtime: CutRuntime }) {
   useDocStore((s) => s.project.assets)
   useSyncExternalStore(onAssetsChanged, assetsVersion)
   const items = useMemo(() => Object.values(level.items), [level.items])
+  const lifts = useMemo(() => liftsOf(items), [items])
   // Floors drawn below the one being edited are only for looking at.
   const scope = useLevelScope()
   // Stairs on the floor being edited stop at the top of its walls unless the floors above show,
@@ -174,7 +186,7 @@ export function Items({ runtime }: { runtime: CutRuntime }) {
   return (
     <group>
       {items.map((item) => (
-        <ItemModel key={item.id} item={item} asset={getAsset(item.assetId)} runtime={runtime} onWall={!!item.hostId && !!level.walls[item.hostId]} clip={getAsset(item.assetId)?.category === 'stairs' ? ceiling : undefined} />
+        <ItemModel key={item.id} item={item} asset={getAsset(item.assetId)} runtime={runtime} onWall={!!item.hostId && !!level.walls[item.hostId]} clip={getAsset(item.assetId)?.category === 'stairs' ? ceiling : undefined} lift={lifts.get(item.id)} />
       ))}
     </group>
   )

@@ -273,4 +273,7 @@ On a Mac, in the desktop app (`npx tauri dev`), with a trackpad and then a mouse
 - [ ] Give a sofa, a table and a rug each another material and a colour of your own
 - [ ] *Make my own version* of a chair, a bookcase and a bed: it opens looking the same, and a changed
       part shows in the room
+- [ ] Lay one rug half over another, and one on decking outside: the one added last lies on top, with no
+      shimmer where they overlap
+- [ ] Open homes saved with an older version: everything is where it was, in the same sizes and colours
 - [ ] Look closely at wood, fabric, metal and mirrors by day and in the evening, with Realistic off and on

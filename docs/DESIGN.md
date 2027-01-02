@@ -300,7 +300,8 @@ looks pleasant.
   aligned with edges and centres of nearby furniture (guide lines with distances, as in design
   tools), then an optional grid. Hold `Alt` to turn snapping off.
 - **Placement types** come from the asset: floor, wall-mounted, ceiling, or *on a surface* (a lamp
-  lands on the table under the cursor and moves with that table). Rugs slide under furniture.
+  lands on the table under the cursor and moves with that table). Rugs slide under furniture. Where
+  rugs or paving overlap, the one added last lies on top, and rugs lie on paving (`kernel/layers.ts`).
 - **Collisions are soft:** items slide along obstacles and tint red if left overlapping; nothing is forbidden.
 - **On selection:** a ring to rotate (snaps at 15°, free with `Shift`), corner handles to resize
   where the asset allows, live dimensions to the nearest walls.
