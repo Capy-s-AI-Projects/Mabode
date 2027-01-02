@@ -95,9 +95,10 @@ const itemCorners = (it: PlanItem) => [place(it, -it.w / 2, -it.d / 2), place(it
 
 /**
  * Where a room's name goes: near the middle of its largest clear space, off the walls that stand in
- * the room and, when there is somewhere, off the furniture and out of the way of doors.
+ * the room and, when there is somewhere, off the furniture and out of the way of doors. In a full room
+ * the middle of a bed is easier to read than a spot where outlines run through the words.
  */
-function labelSpot(room: DetectedRoom, w: number, h: number, walls: Vec2[][], doors: Vec2[][], items: PlanItem[]): Vec2 {
+export function labelSpot(room: DetectedRoom, w: number, h: number, walls: Vec2[][], doors: Vec2[][], items: PlanItem[]): Vec2 {
   const at = room.labelPoint
   const inside = (p: Vec2, poly: Vec2[]) => {
     let on = false
@@ -107,21 +108,41 @@ function labelSpot(room: DetectedRoom, w: number, h: number, walls: Vec2[][], do
     }
     return on
   }
-  const solid = items.filter((i) => layer(i) === 1)
+  const shapes = [
+    ...items.filter((i) => layer(i) !== 2).map((i) => ({ at: itemCorners(i), on: layer(i) === 1 ? 0.08 : 0, across: layer(i) === 1 ? 3 : 0.7 })),
+    ...doors.map((d) => ({ at: d, on: 0.16, across: 3 })),
+  ]
+  /** Whether an outline runs through the box of words around `p`. */
+  const runsThrough = (p: Vec2, poly: Vec2[]) =>
+    poly.some((a, i) => {
+      const b = poly[(i + 1) % poly.length]!
+      let [from, to] = [0, 1]
+      for (const [s, e, lo, hi] of [[a.x, b.x, p.x - w / 2, p.x + w / 2], [a.z, b.z, p.z - h / 2, p.z + h / 2]] as const) {
+        if (Math.abs(e - s) < 1e-9) {
+          if (s <= lo || s >= hi) return false
+          continue
+        }
+        const [t, u] = [(lo - s) / (e - s), (hi - s) / (e - s)]
+        from = Math.max(from, Math.min(t, u))
+        to = Math.min(to, Math.max(t, u))
+      }
+      return from < to
+    })
   const dots = [-1, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1].flatMap((u) => [-1, 0, 1].map((v) => ({ x: (u * w) / 2, z: (v * h) / 2 })))
   let best = at
   let bestCost = Infinity
-  for (let i = -8; i <= 8; i++) {
-    for (let j = -8; j <= 8; j++) {
-      const p = { x: at.x + i * 0.3, z: at.z + j * 0.3 }
-      let cost = Math.hypot(i, j) * 0.12
+  for (let i = -16; i <= 16; i++) {
+    for (let j = -16; j <= 16; j++) {
+      const p = { x: at.x + i * 0.15, z: at.z + j * 0.15 }
+      let cost = Math.hypot(i, j) * 0.06
       for (const o of dots) {
         const q = { x: p.x + o.x, z: p.z + o.z }
         if (!inside(q, room.polygon)) cost += 1.5
         else if (walls.some((f) => inside(q, f))) cost += 1
-        else if (solid.some((it) => inside(q, itemCorners(it)))) cost += 0.16
-        else if (doors.some((f) => inside(q, f))) cost += 0.16
+        else cost += Math.max(0, ...shapes.map((s) => (s.on && inside(q, s.at) ? s.on : 0)))
       }
+      if (cost >= bestCost) continue
+      for (const s of shapes) if (runsThrough(p, s.at)) cost += s.across
       if (cost < bestCost - 1e-9) {
         bestCost = cost
         best = p

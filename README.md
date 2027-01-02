@@ -3,7 +3,7 @@
 **Design your home in 3D.** Draw the rooms, furnish them from almost 300 items, walk through
 them at eye height, and see them by day and by night. A desktop app for macOS, free and offline.
 
-![A furnished flat in Mabode, seen from above with the near walls lowered](docs/images/hero.jpg)
+![One house in Mabode, seen from above with its near walls lowered: the left half by night with the lamps and the fire lit, the right half on a sunny afternoon](docs/images/home.webp)
 
 > Mabode is an AI-built project: it was planned and written with Claude Code. It works, but it is
 > still being built. The plan and what is done so far are in [`PLAN.md`](PLAN.md).
@@ -16,7 +16,7 @@ them at eye height, and see them by day and by night. A desktop app for macOS, f
 them. Add doors and windows of many kinds, from sash windows to folding garden doors, type exact lengths, and switch between the 3D view and a plan. Walls in the way lower
 themselves as you look around, so you always see into the room.
 
-![The floor plan PDF of the sample flat](docs/images/floor-plan.png)
+![A floor plan that turns into the furnished home halfway across, seen from straight above](docs/images/plan.webp)
 
 **Furnish.** Search a catalog of almost 300 kinds of item, each in any colour (sofas, beds, kitchens, lamps, plants, pianos, parasols
 and more) and drag them in. They back onto walls, line up with each other and sit on tables and
@@ -32,13 +32,15 @@ furniture from parts in the designer, or import a model (GLB, glTF, OBJ, FBX or 
 **Walk through.** Pick a spot on the plan and drop in at eye height. Look around with the mouse and
 walk with W A S D; click a spot to walk there, through doorways and around the furniture.
 
-![The living room at eye height, in Realistic](docs/images/walk.jpg)
+![Standing at the dining table, looking into the kitchen, in Realistic](docs/images/kitchen.webp)
 
 **Light.** Set the time of day and which way is north, and the sun, sky and shadows follow. In the
 evening the lamps come on. *Realistic* works out how light bounces round your rooms, for soft shadows
 and reflections.
 
-![The same room in the evening, lit by its lamp](docs/images/night.jpg)
+![One living room in Realistic: morning sun on the left, a pink sunset with the lamps just on in the middle, and firelight at night on the right](docs/images/light.webp)
+
+<sub>One room in *Realistic*: 8 in the morning, sunset and 10 at night.</sub>
 
 **Share.** Save a 4K image of any view, the floor plan as a PDF at a proper scale with room names,
 areas and dimensions ([an example](docs/images/floor-plan.pdf)), or the item list as a spreadsheet.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sampleProject } from '../document/sampleHome'
 import { TEMPLATES } from '../document/templates'
-import { floorPlanPdf } from './floorPlan'
+import { floorPlanPdf, labelSpot } from './floorPlan'
 import { PdfPage, pdfDocument, textWidth } from './pdf'
 
 const latin1 = (b: Uint8Array) => Array.from(b, (c) => String.fromCharCode(c)).join('')
@@ -44,6 +44,19 @@ describe('floor plan', () => {
     expect(s.indexOf('Ground floor')).toBeGreaterThan(0)
     expect(s.indexOf('Ground floor')).toBeLessThan(s.indexOf('First floor'))
     expect(s).toContain('(Landing)')
+  })
+
+  it('writes a room\'s name clear of furniture, doors and walls', () => {
+    const box = (x0: number, z0: number, x1: number, z1: number) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }]
+    const room = { key: 'r', vertexIds: [], polygon: box(0, 0, 5, 4), area: 20, perimeter: 18, labelPoint: { x: 2.5, z: 2 } }
+    const door = box(3.4, 3.1, 4.3, 4)
+    const table = { x: 2.2, z: 2.2, w: 1.2, d: 0.8, rot: 0 }
+    const [w, h] = [1.5, 0.9]
+    const p = labelSpot(room, w, h, [], [door], [table])
+    const clear = (b: { x: number; z: number }[]) => p.x + w / 2 <= b[0]!.x + 1e-6 || p.x - w / 2 >= b[2]!.x - 1e-6 || p.z + h / 2 <= b[0]!.z + 1e-6 || p.z - h / 2 >= b[2]!.z - 1e-6
+    expect(clear(door)).toBe(true)
+    expect(clear(box(1.6, 1.8, 2.8, 2.6))).toBe(true)
+    expect(p.x - w / 2 >= 0 && p.x + w / 2 <= 5 && p.z - h / 2 >= 0 && p.z + h / 2 <= 4).toBe(true)
   })
 
   it('fits every template', () => {

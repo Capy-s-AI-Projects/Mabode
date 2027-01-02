@@ -268,7 +268,7 @@ const LAYOUT = {
   },
   async plan() {
     const h = 1130
-    const top = 40
+    const top = 0
     const [a, b] = noted('plan').map(([x, y]) => [x * WIDTH, y * 1250 - top])
     // The outer walls are the thick dark lines on the sheet: put them on the walls of the 3D picture.
     const { data, info } = await sharp(shot('plan-drawn')).greyscale().raw().toBuffer({ resolveWithObject: true })
@@ -285,7 +285,7 @@ const LAYOUT = {
       .png()
       .toBuffer()
     const real = await sharp(shot('plan-3d')).resize(WIDTH, 1250).extract({ left: 0, top, width: WIDTH, height: h }).ensureAlpha().png().toBuffer()
-    await finish('plan', await cut([drawn, real], [lean(a[0] + (b[0] - a[0]) * 0.5, h)], WIDTH, h), WIDTH, h)
+    await finish('plan', await cut([drawn, real], [lean(a[0] + (b[0] - a[0]) * 0.61, h)], WIDTH, h), WIDTH, h)
   },
   async app() {
     await finish('app', sharp(shot('app')).resize(WIDTH).ensureAlpha(), WIDTH, 1250)
