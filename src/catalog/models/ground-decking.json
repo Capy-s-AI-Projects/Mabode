@@ -1,4 +1,4 @@
-{"base":{"w":4,"d":3,"h":0.024},"tris":218,"bytes":11660,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
+{"base":{"w":4,"d":3,"h":0.024},"tris":218,"bytes":12616,"license":"CC0-1.0","source":"Made for Mabode in Blender","parts":[
   {"name":"Back fascia","slot":"ground","box":[-1.992,-0.03,-1.492,1.992,0.0028,-1.492],"rules":{"x":"stretch","y":"start","z":"start"},"uv":"own"},
   {"name":"Boards","slot":"ground","box":[-1.9985,0.003,-0.2115,1.9985,0.024,0.2115],"rules":{"y":"start"},"repeat":{"x":{"from":-2,"to":2,"pitch":3.6,"fit":true},"z":{"from":-1.5,"to":1.5,"pitch":0.45,"fit":true}},"slice":{"x":[-1.98,1.98]},"uv":"own"},
   {"name":"Front fascia","slot":"ground","box":[-1.992,-0.03,1.492,1.992,0.0028,1.492],"rules":{"x":"stretch","y":"start","z":"end"},"uv":"own"},
